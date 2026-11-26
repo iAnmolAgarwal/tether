@@ -24,3 +24,6 @@ Workspaces/**
 .codex/config.toml
 .claude/settings.local.json
 # END Lens Studio managed Agents-Docs block
+
+# Node unit tests (outside the Lens Studio managed blocks)
+node_modules/
