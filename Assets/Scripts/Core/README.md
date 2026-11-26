@@ -90,3 +90,13 @@ method applied by this tool) and `assumptions`.
 - Feet depth below deck = required clearance - margin.
 
 Sources for every number are in `Constants.ts` and `docs/domain.md`.
+
+### Presentation helpers (round 3, `Presentation.ts`)
+
+Scene-side helpers; they change no check and no number above.
+
+| Export | Use |
+|---|---|
+| `DeckRect`, `deckRectStatus(rect, p)` | Where the wearer stands against the drawn deck slab: `onDeck`, `beyondBy` (distance past any side, diagonal at a corner), `toEdge` (distance to the nearest edge when on it). A non-finite point is never on the deck. The core's own front-edge check in `evaluate` is unchanged. |
+| `formatNearEdge(toEdge)` | The caution chip, for example `"Deck edge 0.25 m away"` (rounded down). |
+| `formatWarningChip(title, failure)` | A compact one-line chip for the warning already on the card, for example `"Clearance short: 0.81 m short"`. |
