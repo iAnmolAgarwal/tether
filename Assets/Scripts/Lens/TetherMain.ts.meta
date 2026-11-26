@@ -44,8 +44,7 @@
     dropMinM: false
     dropStepM: false
     edgeCautionM: false
-    editorPlaceAtOrigin: false
-    editorStartEye: false
+    editorPlaceOnRoof: false
     eyeHeightM: false
     homeBackM: false
     hudFollow: false
@@ -88,8 +87,7 @@
       placeSiteAtStart: true
       eyeHeightM: 1.600000
       homeBackM: 0.500000
-      editorPlaceAtOrigin: true
-      editorStartEye: !<Vec3> {x: 0.000000, y: 0.000000, z: 50.000000}
+      editorPlaceOnRoof: true
       lookOverHideDeg: !<float> 58.000000
       lookOverShowDeg: !<float> 52.000000
       edgeCautionM: 0.300000
@@ -132,8 +130,7 @@
     - '// @input bool placeSiteAtStart = true {"hint":"At Lens start, place the stand-in site so the wearer stands at the home pose (0.5 m back from the edge, facing it). Refresh the preview to reset."}'
     - '// @input float eyeHeightM = 1.6 {"hint":"Eye height above the deck used to place the site, metres", "widget":"slider", "min":1.3, "max":1.9, "step":0.01}'
     - '// @input float homeBackM = 0.5 {"hint":"Home pose: metres back from the edge", "widget":"slider", "min":0, "max":2, "step":0.05}'
-    - "// @input bool editorPlaceAtOrigin = true {\"hint\":\"In the editor, place the site from the preview's start pose below (not the live head) so an editor-triggered Lens reset never re-anchors it to a moved wearer\"}"
-    - "// @input vec3 editorStartEye = {0,0,50} {\"hint\":\"The preview's start head position, cm (measured: 0, 0, 50), facing -Z\"}"
+    - "// @input bool editorPlaceOnRoof = true {\"hint\":\"In the editor, place the site on the preview scene's building (EDITOR_ROOF in TetherSiteMap), not from the live head, so an editor-triggered Lens reset never re-anchors it to a moved wearer\"}"
     - '// @input float lookOverHideDeg = 58 {"hint":"Looking down past this many degrees, the card and model step aside (the drop stays clear)", "widget":"slider", "min":40, "max":80, "step":1}'
     - '// @input float lookOverShowDeg = 52 {"hint":"They come back when the wearer looks up past this many degrees", "widget":"slider", "min":30, "max":80, "step":1}'
     - '// @input float edgeCautionM = 0.3 {"hint":"Show a caution when the wearer is within this distance of any deck edge, metres", "widget":"slider", "min":0.1, "max":1, "step":0.05}'

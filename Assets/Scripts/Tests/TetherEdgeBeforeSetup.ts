@@ -46,9 +46,9 @@ export class TetherEdgeBeforeSetup extends Scenario {
     await t.standAt(0, -0.2, 0, 30);
     t.log("edge: card=" + t.card.getTitle() + " | " + t.card.getBody() + " | " + t.card.getThird());
     expect(t.card.isShowing()).toBe(true);
-    expect(t.card.getTitle()).toBe("Past the deck edge");
-    expect(t.card.getBody()).toBe("You are 0.20 m past the deck edge");
-    expect(t.card.getThird()).toBe("Return to the deck");
+    expect(t.card.getTitle()).toBe("Past the roof edge");
+    expect(t.card.getBody()).toBe("You are 0.20 m past the roof edge");
+    expect(t.card.getThird()).toBe("Return to the roof");
     expect(t.audio.getLastAnnounced()).toBe("BEYOND_EDGE");
     // Facing away from the deck, the cue points back to it.
     expect(t.cue.isVisible()).toBe(true);
@@ -58,16 +58,16 @@ export class TetherEdgeBeforeSetup extends Scenario {
     // Off the slab's left side and its back: the same warning, with the distance past that edge.
     await t.standAt(-2.8, 1.0, 0, 30);
     t.log("edge left: " + t.card.getTitle() + " | " + t.card.getBody());
-    expect(t.card.getTitle()).toBe("Past the deck edge");
-    expect(t.card.getBody()).toBe("You are 0.30 m past the deck edge");
+    expect(t.card.getTitle()).toBe("Past the roof edge");
+    expect(t.card.getBody()).toBe("You are 0.30 m past the roof edge");
     await t.standAt(0, 4.2, 0, 30);
     t.log("edge back: " + t.card.getBody());
-    expect(t.card.getBody()).toBe("You are 0.20 m past the deck edge");
+    expect(t.card.getBody()).toBe("You are 0.20 m past the roof edge");
     // Within 0.30 m of an edge, on the deck: a caution chip, no warning card.
     await t.standAt(-2.25, 1.0, 0, 0);
     await sleep(400);
     t.log("edge caution: " + t.rail.getStatusLine() + " card=" + t.card.isShowing());
-    expect(t.rail.getStatusLine()).toBe("Deck edge 0.25 m away");
+    expect(t.rail.getStatusLine()).toBe("Roof edge 0.25 m away");
     expect(t.rail.isStatusShowing()).toBe(true);
     expect(t.rail.isConsoleShowing()).toBe(true);
     expect(t.main.isEdgeWarningUp()).toBe(false);

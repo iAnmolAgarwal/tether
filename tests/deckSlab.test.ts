@@ -41,10 +41,10 @@ test("deckRectStatus: a non-finite position never reads as on the deck", () => {
 });
 
 test("formatNearEdge rounds the distance left down, and at the edge says to step back", () => {
-  assert.equal(formatNearEdge(0.259), "Deck edge 0.25 m away");
-  assert.equal(formatNearEdge(0.05), "Deck edge 0.05 m away");
-  assert.equal(formatNearEdge(0.049), "At deck edge: step back");
-  assert.equal(formatNearEdge(0), "At deck edge: step back");
+  assert.equal(formatNearEdge(0.259), "Roof edge 0.25 m away");
+  assert.equal(formatNearEdge(0.05), "Roof edge 0.05 m away");
+  assert.equal(formatNearEdge(0.049), "At roof edge: move away");
+  assert.equal(formatNearEdge(0), "At roof edge: move away");
 });
 
 test("nearestDeckPoint: the closest point of the slab on each side, and the point itself on it", () => {
@@ -78,8 +78,8 @@ test("formatWarningChip: title and the number that matters", () => {
     "Free fall too long: 3.35 m",
   );
   assert.equal(
-    formatWarningChip("Past the deck edge", { code: "BEYOND_EDGE", beyondBy: 0.201 }),
-    "Past the deck edge: 0.21 m",
+    formatWarningChip("Past the roof edge", { code: "BEYOND_EDGE", beyondBy: 0.201 }),
+    "Past the roof edge: 0.21 m",
   );
   const swing = evaluate(createDemoSetup("LIFELINE", "BEAM"), vec2(1.05, 0), { deckHeight: 3 });
   const f = swing.failures.find((x) => x.code === "SWING_HAZARD");

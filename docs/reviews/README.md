@@ -33,7 +33,7 @@ After round 3 the loop was stopped for a decision. Two scores were flat, and suc
 Run from this machine with Lens Studio open on `Tether.esproj` and the Antigravity CLI (`agy`) connected to Lens Studio's MCP server (`agy mcp list` should show `lens-studio`; the token changes when Lens Studio restarts, so re-add it from `.mcp.json` if calls fail).
 
 1. Confirm the Lens compiles and runs, and that `Packages/AiPreviewAgentInteract.lspkg` does not exist.
-2. Reset the preview to the start pose: camera reset, then position (0, 0, 50).
+2. Set the preview to the roof start pose: camera reset, then position (1278, 910, 225), then yaw -90 (the prompts tell the reviewers the same). The preview scene must be Sunlit Outdoor.
 3. Make three new empty folders outside the repo. Copy the latest `docs/progress/vN/` images and README into the second and third.
 4. Cold test, from the first folder:
    `agy --new-project --settings '{"permissions":{"allow":["mcp(*)"]}}' --model gemini-4-neon-xhigh --print-timeout 28m -p "$(cat docs/reviews/cold-test-prompt.txt)"`
