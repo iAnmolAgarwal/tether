@@ -32,6 +32,7 @@
     cmPerMetre: false
     fallSeconds: false
     maxHeightCm: false
+    maxWidthCm: false
     outFromEdgeM: false
     replayPos: false
     riseSeconds: false
@@ -50,6 +51,7 @@
       unlitMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       cmPerMetre: !<float> 7.000000
       maxHeightCm: 20.500000
+      maxWidthCm: !<float> 20.000000
       fallSeconds: 2.700000
       riseSeconds: !<float> 1.000000
       outFromEdgeM: 0.350000
@@ -67,11 +69,12 @@
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Settings"}'
-    - '// @input float cmPerMetre = 2.6 {"hint":"Largest model scale, cm per real metre (shrinks to fit deep drops)", "widget":"slider", "min":1.5, "max":5, "step":0.1}'
-    - '// @input float maxHeightCm = 20.5 {"hint":"Tallest the model may be, cm (keeps it inside the narrow view)", "widget":"slider", "min":12, "max":30, "step":0.5}'
+    - '// @input float cmPerMetre = 6 {"hint":"Largest model scale, cm per real metre (shrinks to fit)", "widget":"slider", "min":1.5, "max":6, "step":0.1}'
+    - '// @input float maxHeightCm = 18 {"hint":"Tallest the model may be, cm (keeps it inside the narrow view)", "widget":"slider", "min":10, "max":30, "step":0.5}'
+    - '// @input float maxWidthCm = 20 {"hint":"Widest the model may be, cm", "widget":"slider", "min":10, "max":30, "step":0.5}'
     - '// @input float fallSeconds = 2.7 {"hint":"Length of the slow-motion fall, seconds (presentation only)", "widget":"slider", "min":1, "max":5, "step":0.1}'
     - '// @input float riseSeconds = 1 {"hint":"Length of the rise when a fix is made, seconds", "widget":"slider", "min":0.3, "max":3, "step":0.1}'
     - '// @input float outFromEdgeM = 0.35 {"hint":"Figure hangs this far out from the deck face, metres", "widget":"slider", "min":0, "max":1, "step":0.05}'
     - '// @input float stackOutM = 1.25 {"hint":"Clearance stack distance out from the deck face, metres", "widget":"slider", "min":0.5, "max":2, "step":0.1}'
-    - "// @input vec2 replayPos = {-22.2,-4} {\"hint\":\"Where the Replay chip sits, cm in this model's frame\"}"
+    - "// @input vec2 replayPos = {0.8,-4.1} {\"hint\":\"Where the Replay pill sits, cm from this model's origin (on the rail's tray row)\"}"
     - '// @ui {"widget":"group_end"}'

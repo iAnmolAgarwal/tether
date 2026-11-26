@@ -3,9 +3,9 @@
  *
  * Owns: drawing the boundary the core returns (computeWorkZone polyline) as a
  * flat ribbon 1.5 cm above the deck, 3 cm wide, with two bands on the safe
- * side (6 cm at 22%, 12 cm at 10%) that show which side is safe. Inside: ice,
- * 70% within 1.5 m of the wearer, 35% from 1.5 to 3 m, faint to 4 m and hidden
- * beyond (rebuilt when the wearer moves 20 cm). Outside or a bad set-up:
+ * side that show which side is safe. Inside: ice, solid and 2 cm wider within
+ * 1.5 m of the wearer (so it reads on the solid deck), 55% from 1.5 to 3 m,
+ * faint to 4 m and hidden beyond (rebuilt when the wearer moves 20 cm). Outside or a bad set-up:
  * amber, 100%, 5 cm wide, with a 3-7-5 cm width pulse on the crossing. Back
  * inside: a 0.6 s mint flash, then ice over 0.4 s. No safe position: the 1 m
  * half ring, amber, dashed 30/15. Lost position: steel, dashed, 40%.
@@ -248,10 +248,11 @@ export class TetherZoneLine extends BaseScriptComponent {
       cur.push(p);
     }
     if (cur.length > 1 && curBand >= 0 && curBand < 3) runs[curBand].push(cur);
-    const alphas = this.amber ? [1, 1, 0.6] : [0.7, 0.35, 0.18];
+    const alphas = this.amber ? [1, 1, 0.6] : [1, 0.55, 0.25];
+    const widths = [w + 2, w, Math.max(1, w - 1)];
     for (let b = 0; b < 3; b++) {
       const m = new LineMesh();
-      runs[b].forEach((r) => m.addFlatRibbon(r, w, up, false));
+      runs[b].forEach((r) => m.addFlatRibbon(r, widths[b], up, false));
       set(b, m, alphas[b]);
     }
     // The two bands on the safe side, near and mid only (they show which side is safe).
@@ -259,11 +260,12 @@ export class TetherZoneLine extends BaseScriptComponent {
     const bandB = new LineMesh();
     for (let b = 0; b < 2; b++) {
       runs[b].forEach((r) => {
-        bandA.addSideBand(r, inward * (w / 2), inward * (w / 2 + 6), up, false);
-        bandB.addSideBand(r, inward * (w / 2 + 6), inward * (w / 2 + 12), up, false);
+        const half = widths[b] / 2;
+        bandA.addSideBand(r, inward * half, inward * (half + 6), up, false);
+        bandB.addSideBand(r, inward * (half + 6), inward * (half + 12), up, false);
       });
     }
-    set(3, bandA, 0.22);
-    set(4, bandB, 0.1);
+    set(3, bandA, 0.32);
+    set(4, bandB, 0.14);
   }
 }

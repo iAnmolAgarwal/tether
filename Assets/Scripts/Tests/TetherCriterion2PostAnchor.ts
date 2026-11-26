@@ -40,14 +40,16 @@ export class TetherCriterion2PostAnchor extends Scenario {
     expect(t.primary()).toBe("CLEARANCE_SHORT");
     expect(t.audio.getLastAnnounced()).toBe("CLEARANCE_SHORT");
     expect(t.card.getTitle()).toBe("Clearance short");
-    expect(t.card.getBody()).toBe("Short by 0.81 m");
+    expect(t.card.getBody()).toBe("You would hit the floor: 0.81 m short");
+    expect(t.card.getThird()).toBe("Try: Overhead beam + Retractable lifeline");
     expect(t.model.isVisible()).toBe(true);
     expect(t.model.isFront()).toBe(false);
     expect(t.model.getStackLabels().join(",")).toBe(
-      "Rope 1.83,Absorber 1.07,Stretch 0.30,Margin 0.61",
+      "Rope 1.83 m,Absorber 1.07 m,Stretch 0.30 m,Margin 0.61 m",
     );
     expect(t.model.getNeedLabel()).toBe("Need 3.81 m");
     expect(t.model.getDifferenceLabel()).toBe("0.81 m short");
+    expect(t.model.getLabel("margin")).toBe("Margin 0.61 m");
     // Legs through the floor in the small model: feet 3.20 m down, floor 3.00 m down.
     expect(t.model.getFeetBelowFloorM()).toBeCloseTo(0.2, 2);
     expect(t.life.isVisible()).toBe(true);

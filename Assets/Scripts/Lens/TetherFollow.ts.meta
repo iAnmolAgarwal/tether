@@ -29,11 +29,15 @@
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
     cameraObject: false
+    deadZoneDeg: false
     distanceCm: false
-    followSpeed: false
-    maxLagDeg: false
-    maxPitchDownDeg: false
-    maxPitchUpDeg: false
+    dwellSeconds: false
+    glideSeconds: false
+    railElevationDeg: false
+    railLocalY: false
+    walkAwayCm: false
+    windowHalfHeightDeg: false
+    windowMarginDeg: false
   ScriptTypesHidden:
     {}
   ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
@@ -45,24 +49,38 @@
   DefaultScriptInputs:
     - cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       distanceCm: !<float> 60.000000
-      maxLagDeg: 2.500000
-      followSpeed: !<float> 4.000000
-      maxPitchDownDeg: !<float> 45.000000
-      maxPitchUpDeg: !<float> 20.000000
+      railElevationDeg: !<float> -25.000000
+      railLocalY: !<float> -13.000000
+      deadZoneDeg: !<float> 30.000000
+      walkAwayCm: !<float> 60.000000
+      dwellSeconds: !<float> 1.000000
+      glideSeconds: 0.600000
+      windowHalfHeightDeg: 18.500000
+      windowMarginDeg: 1.500000
   ScriptTypes:
     -
       {}
   InputLines:
-    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">TetherFollow – keeps the HUD inside the narrow view</span>"}'
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">TetherFollow – lazy tag-along, low in the view</span>"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"References"}'
-    - '// @input SceneObject cameraObject {"hint":"The camera (head) object to follow"}'
+    - '// @input SceneObject cameraObject {"hint":"The camera (head) object"}'
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"separator"}'
-    - '// @ui {"widget":"group_start", "label":"Settings"}'
-    - '// @input float distanceCm = 80 {"hint":"Distance from the eyes to the HUD plane, cm", "widget":"slider", "min":40, "max":150, "step":1}'
-    - '// @input float maxLagDeg = 2.5 {"hint":"Largest angle the HUD may trail the head, degrees (keeps it inside the view)", "widget":"slider", "min":0, "max":10, "step":0.5}'
-    - '// @input float followSpeed = 5 {"hint":"Follow speed (higher is snappier)", "widget":"slider", "min":0, "max":20, "step":0.5}'
-    - '// @input float maxPitchDownDeg = 45 {"hint":"Follows looking down to this pitch, degrees; below it the HUD waits above", "widget":"slider", "min":0, "max":80, "step":1}'
-    - '// @input float maxPitchUpDeg = 20 {"hint":"Follows looking up to this pitch, degrees", "widget":"slider", "min":0, "max":40, "step":1}'
+    - '// @ui {"widget":"group_start", "label":"Placement"}'
+    - '// @input float distanceCm = 90 {"hint":"Distance from the eyes to the interface plane, cm", "widget":"slider", "min":50, "max":150, "step":1}'
+    - '// @input float railElevationDeg = -25 {"hint":"Rail row elevation at rest, degrees (negative is below eye level)", "widget":"slider", "min":-45, "max":0, "step":1}'
+    - '// @input float railLocalY = -13 {"hint":"Rail row centre in this plane, cm (the point placed at the rail elevation)", "widget":"slider", "min":-30, "max":0, "step":0.5}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Tag-along"}'
+    - '// @input float deadZoneDeg = 25 {"hint":"Look or step around until the interface is this far off where you face (degrees) before it moves", "widget":"slider", "min":5, "max":60, "step":1}'
+    - '// @input float walkAwayCm = 60 {"hint":"Walk this far (cm) without the interface moving", "widget":"slider", "min":10, "max":200, "step":5}'
+    - '// @input float dwellSeconds = 1 {"hint":"Seconds the wearer must stay turned or walked away before it moves", "widget":"slider", "min":0, "max":3, "step":0.1}'
+    - '// @input float glideSeconds = 0.6 {"hint":"Seconds the glide to the new resting place takes", "widget":"slider", "min":0.1, "max":2, "step":0.05}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Window"}'
+    - "// @input float windowHalfHeightDeg = 18.5 {\"hint\":\"Half the SPECS window's height, degrees\", \"widget\":\"slider\", \"min\":10, \"max\":30, \"step\":0.5}"
+    - "// @input float windowMarginDeg = 1.5 {\"hint\":\"Keep this many degrees clear of the window's top and bottom\", \"widget\":\"slider\", \"min\":0, \"max\":5, \"step\":0.5}"
     - '// @ui {"widget":"group_end"}'

@@ -1,26 +1,33 @@
 /**
  * TetherCardUI: the status card (docs/visual-direction.md section 5). A passive view.
  *
- * Owns: one card in the HUD plane: a thin colour bar on the left, the title
- * in the state colour, the second line in text white, an optional third row
- * at 65% for a second failure, and a dark preview plate behind the text
- * (invisible on the additive device). Appears with a 180 ms fade and a 2 cm
- * rise, leaves with a 240 ms fade. Warnings stay until the state changes;
- * "Clear" holds `clearHoldSeconds` then fades over `clearFadeSeconds`.
- * Setters: showWarning, showClear, hide. Getters for tests: isShowing, getTitle, getBody, getThird.
- * Must not: compose any number itself; every line comes from Core.
+ * Owns: one card in the interface plane, growing down from its top-left
+ * corner (this object's origin): a thin colour bar on the left, the title in
+ * the state colour, the plain consequence with its number in text white, and
+ * the fix in ice. A dark preview plate sits behind the text (invisible on the
+ * additive device) and is sized to the lines. "Clear" uses the same plate and
+ * full-strength text as a warning: bright mint title, white number.
+ * Appears with a 180 ms fade and a 2 cm rise, leaves with a 240 ms fade.
+ * Warnings stay until the state changes; "Clear" holds `clearHoldSeconds`
+ * then fades over `clearFadeSeconds`.
+ * Setters: showWarning, showClear, hide, hideNow. Getters for tests: isShowing, getTitle, getBody, getThird.
+ * Must not: compose any number or advice itself; every line comes from Core.
  */
 import { RoundedRectangle } from "SpectaclesUIKit.lspkg/Scripts/Visuals/RoundedRectangle/RoundedRectangle";
 import {
   CAP,
+  CHAR_WIDTH_PER_CAP,
   COLOR,
   ORDER,
+  asInterface,
   child,
   easeOut,
-  makeText,
   setTextColor,
   withAlpha,
 } from "./TetherTheme";
+
+/** Line box height as a multiple of cap height (measured: 2.84 / 1.66). */
+const LINE_PER_CAP = 1.71;
 
 @component
 export class TetherCardUI extends BaseScriptComponent {
@@ -29,13 +36,8 @@ export class TetherCardUI extends BaseScriptComponent {
   @ui.group_start("Settings")
   @input
   @widget(new SliderWidget(15, 40, 0.5))
-  @hint("Card width in the HUD plane, cm (32 at 100 cm)")
-  widthCm: number = 19;
-
-  @input
-  @widget(new SliderWidget(5, 15, 0.5))
-  @hint("Card height in the HUD plane, cm")
-  heightCm: number = 7.6;
+  @hint("Card width in the interface plane, cm")
+  widthCm: number = 25;
 
   @input
   @widget(new SliderWidget(0.5, 10, 0.5))
@@ -59,15 +61,16 @@ export class TetherCardUI extends BaseScriptComponent {
   private t = 0;
   private phase: "in" | "hold" | "out" | "hidden" = "hidden";
   private built = false;
+  private height = 8;
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => this.build());
     this.createEvent("UpdateEvent").bind(() => this.tick());
   }
 
-  /** Warning: title (spoken phrase), second line (numbers), optional third row (second failure). */
-  showWarning(title: string, detail: string, third: string = ""): void {
-    this.show(title, detail, third, COLOR.amber, false);
+  /** Warning: title, the plain consequence with its number, and the fix. */
+  showWarning(title: string, consequence: string, fix: string = ""): void {
+    this.show(title, consequence, fix, COLOR.amber, false);
   }
 
   /** Clear: "Clear" and "0.41 m spare"; holds, then fades. */
@@ -95,29 +98,48 @@ export class TetherCardUI extends BaseScriptComponent {
   }
 
   getTitle(): string {
-    return this.title ? this.title.text : "";
+    return this.title ? this.plain(this.title.text) : "";
   }
 
   getBody(): string {
-    return this.body ? this.body.text : "";
+    return this.body ? this.plain(this.body.text) : "";
   }
 
   getThird(): string {
-    return this.third ? this.third.text : "";
+    return this.third ? this.plain(this.third.text) : "";
+  }
+
+  private plain(s: string): string {
+    return s.replace(/\u00a0/g, " ");
+  }
+
+  /** Card height now, cm (it grows down from this object's origin). */
+  getHeight(): number {
+    return this.height;
   }
 
   private show(title: string, detail: string, third: string, color: vec4, clear: boolean): void {
     this.build();
     const wasShowing = this.showing && this.phase !== "out";
-    if (this.title) this.title.text = title;
-    if (this.body) this.body.text = detail;
-    if (this.third) this.third.text = third;
+    const same =
+      wasShowing &&
+      this.title !== null &&
+      this.getTitle() === title &&
+      this.getBody() === detail &&
+      this.getThird() === third;
+    const wasClear = this.clear;
     this.color = color;
     this.clear = clear;
     this.showing = true;
+    if (!same) {
+      this.layout(title, detail, third);
+    }
     if (wasShowing) {
-      this.phase = "hold";
-      this.t = 0;
+      // A live update of a Clear card keeps its fade timer; anything else restarts the hold.
+      if (!(clear && wasClear)) {
+        this.phase = "hold";
+        this.t = 0;
+      }
       this.apply(1, 0);
     } else {
       this.phase = "in";
@@ -126,57 +148,87 @@ export class TetherCardUI extends BaseScriptComponent {
     }
   }
 
+  private text(name: string, cap: number): Text {
+    const t = child(this.root!, name).createComponent("Component.Text") as Text;
+    t.size = Math.round(cap * (100 / 1.66));
+    t.depthTest = false;
+    t.setRenderOrder(ORDER.hudText);
+    t.horizontalAlignment = HorizontalAlignment.Left;
+    t.verticalAlignment = VerticalAlignment.Top;
+    t.horizontalOverflow = HorizontalOverflow.Wrap;
+    t.verticalOverflow = VerticalOverflow.Overflow;
+    return t;
+  }
+
   private build(): void {
     if (this.built) {
       return;
     }
     this.built = true;
     this.root = child(this.sceneObject, "CardRoot");
-    const w = this.widthCm;
-    const h = this.heightCm;
     const plateObj = child(this.root, "CardPlate");
-    plateObj.getTransform().setLocalPosition(new vec3(0, 0, -0.3));
     this.plate = plateObj.createComponent(RoundedRectangle.getTypeName()) as RoundedRectangle;
-    this.plate.size = new vec2(w, h);
+    this.plate.size = new vec2(this.widthCm, 8);
     this.plate.cornerRadius = 1.2;
     this.plate.blendMode = 1;
-    this.plate.backgroundColor = withAlpha(COLOR.plate, 0.55);
-    this.plate.renderOrder = ORDER.hudPlate;
+    this.plate.backgroundColor = withAlpha(COLOR.plate, 0.82);
     this.plate.initialize();
-    this.plate.renderMeshVisual.mainMaterial.mainPass.depthTest = false;
+    asInterface(this.plate, ORDER.hudPlate);
     const barObj = child(this.root, "CardBar");
-    barObj.getTransform().setLocalPosition(new vec3(-w / 2 + 0.9, 0, -0.1));
     this.bar = barObj.createComponent(RoundedRectangle.getTypeName()) as RoundedRectangle;
-    this.bar.size = new vec2(0.32, h * 0.72);
-    this.bar.cornerRadius = 0.16;
+    this.bar.size = new vec2(0.35, 6);
+    this.bar.cornerRadius = 0.17;
     this.bar.blendMode = 1;
     this.bar.backgroundColor = COLOR.amber;
-    this.bar.renderOrder = ORDER.hudLine;
     this.bar.initialize();
-    this.bar.renderMeshVisual.mainMaterial.mainPass.depthTest = false;
-    const left = -w / 2 + 1.8;
-    this.title = makeText(child(this.root, "CardTitle"), "", {
-      capCm: CAP.cardTitle,
-      align: "left",
-    });
-    this.title
-      .getSceneObject()
-      .getTransform()
-      .setLocalPosition(new vec3(left, h / 2 - 2.0, 0));
-    this.body = makeText(child(this.root, "CardBody"), "", { capCm: CAP.cardLine, align: "left" });
-    this.body
-      .getSceneObject()
-      .getTransform()
-      .setLocalPosition(new vec3(left, -0.3, 0));
-    this.third = makeText(child(this.root, "CardThird"), "", {
-      capCm: CAP.cardLine * 0.9,
-      align: "left",
-    });
-    this.third
-      .getSceneObject()
-      .getTransform()
-      .setLocalPosition(new vec3(left, -h / 2 + 1.5, 0));
+    asInterface(this.bar, ORDER.hudLine);
+    this.title = this.text("CardTitle", CAP.cardTitle);
+    this.body = this.text("CardBody", CAP.cardLine);
+    this.third = this.text("CardFix", CAP.cardLine);
     this.apply(0, 0);
+  }
+
+  /** Lines a text needs at a wrap width (estimate from the measured character width). */
+  private lines(text: string, cap: number, width: number): number {
+    if (text.length === 0) {
+      return 0;
+    }
+    const perLine = Math.max(8, Math.floor(width / (cap * CHAR_WIDTH_PER_CAP * 0.98)));
+    return Math.max(1, Math.ceil(text.length / perLine));
+  }
+
+  /** Places the three lines top-down and sizes the plate to them. */
+  private layout(title: string, detail: string, third: string): void {
+    if (!this.title || !this.body || !this.third || !this.plate || !this.bar) {
+      return;
+    }
+    const left = 1.6;
+    const width = this.widthCm - left - 1.0;
+    let y = -0.9;
+    const put = (t: Text, s: string, cap: number, gap: number): void => {
+      // Keep a number with its unit when the line wraps ("0.81 m" never splits).
+      t.text = s.replace(/(\d) m\b/g, "$1\u00a0m");
+      t.getSceneObject().enabled = s.length > 0;
+      t.layoutRect = Rect.create(0, width, -0.01, 0);
+      t.getSceneObject()
+        .getTransform()
+        .setLocalPosition(new vec3(left, y, 0));
+      y -= this.lines(s, cap, width) * cap * LINE_PER_CAP + (s.length > 0 ? gap : 0);
+    };
+    put(this.title, title, CAP.cardTitle, 0.5);
+    put(this.body, detail, CAP.cardLine, 0.45);
+    put(this.third, third, CAP.cardLine, 0);
+    this.height = -y + 0.8;
+    this.plate.size = new vec2(this.widthCm, this.height);
+    this.plate
+      .getSceneObject()
+      .getTransform()
+      .setLocalPosition(new vec3(this.widthCm / 2, -this.height / 2, -0.3));
+    this.bar.size = new vec2(0.35, this.height - 1.6);
+    this.bar
+      .getSceneObject()
+      .getTransform()
+      .setLocalPosition(new vec3(0.8, -this.height / 2, -0.1));
   }
 
   /** Opacity 0..1 and a vertical offset (cm). Fully hidden disables the root so nothing lingers. */
@@ -193,7 +245,7 @@ export class TetherCardUI extends BaseScriptComponent {
     }
     if (this.title) setTextColor(this.title, this.color, a);
     if (this.body) setTextColor(this.body, COLOR.text, a);
-    if (this.third) setTextColor(this.third, COLOR.text, a * 0.65);
+    if (this.third) setTextColor(this.third, COLOR.ice, a);
   }
 
   private tick(): void {
