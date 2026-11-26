@@ -1,0 +1,68 @@
+- !<AssetImportMetadata/801263b2-94f5-4798-99de-f2ad36237494>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 0ee986d2-f247-4d7e-9946-280ad3d73675
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 0ee986d2-f247-4d7e-9946-280ad3d73675
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 659a5dc9-230e-4b04-a713-d5f29f7681b1
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/659a5dc9-230e-4b04-a713-d5f29f7681b1>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  ComponentUid: c73b6a04-b7f8-4429-b129-a23edef5eea8
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    amberColor: false
+    emptyRingRadiusM: false
+    insideColor: false
+    liftCm: false
+    unlitMaterial: false
+    widthCm: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - unlitMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      widthCm: !<float> 3.000000
+      insideColor: !<Vec4> {x: 0.450000, y: 0.750000, z: 0.850000, w: 0.550000}
+      amberColor: !<Vec4> {x: 1.000000, y: 0.620000, z: 0.100000, w: 1.000000}
+      emptyRingRadiusM: !<float> 1.000000
+      liftCm: 1.500000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">TetherZoneLine – safe-zone line on the deck</span>"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"References"}'
+    - '// @input Asset.Material unlitMaterial {"hint":"Unlit material cloned for the line"}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Settings"}'
+    - '// @input float widthCm = 3 {"hint":"Line width on the deck, cm (brief default 3)", "widget":"slider", "min":1, "max":10, "step":0.5}'
+    - '// @input vec4 insideColor = "{0.45, 0.75, 0.85, 0.55}" {"hint":"Colour while the wearer is inside the zone (faint)", "widget":"color"}'
+    - '// @input vec4 amberColor = "{1.0, 0.62, 0.1, 1}" {"hint":"Colour outside the zone or on a bad set-up (amber)", "widget":"color"}'
+    - '// @input float emptyRingRadiusM = 1 {"hint":"Radius of the amber half-ring drawn when no position is safe, metres", "widget":"slider", "min":0.3, "max":3, "step":0.1}'
+    - '// @input float liftCm = 1.5 {"hint":"Lift above the deck, cm (keeps the line off the deck outline)", "widget":"slider", "min":0.5, "max":4, "step":0.5}'
+    - '// @ui {"widget":"group_end"}'
