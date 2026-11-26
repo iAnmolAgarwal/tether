@@ -28,16 +28,14 @@
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
+    bodyMaterial: false
     cmPerMetre: false
-    deckShownM: false
-    figurePrefab: false
-    floorShownM: false
-    moveSpeedMps: false
-    okColor: false
+    fallSeconds: false
+    maxHeightCm: false
     outFromEdgeM: false
-    ropeColor: false
-    shortColor: false
-    siteColor: false
+    replayPos: false
+    riseSeconds: false
+    stackOutM: false
     unlitMaterial: false
   ScriptTypesHidden:
     {}
@@ -48,36 +46,32 @@
   Attachments:
     []
   DefaultScriptInputs:
-    - figurePrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+    - bodyMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       unlitMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       cmPerMetre: !<float> 7.000000
-      deckShownM: 1.600000
-      floorShownM: 2.800000
+      maxHeightCm: 20.500000
+      fallSeconds: 2.700000
+      riseSeconds: !<float> 1.000000
       outFromEdgeM: 0.350000
-      moveSpeedMps: 1.200000
-      siteColor: !<Vec4> {x: 0.800000, y: 0.820000, z: 0.860000, w: 1.000000}
-      ropeColor: !<Vec4> {x: 0.750000, y: 0.850000, z: 0.950000, w: 1.000000}
-      shortColor: !<Vec4> {x: 1.000000, y: 0.620000, z: 0.100000, w: 1.000000}
-      okColor: !<Vec4> {x: 0.550000, y: 1.000000, z: 0.650000, w: 1.000000}
+      stackOutM: 1.250000
+      replayPos: !<Vec2> {x: -22.200001, y: -4.000000}
   ScriptTypes:
     -
       {}
   InputLines:
-    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">TetherSectionModel – small section model (main result view)</span>"}'
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">TetherSectionModel – side / front elevation (main result view)</span>"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"References"}'
-    - '// @input Asset.ObjectPrefab figurePrefab {"hint":"The shared hanging-figure prefab (feet at its origin, front +Z)"}'
-    - '// @input Asset.Material unlitMaterial {"hint":"Unlit material for the model lines"}'
+    - "// @input Asset.Material bodyMaterial {\"hint\":\"Lit material for the miniature figure's body\"}"
+    - '// @input Asset.Material unlitMaterial {"hint":"Flat material for the model lines and fills"}'
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Settings"}'
-    - '// @input float cmPerMetre = 6 {"hint":"Model scale, cm per real metre (6 gives about 40 cm tall with the beam)", "widget":"slider", "min":4, "max":12, "step":0.5}'
-    - '// @input float deckShownM = 1 {"hint":"Deck drawn behind the edge, metres", "widget":"slider", "min":0.5, "max":3, "step":0.1}'
-    - '// @input float floorShownM = 2.8 {"hint":"Floor drawn out past the edge, metres", "widget":"slider", "min":1, "max":5, "step":0.1}'
+    - '// @input float cmPerMetre = 2.6 {"hint":"Largest model scale, cm per real metre (shrinks to fit deep drops)", "widget":"slider", "min":1.5, "max":5, "step":0.1}'
+    - '// @input float maxHeightCm = 20.5 {"hint":"Tallest the model may be, cm (keeps it inside the narrow view)", "widget":"slider", "min":12, "max":30, "step":0.5}'
+    - '// @input float fallSeconds = 2.7 {"hint":"Length of the slow-motion fall, seconds (presentation only)", "widget":"slider", "min":1, "max":5, "step":0.1}'
+    - '// @input float riseSeconds = 1 {"hint":"Length of the rise when a fix is made, seconds", "widget":"slider", "min":0.3, "max":3, "step":0.1}'
     - '// @input float outFromEdgeM = 0.35 {"hint":"Figure hangs this far out from the deck face, metres", "widget":"slider", "min":0, "max":1, "step":0.05}'
-    - '// @input float moveSpeedMps = 1.2 {"hint":"Rise / drop animation speed, real metres per second", "widget":"slider", "min":0.2, "max":5, "step":0.1}'
-    - '// @input vec4 siteColor = "{0.80, 0.82, 0.86, 1}" {"hint":"Deck and floor colour", "widget":"color"}'
-    - '// @input vec4 ropeColor = "{0.75, 0.85, 0.95, 1}" {"hint":"Anchor and rope colour", "widget":"color"}'
-    - '// @input vec4 shortColor = "{1.0, 0.62, 0.1, 1}" {"hint":"Shortfall colour (amber)", "widget":"color"}'
-    - '// @input vec4 okColor = "{0.55, 1.0, 0.65, 1}" {"hint":"Clear colour (light green)", "widget":"color"}'
+    - '// @input float stackOutM = 1.25 {"hint":"Clearance stack distance out from the deck face, metres", "widget":"slider", "min":0.5, "max":2, "step":0.1}'
+    - "// @input vec2 replayPos = {-22.2,-4} {\"hint\":\"Where the Replay chip sits, cm in this model's frame\"}"
     - '// @ui {"widget":"group_end"}'

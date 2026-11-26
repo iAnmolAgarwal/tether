@@ -28,13 +28,8 @@
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
-    backingColor: false
-    backingHost: false
     heightCm: false
-    textHost: false
-    textSize: false
     widthCm: false
-    wrapChars: false
   ScriptTypesHidden:
     {}
   ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
@@ -44,28 +39,15 @@
   Attachments:
     []
   DefaultScriptInputs:
-    - backingHost: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
-      textHost: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
-      widthCm: !<float> 52.000000
+    - widthCm: !<float> 52.000000
       heightCm: !<float> 44.000000
-      textSize: !<float> 19.000000
-      wrapChars: !<float> 78.000000
-      backingColor: !<Vec4> {x: 0.060000, y: 0.080000, z: 0.120000, w: 0.850000}
   ScriptTypes:
     -
       {}
   InputLines:
-    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">TetherSourcesUI – sources and assumptions card</span>"}'
-    - '// @ui {"widget":"separator"}'
-    - '// @ui {"widget":"group_start", "label":"References"}'
-    - '// @input SceneObject backingHost {"hint":"Host for the card backing (RoundedRectangle)"}'
-    - '// @input SceneObject textHost {"hint":"Host for the text block"}'
-    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">TetherSourcesUI – how this is worked out (paged)</span>"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Settings"}'
-    - '// @input float widthCm = 40 {"hint":"Card width, cm", "widget":"slider", "min":30, "max":80, "step":1}'
-    - '// @input float heightCm = 46 {"hint":"Card height, cm", "widget":"slider", "min":20, "max":70, "step":1}'
-    - '// @input float textSize = 40 {"hint":"Text size", "widget":"slider", "min":10, "max":80, "step":1}'
-    - '// @input float wrapChars = 78 {"hint":"Characters per line before wrapping", "widget":"slider", "min":30, "max":140, "step":1}'
-    - '// @input vec4 backingColor = "{0.06, 0.08, 0.12, 0.85}" {"hint":"Card backing colour", "widget":"color"}'
+    - '// @input float widthCm = 38 {"hint":"Card width in the HUD plane, cm", "widget":"slider", "min":20, "max":45, "step":0.5}'
+    - '// @input float heightCm = 21 {"hint":"Card height in the HUD plane, cm", "widget":"slider", "min":10, "max":30, "step":0.5}'
     - '// @ui {"widget":"group_end"}'

@@ -1,0 +1,92 @@
+- !<AssetImportMetadata/1f32d767-4100-401a-a786-043912d04376>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> d1e17b01-f3a0-4550-8593-9363e384f0a4
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> d1e17b01-f3a0-4550-8593-9363e384f0a4
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 80710956-7d75-4f60-b422-81630d7d1d6b
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/80710956-7d75-4f60-b422-81630d7d1d6b>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  ComponentUid: 6e958777-ad30-432d-a63a-1d40bb440b35
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    autoCloseSeconds: false
+    beamLabel: false
+    disclaimerText: false
+    flatMaterialAsset: false
+    footLabel: false
+    lanyardLabel: false
+    lifelineLabel: false
+    postLabel: false
+    problemText: false
+    purposeText: false
+    railY: false
+    targetHeightCm: false
+    titleText: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - flatMaterialAsset: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      titleText: T.E.T.H.E.R.
+      purposeText: Check a fall-arrest tie-off before anyone clips on.
+      problemText: "Clipped on is not always safe: a fall can still hit the floor, or swing you into a column."
+      disclaimerText: Planning aid. Not a certified safety device.
+      footLabel: At your feet
+      postLabel: Chest-height post
+      beamLabel: Overhead beam
+      lanyardLabel: 6 ft rope
+      lifelineLabel: Retractable lifeline
+      railY: -15.500000
+      targetHeightCm: 6.500000
+      autoCloseSeconds: !<float> 4.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">TetherRailUI – start guidance, rail and options</span>"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"References"}'
+    - '// @input Asset.Material flatMaterialAsset {"hint":"Flat (unlit) material for the small glyphs"}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Words"}'
+    - '// @input string titleText = "T.E.T.H.E.R." {"hint":"Name shown at the start"}'
+    - '// @input string purposeText = "Checks a fall-arrest tie-off before anyone clips on." {"hint":"One plain sentence saying what it does"}'
+    - '// @input string problemText = "Clipped on is not always safe: a fall can still hit the floor, or swing you into a column." {"hint":"The misconception the tool exists to fix, in plain words"}'
+    - '// @input string disclaimerText = "Planning aid. Not a certified safety device." {"hint":"Small disclaimer on the start card"}'
+    - '// @input string footLabel = "At your feet" {"hint":"Anchor choices: at your feet / on a post at chest height / on a beam overhead"}'
+    - '// @input string postLabel = "Chest-height post"'
+    - '// @input string beamLabel = "Overhead beam"'
+    - '// @input string lanyardLabel = "6 ft rope" {"hint":"Rope choices"}'
+    - '// @input string lifelineLabel = "Retractable lifeline"'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Layout"}'
+    - '// @input float railY = -15.5 {"hint":"Rail row centre height in the HUD plane, cm", "widget":"slider", "min":-25, "max":0, "step":0.5}'
+    - '// @input float targetHeightCm = 6.5 {"hint":"Target height, cm (at least 6)", "widget":"slider", "min":6, "max":9, "step":0.5}'
+    - '// @input float autoCloseSeconds = 4 {"hint":"Seconds an open option row stays open without hover, once set-up is complete", "widget":"slider", "min":1, "max":10, "step":0.5}'
+    - '// @ui {"widget":"group_end"}'
