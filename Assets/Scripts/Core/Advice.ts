@@ -276,13 +276,13 @@ export function formatClearChip(spare: number): string {
 /**
  * A compact chip for a warning that is on the card, for when the card steps
  * aside (looking over the edge): the card's title and the one number that
- * matters, for example "Clearance short: 0.81 m short" or
+ * matters, for example "Clearance short by 0.81 m" or
  * "Free fall too long: 3.35 m". Codes without a number show the title alone.
  */
 export function formatWarningChip(title: string, failure: Failure): string {
   switch (failure.code) {
     case "CLEARANCE_SHORT":
-      return title + ": " + formatMetresUp(failure.shortBy) + " short";
+      return title + " by " + formatMetresUp(failure.shortBy);
     case "FREE_FALL_TOO_LONG":
       return title + ": " + formatMetresUp(failure.freeFall);
     case "BEYOND_EDGE":
