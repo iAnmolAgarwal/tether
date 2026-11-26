@@ -77,7 +77,11 @@ export class Tether {
     await this.tap(name);
   }
 
-  /** Puts the head at a deck position (metres), waits for the HUD to settle. */
+  /**
+   * Puts the head at a deck position (metres) and re-seats the tag-along in
+   * front of it (a debug jump is not a walk, so it would otherwise wait for
+   * the dwell time), then lets the views settle.
+   */
   async standAt(
     xM: number,
     yM: number,
@@ -85,7 +89,9 @@ export class Tether {
     pitchDownDeg: number = 15,
   ): Promise<void> {
     this.pose.setPose(xM, yM, yawDeg, pitchDownDeg);
-    await sleep(1500);
+    await sleep(200);
+    this.main.snapInterface();
+    await sleep(1300);
     this.main.refreshNow();
   }
 
