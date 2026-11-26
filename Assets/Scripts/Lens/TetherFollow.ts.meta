@@ -29,14 +29,22 @@
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
     cameraObject: false
+    clampYaw: false
+    controlDistanceCm: false
+    controlLayer: false
     deadZoneDeg: false
+    designDistanceCm: false
     distanceCm: false
     dwellSeconds: false
+    followSeconds: false
     glideSeconds: false
+    halfWidthCm: false
     railElevationDeg: false
     railLocalY: false
+    trackPosition: false
     walkAwayCm: false
     windowHalfHeightDeg: false
+    windowHalfWidthDeg: false
     windowMarginDeg: false
   ScriptTypesHidden:
     {}
@@ -51,12 +59,20 @@
       distanceCm: !<float> 60.000000
       railElevationDeg: !<float> -25.000000
       railLocalY: !<float> -13.000000
+      designDistanceCm: !<float> 90.000000
+      controlLayer: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      controlDistanceCm: !<float> 60.000000
       deadZoneDeg: !<float> 30.000000
       walkAwayCm: !<float> 60.000000
       dwellSeconds: !<float> 1.000000
       glideSeconds: 0.600000
+      trackPosition: true
+      followSeconds: 0.350000
+      clampYaw: false
+      halfWidthCm: !<float> 19.000000
       windowHalfHeightDeg: 18.500000
       windowMarginDeg: 1.500000
+      windowHalfWidthDeg: 15.700000
   ScriptTypes:
     -
       {}
@@ -71,6 +87,9 @@
     - '// @input float distanceCm = 90 {"hint":"Distance from the eyes to the interface plane, cm", "widget":"slider", "min":50, "max":150, "step":1}'
     - '// @input float railElevationDeg = -25 {"hint":"Rail row elevation at rest, degrees (negative is below eye level)", "widget":"slider", "min":-45, "max":0, "step":1}'
     - '// @input float railLocalY = -13 {"hint":"Rail row centre in this plane, cm (the point placed at the rail elevation)", "widget":"slider", "min":-30, "max":0, "step":0.5}'
+    - "// @input float designDistanceCm = 90 {\"hint\":\"Distance the plane's local units are designed for, cm (90: local cm = cm at 90 cm)\", \"widget\":\"slider\", \"min\":50, \"max\":150, \"step\":1}"
+    - '// @input SceneObject controlLayer {"hint":"Optional child holding the controls, moved to the reach distance below (same angles)"}'
+    - '// @input float controlDistanceCm = 60 {"hint":"Distance from the eyes to the controls, cm (reach: 55 to 65)", "widget":"slider", "min":40, "max":90, "step":1}'
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Tag-along"}'
@@ -78,9 +97,14 @@
     - '// @input float walkAwayCm = 60 {"hint":"Walk this far (cm) without the interface moving", "widget":"slider", "min":10, "max":200, "step":5}'
     - '// @input float dwellSeconds = 1 {"hint":"Seconds the wearer must stay turned or walked away before it moves", "widget":"slider", "min":0, "max":3, "step":0.1}'
     - '// @input float glideSeconds = 0.6 {"hint":"Seconds the glide to the new resting place takes", "widget":"slider", "min":0.1, "max":2, "step":0.05}'
+    - "// @input bool trackPosition = true {\"hint\":\"Keep the distance constant: the plane's anchor point eases after the head as the wearer walks\"}"
+    - '// @input float followSeconds = 0.35 {"hint":"Seconds the anchor point takes to catch up with a step (trackPosition)", "widget":"slider", "min":0.05, "max":1, "step":0.05}'
+    - "// @input bool clampYaw {\"hint\":\"Keep the plane's whole width inside the window at every moment\"}"
+    - "// @input float halfWidthCm = 19 {\"hint\":\"Half the plane's width, local cm (for clampYaw)\", \"widget\":\"slider\", \"min\":1, \"max\":40, \"step\":0.5}"
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Window"}'
     - "// @input float windowHalfHeightDeg = 18.5 {\"hint\":\"Half the SPECS window's height, degrees\", \"widget\":\"slider\", \"min\":10, \"max\":30, \"step\":0.5}"
     - "// @input float windowMarginDeg = 1.5 {\"hint\":\"Keep this many degrees clear of the window's top and bottom\", \"widget\":\"slider\", \"min\":0, \"max\":5, \"step\":0.5}"
+    - "// @input float windowHalfWidthDeg = 15.7 {\"hint\":\"Half the SPECS window's width, degrees\", \"widget\":\"slider\", \"min\":10, \"max\":25, \"step\":0.5}"
     - '// @ui {"widget":"group_end"}'

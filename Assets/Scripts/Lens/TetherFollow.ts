@@ -16,8 +16,20 @@
  * Setters: setExtents (what part of the plane must stay inside the window), snap.
  * Must not: read or change any result.
  *
- * The SPECS window in the preview is about 41 x 37 degrees (measured from a
- * capture in this project: a 38.7 cm rail at 80 cm spans 27 degrees of 41).
+ * Round 3 additions (review fixes): `trackPosition` keeps the distance
+ * constant (the anchor point eases after the head as the wearer walks, so the
+ * plane never comes into the face or drifts off); `clampYaw` keeps the plane's
+ * whole width inside the window at every moment (it is pushed along at the
+ * window's edge while the wearer turns, and re-centres after a held turn);
+ * `keepBottom` keeps the bottom above the window's bottom edge. The plane is
+ * scaled by distance / designDistanceCm, so its local units stay "cm at 90 cm"
+ * (same angles as before) wherever it sits. `controlLayer`, when set, is a
+ * child moved towards the eyes to `controlDistanceCm` and scaled so that every
+ * point keeps the same direction from the eyes: controls are within reach while
+ * the reading content stays behind them at `distanceCm`.
+ *
+ * The SPECS window in the preview is about 31.5 x 37 degrees (measured from
+ * round 3 captures: a 46.8 cm row at 90 cm spans 1475 of the 1604 lit pixels).
  */
 @component
 export class TetherFollow extends BaseScriptComponent {
@@ -44,6 +56,21 @@ export class TetherFollow extends BaseScriptComponent {
   @widget(new SliderWidget(-30, 0, 0.5))
   @hint("Rail row centre in this plane, cm (the point placed at the rail elevation)")
   railLocalY: number = -13;
+
+  @input
+  @widget(new SliderWidget(50, 150, 1))
+  @hint("Distance the plane's local units are designed for, cm (90: local cm = cm at 90 cm)")
+  designDistanceCm: number = 90;
+
+  @input
+  @allowUndefined
+  @hint("Optional child holding the controls, moved to the reach distance below (same angles)")
+  controlLayer: SceneObject;
+
+  @input
+  @widget(new SliderWidget(40, 90, 1))
+  @hint("Distance from the eyes to the controls, cm (reach: 55 to 65)")
+  controlDistanceCm: number = 60;
   @ui.group_end
   @ui.separator
   @ui.group_start("Tag-along")
@@ -68,6 +95,26 @@ export class TetherFollow extends BaseScriptComponent {
   @widget(new SliderWidget(0.1, 2, 0.05))
   @hint("Seconds the glide to the new resting place takes")
   glideSeconds: number = 0.6;
+
+  @input
+  @hint(
+    "Keep the distance constant: the plane's anchor point eases after the head as the wearer walks",
+  )
+  trackPosition: boolean = true;
+
+  @input
+  @widget(new SliderWidget(0.05, 1, 0.05))
+  @hint("Seconds the anchor point takes to catch up with a step (trackPosition)")
+  followSeconds: number = 0.35;
+
+  @input
+  @hint("Keep the plane's whole width inside the window at every moment")
+  clampYaw: boolean = false;
+
+  @input
+  @widget(new SliderWidget(1, 40, 0.5))
+  @hint("Half the plane's width, local cm (for clampYaw)")
+  halfWidthCm: number = 19;
   @ui.group_end
   @ui.separator
   @ui.group_start("Window")
@@ -80,6 +127,11 @@ export class TetherFollow extends BaseScriptComponent {
   @widget(new SliderWidget(0, 5, 0.5))
   @hint("Keep this many degrees clear of the window's top and bottom")
   windowMarginDeg: number = 1.5;
+
+  @input
+  @widget(new SliderWidget(10, 25, 0.5))
+  @hint("Half the SPECS window's width, degrees")
+  windowHalfWidthDeg: number = 15.7;
   @ui.group_end
   private restYaw = 0;
   private restEye: vec3 = vec3.zero();
@@ -112,6 +164,11 @@ export class TetherFollow extends BaseScriptComponent {
     this.topY = topY;
     this.bottomY = bottomY;
     this.keepBottom = keepBottom;
+  }
+
+  /** Units-per-cm of the plane: distance / design distance. */
+  private scaleK(): number {
+    return this.distanceCm / Math.max(1, this.designDistanceCm);
   }
 
   /** True while it is gliding to a new resting place. */
@@ -166,8 +223,9 @@ export class TetherFollow extends BaseScriptComponent {
       const walked = Math.sqrt(dx * dx + dz * dz);
       const reach = toHud.length;
       const badReach = reach < this.distanceCm * 0.7 || reach > this.distanceCm * 1.5;
-      const away =
-        offAngle > TetherFollow.rad(this.deadZoneDeg) || walked > this.walkAwayCm || badReach;
+      const away = this.trackPosition
+        ? offAngle > TetherFollow.rad(this.deadZoneDeg)
+        : offAngle > TetherFollow.rad(this.deadZoneDeg) || walked > this.walkAwayCm || badReach;
       this.awayFor = away ? this.awayFor + dt : 0;
       if (this.awayFor >= this.dwellSeconds) {
         this.restYaw = headYaw;
@@ -178,7 +236,24 @@ export class TetherFollow extends BaseScriptComponent {
       // Glide: ease the shown yaw and eye towards the resting place.
       const k = this.glideSeconds <= 0 ? 1 : 1 - Math.exp((-dt * 4.5) / this.glideSeconds);
       this.yaw = TetherFollow.wrap(this.yaw + TetherFollow.wrap(this.restYaw - this.yaw) * k);
-      this.eye = this.eye.add(this.restEye.sub(this.eye).uniformScale(k));
+      if (this.trackPosition) {
+        // Constant distance: the anchor point follows the head, eased (no snapping).
+        const kp = this.followSeconds <= 0 ? 1 : 1 - Math.exp((-dt * 4.5) / this.followSeconds);
+        this.restEye = headEye;
+        this.eye = this.eye.add(headEye.sub(this.eye).uniformScale(kp));
+      } else {
+        this.eye = this.eye.add(this.restEye.sub(this.eye).uniformScale(k));
+      }
+      if (this.clampYaw) {
+        // Never cut by the window's sides: at the edge it is pushed along with the head.
+        const halfW =
+          TetherFollow.rad(this.windowHalfWidthDeg - this.windowMarginDeg) -
+          Math.atan((this.halfWidthCm * this.scaleK()) / this.distanceCm);
+        const lim = Math.max(0, halfW);
+        const off = TetherFollow.wrap(this.yaw - headYaw);
+        if (off > lim) this.yaw = TetherFollow.wrap(headYaw + lim);
+        if (off < -lim) this.yaw = TetherFollow.wrap(headYaw - lim);
+      }
       if (
         Math.abs(TetherFollow.wrap(this.restYaw - this.yaw)) < 0.002 &&
         this.eye.distance(this.restEye) < 0.3
@@ -191,7 +266,9 @@ export class TetherFollow extends BaseScriptComponent {
 
     // Elevation of the plane's origin so the rail row sits at the rest elevation.
     const D = this.distanceCm;
-    const restPitch = TetherFollow.rad(this.railElevationDeg) - Math.atan(this.railLocalY / D);
+    const sk = this.scaleK();
+    const restPitch =
+      TetherFollow.rad(this.railElevationDeg) - Math.atan((this.railLocalY * sk) / D);
     let p = restPitch;
     // Never above the top of the window (and, for reading, never below its bottom).
     const half = TetherFollow.rad(this.windowHalfHeightDeg - this.windowMarginDeg);
@@ -229,6 +306,14 @@ export class TetherFollow extends BaseScriptComponent {
     t.setWorldRotation(
       quat.lookAt(toEye.length > 1e-3 ? toEye.normalize() : fwd.uniformScale(-1), vec3.up()),
     );
+    t.setWorldScale(new vec3(sk, sk, sk));
+    if (this.controlLayer) {
+      // Same directions from the eyes, nearer: z towards the eye and scaled about it.
+      const near = Math.min(1, this.controlDistanceCm / D);
+      const ct = this.controlLayer.getTransform();
+      ct.setLocalPosition(new vec3(0, 0, (D / sk) * (1 - near)));
+      ct.setLocalScale(new vec3(near, near, near));
+    }
   }
 
   private dir(yaw: number, pitch: number): vec3 {
@@ -249,7 +334,7 @@ export class TetherFollow extends BaseScriptComponent {
       Math.cos(pitch),
       Math.cos(this.yaw) * Math.sin(pitch),
     );
-    const pt = centre.add(up.uniformScale(localY)).sub(eye);
+    const pt = centre.add(up.uniformScale(localY * this.scaleK())).sub(eye);
     return Math.atan2(pt.y, Math.sqrt(pt.x * pt.x + pt.z * pt.z));
   }
 }

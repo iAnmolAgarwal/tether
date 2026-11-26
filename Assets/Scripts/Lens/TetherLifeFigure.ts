@@ -6,9 +6,15 @@
  * the deck face and facing back towards the deck; the rope from the anchor to
  * the D-ring; the figure turning amber and an amber ring on the floor when the
  * feet pass through the lower floor. Moves between results over 600 ms.
- * Inputs: lit body material, flat material, camera (for the rope's eye gap).
- * The figure and its rope are drawn see-through (no depth test) after the
- * site and before the interface, so the deck's edge never hides the result.
+ * Inputs: lit body material, flat material, camera (for the rope's eye gap
+ * and the near fade).
+ * Depth (round 3): the figure, rope and floor ring are depth tested against
+ * the site, so the deck slab and its edge hide whatever is behind them: from
+ * the deck it is seen only past and below the edge. They draw after the site
+ * and before the interface, and the interface draws without depth, so the
+ * figure is never in front of any card, chip or button. Whenever any part of
+ * the figure is within `nearFadeM` of the eyes it fades out entirely (so it
+ * never fills the view at the start of the fall).
  * Lives under SiteRoot. Must not: compute the feet depth (it comes from Core/evaluate).
  */
 import { FallKeyframe, Vec2, vec2 } from "../Core/index";
@@ -53,6 +59,16 @@ export class TetherLifeFigure extends BaseScriptComponent {
   @widget(new SliderWidget(0, 80, 1))
   @hint("Rope gap around the eyes, cm")
   eyeClearanceCm: number = 40;
+
+  @input
+  @widget(new SliderWidget(0.5, 3, 0.1))
+  @hint("Fade the figure out while any part of it is closer than this to the eyes, metres")
+  nearFadeM: number = 1.2;
+
+  @input
+  @widget(new SliderWidget(0.05, 1, 0.05))
+  @hint("Seconds the near fade takes")
+  fadeSeconds: number = 0.2;
   @ui.group_end
   private parts: FigureParts | null = null;
   private ropeObj: SceneObject | null = null;
@@ -71,6 +87,16 @@ export class TetherLifeFigure extends BaseScriptComponent {
   private fallT = 1;
   private fallSeconds = 2.7;
   private out = 1;
+  private fade = 1;
+  private mats: Material[] = [];
+  private near = false;
+
+  private freezeAt = -1;
+
+  /** DEBUG staging: hold the fall at a fraction of its length (frame captures only). */
+  debugFreeze(at: number): void {
+    this.freezeAt = Math.max(0, Math.min(1, at));
+  }
 
   /** Plays the fall (same keyframes and length as the model): step off, free fall, deceleration, rest. */
   playFall(keys: FallKeyframe[], seconds: number): void {
@@ -94,9 +120,8 @@ export class TetherLifeFigure extends BaseScriptComponent {
       );
     }
     if (this.parts) {
-      // Tool graphics, not stand-in: seen through the deck's edge from the work spot, so the
-      // result in the world is visible from the home pose; still drawn under the interface.
-      this.seeThrough(this.parts.root);
+      // Depth tested: the deck slab hides the figure behind it; drawn after the site.
+      this.depthTested(this.parts.root);
     }
     this.ropeObj = child(this.sceneObject, "LifeRope");
     this.ringObj = child(this.sceneObject, "LifeFloorStrike");
@@ -109,14 +134,54 @@ export class TetherLifeFigure extends BaseScriptComponent {
     });
   }
 
-  private seeThrough(root: SceneObject): void {
+  private depthTested(root: SceneObject): void {
     const rmv = root.getComponent("Component.RenderMeshVisual") as RenderMeshVisual;
     if (!isNull(rmv) && rmv.mainMaterial) {
-      rmv.mainMaterial.mainPass.depthTest = false;
+      rmv.mainMaterial.mainPass.depthTest = true;
       rmv.setRenderOrder(ORDER.world + 4);
+      this.mats.push(rmv.mainMaterial);
     }
     for (let i = 0; i < root.getChildrenCount(); i++) {
-      this.seeThrough(root.getChild(i));
+      this.depthTested(root.getChild(i));
+    }
+  }
+
+  /** True while the figure is faded out because part of it is near the eyes. */
+  isFadedNear(): boolean {
+    return this.near;
+  }
+
+  /** Opacity of the figure now (1 shown, 0 faded out). */
+  getOpacity(): number {
+    return this.visible ? this.fade : 0;
+  }
+
+  /** Nearest distance (cm) from the eye to the figure, as a capsule from feet to head with its width. */
+  private nearestCm(eyeWorld: vec3): number {
+    const inv = this.getTransform().getInvertedWorldTransform();
+    const eye = inv.multiplyPoint(eyeWorld);
+    const feet = this.feetLocal();
+    const head = feet.add(new vec3(0, 180, 0));
+    const ab = head.sub(feet);
+    const t = Math.max(0, Math.min(1, eye.sub(feet).dot(ab) / ab.dot(ab)));
+    const closest = feet.add(ab.uniformScale(t));
+    // SiteRoot is unscaled, so local cm are world cm; 30 cm for the body's half width.
+    return Math.max(0, eye.distance(closest) - 30);
+  }
+
+  /** Fades every part of the figure (body, hat, harness, rope, ring) to `a`. */
+  private applyFade(a: number): void {
+    const show = a > 0.01;
+    if (this.parts) this.parts.root.enabled = this.visible && show;
+    if (this.ropeObj) this.ropeObj.enabled = this.visible && show;
+    this.mats.forEach((m) => {
+      const c = m.mainPass.baseColor;
+      m.mainPass.baseColor = new vec4(c.r, c.g, c.b, a);
+      m.mainPass.blendMode = a < 0.999 ? BlendMode.Normal : BlendMode.Disabled;
+      m.mainPass.depthWrite = a >= 0.999;
+    });
+    if (this.ringObj) {
+      this.ringObj.enabled = this.visible && show && this.shownDepth > this.floorDepth + 1e-3;
     }
   }
 
@@ -145,15 +210,13 @@ export class TetherLifeFigure extends BaseScriptComponent {
 
   setVisible(on: boolean): void {
     this.visible = on;
-    if (this.parts) {
-      this.parts.root.enabled = on;
+    if (on && this.cameraObject) {
+      // Decide the near fade before the first frame, so it never flashes in front of the eyes.
+      this.near =
+        this.nearestCm(this.cameraObject.getTransform().getWorldPosition()) < this.nearFadeM * 100;
+      this.fade = this.near ? 0 : this.fade;
     }
-    if (this.ropeObj) {
-      this.ropeObj.enabled = on;
-    }
-    if (this.ringObj) {
-      this.ringObj.enabled = on && this.shownDepth > this.floorDepth + 1e-3;
-    }
+    this.applyFade(on ? this.fade : 0);
   }
 
   isVisible(): boolean {
@@ -164,8 +227,23 @@ export class TetherLifeFigure extends BaseScriptComponent {
     if (!this.visible) {
       return;
     }
+    // Near fade: any part within nearFadeM of the eyes fades the whole figure out.
+    if (this.cameraObject) {
+      this.near =
+        this.nearestCm(this.cameraObject.getTransform().getWorldPosition()) < this.nearFadeM * 100;
+      const target = this.near ? 0 : 1;
+      if (Math.abs(target - this.fade) > 1e-3) {
+        const step = getDeltaTime() / Math.max(0.01, this.fadeSeconds);
+        this.fade =
+          target > this.fade ? Math.min(1, this.fade + step) : Math.max(0, this.fade - step);
+        this.applyFade(this.fade);
+      }
+    }
     if (this.fallT < 1) {
       this.fallT = Math.min(1, this.fallT + getDeltaTime() / Math.max(0.5, this.fallSeconds));
+      if (this.freezeAt >= 0 && this.freezeAt < 1) {
+        this.fallT = Math.min(this.fallT, this.freezeAt);
+      }
       const keys = this.fall;
       let i = 0;
       while (i < keys.length - 2 && this.fallT > keys[i + 1].at) i++;
@@ -206,7 +284,7 @@ export class TetherLifeFigure extends BaseScriptComponent {
       showMesh(
         this.ropeObj,
         this.ropeSet.getMesh(),
-        flatMaterial(this.unlitMaterial, COLOR.ice, true),
+        this.track(flatMaterial(this.unlitMaterial, COLOR.ice)),
       ).setRenderOrder(ORDER.world + 4);
     }
     const dRing = this.feetLocal().add(this.parts.dRing);
@@ -227,12 +305,18 @@ export class TetherLifeFigure extends BaseScriptComponent {
     this.ropeSet.commit();
   }
 
+  private track(m: Material): Material {
+    this.mats.push(m);
+    return m;
+  }
+
   private redraw(): void {
     const feet = this.feetLocal();
     const through = this.shownDepth > this.floorDepth + 1e-3;
     if (this.parts) {
       this.parts.root.getTransform().setLocalPosition(feet);
-      this.parts.body.mainPass.baseColor = through ? COLOR.amber : COLOR.bone;
+      const c = through ? COLOR.amber : COLOR.bone;
+      this.parts.body.mainPass.baseColor = new vec4(c.r, c.g, c.b, this.fade);
     }
     this.drawRope();
     if (this.ringObj && this.unlitMaterial) {
@@ -248,10 +332,10 @@ export class TetherLifeFigure extends BaseScriptComponent {
         showMesh(
           this.ringObj,
           ring.build(),
-          flatMaterial(this.unlitMaterial, COLOR.amber, true),
+          this.track(flatMaterial(this.unlitMaterial, COLOR.amber)),
         ).setRenderOrder(ORDER.world + 5);
       }
-      this.ringObj.enabled = this.visible && through;
+      this.ringObj.enabled = this.visible && through && this.fade > 0.01;
     }
   }
 }

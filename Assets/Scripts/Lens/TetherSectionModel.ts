@@ -15,7 +15,11 @@
  * rope tightens (amber) against the rating (ice).
  * Front elevation (swing hazard): the figure swings along a dashed amber arc
  * into the column, the strike point marked, "Column 1.00 m from the anchor".
- * The fall and the swing play once in slow motion; Replay plays them again.
+ * The fall and the swing play once in slow motion (a small "Slow-motion
+ * replay" pill in the plate's top-left band); Replay, an icon button on the
+ * plate's top-right corner drawn by the rail's control layer, plays them again.
+ * The plate is sized from the drawing AND every label (with a margin), so no
+ * label or mark ever spills outside it.
  * Inputs: lit body material, flat material. Lives in the interface plane.
  * Fits inside `maxWidthCm` x `maxHeightCm` with its bottom-left corner at this
  * object's origin.
@@ -24,8 +28,6 @@
  * Model frame (inside Content): origin at the deck edge at deck level, +X out
  * over the drop (front elevation: +X along the edge towards the column), +Y up.
  */
-import Event from "SpectaclesInteractionKit.lspkg/Utils/Event";
-import { Button } from "SpectaclesUIKit.lspkg/Scripts/Components/Button/Button";
 import { RoundedRectangle } from "SpectaclesUIKit.lspkg/Scripts/Visuals/RoundedRectangle/RoundedRectangle";
 import {
   FallKeyframe,
@@ -38,6 +40,7 @@ import { LineMesh, SegmentSet, showMesh } from "./TetherGeom";
 import { FIGURE_DRING_HEIGHT_CM, FigureParts, buildFigure } from "./TetherFigure";
 import {
   CAP,
+  CHAR_WIDTH_PER_CAP,
   COLOR,
   ORDER,
   asInterface,
@@ -45,10 +48,36 @@ import {
   easeInOut,
   flatMaterial,
   makeText,
-  pinchOnly,
   setTextColor,
   withAlpha,
 } from "./TetherTheme";
+
+/** Model label cap height (local units) and the stack labels' slightly smaller one. */
+const LABEL_CAP = CAP.modelLabel;
+const STACK_CAP = CAP.modelLabel * 0.95;
+/** Margin kept between every label or mark and the plate's edge, local units. */
+const PLATE_MARGIN = 1.0;
+/** Height of the band at the top of the plate that holds the "Slow-motion replay" pill. */
+const TAG_BAND = 2.8;
+/** The Replay icon's drawn size, local units (its pinch target is larger, 9 units = 6 cm at reach). */
+export const REPLAY_ICON = 5.6;
+
+/** Half the miniature figure's width, metres (its body never overlaps the column in the swing view). */
+const FIGURE_HALF_WIDTH_M = 0.2;
+
+/** A plate rectangle, local units. */
+export interface PlateRect {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+/** Width of a label in local units (longest line). */
+function labelWidth(text: string, cap: number): number {
+  const longest = text.split("\n").reduce((m, l) => Math.max(m, l.length), 0);
+  return longest * cap * CHAR_WIDTH_PER_CAP;
+}
 
 /** One stack segment as the model draws it (label already formatted by Core). */
 export interface ModelSegment {
@@ -141,12 +170,7 @@ export class TetherSectionModel extends BaseScriptComponent {
   @hint("Clearance stack distance out from the deck face, metres")
   stackOutM: number = 1.25;
 
-  @input
-  @hint("Where the Replay pill sits, cm from this model's origin (on the rail's tray row)")
-  replayPos: vec2 = new vec2(0.8, -4.1);
   @ui.group_end
-  readonly onReplay = new Event<void>();
-
   private content: SceneObject | null = null;
   private side: SceneObject | null = null;
   private front: SceneObject | null = null;
@@ -154,8 +178,8 @@ export class TetherSectionModel extends BaseScriptComponent {
   private sideFigure: FigureParts | null = null;
   private frontFigure: FigureParts | null = null;
   private freeFigure: FigureParts | null = null;
-  private replayHost: SceneObject | null = null;
-  private slowTag: Text | null = null;
+  private slowTag: SceneObject | null = null;
+  private slowPlate: RoundedRectangle | null = null;
   private plate: RoundedRectangle | null = null;
   private visible = false;
   private mode: "side" | "front" | "free" = "side";
@@ -210,7 +234,7 @@ export class TetherSectionModel extends BaseScriptComponent {
       this.freeFigure.root.getTransform().setLocalRotation(quat.angleAxis(-Math.PI / 2, vec3.up()));
       this.overlay(this.freeFigure.root, ORDER.hudLine + 6);
     }
-    this.createEvent("OnStartEvent").bind(() => this.buildReplay());
+    this.createEvent("OnStartEvent").bind(() => this.buildTag());
     this.createEvent("UpdateEvent").bind(() => this.tick());
     this.setVisible(false);
   }
@@ -225,11 +249,14 @@ export class TetherSectionModel extends BaseScriptComponent {
     const wasSide = this.mode === "side" && this.res !== null;
     this.mode = "side";
     this.res = r;
-    const spanY = Math.max(r.anchorH, 0) + 0.6 + Math.max(r.deck, r.required, r.feetDepth) + 0.9;
-    const spanX = 1.5 + 1.7 + this.stackOutM + 0.4;
-    this.s = this.fitScale(spanX, spanY, 9.0);
+    this.played = false;
     this.fromDepth = wasSide ? this.shownDepth : r.feetDepth;
     this.fromNeed = wasSide ? this.shownNeed : r.required;
+    const fromNeed = how === "rise" && wasSide ? this.fromNeed : r.required;
+    this.s = this.fitScale((s) => this.sideRect(r, s, fromNeed));
+    if (!(how === "rise" && wasSide)) {
+      this.fromNeed = r.required;
+    }
     this.anim =
       how === "fall" && r.timeline.length > 0
         ? "fall"
@@ -251,10 +278,9 @@ export class TetherSectionModel extends BaseScriptComponent {
   showFreeFall(v: FreeFallView): void {
     this.mode = "free";
     this.ff = v;
+    this.played = false;
     this.anim = "none";
-    const lowest = v.dRingH - v.freeFall;
-    const spanY = v.dRingH + 0.5 + Math.max(v.deck, -lowest) + 0.9;
-    this.s = this.fitScale(4.4, spanY, 8.5);
+    this.s = this.fitScale((s) => this.freeRect(v, s));
     this.drawFreeFall();
     this.applyMode();
   }
@@ -263,9 +289,8 @@ export class TetherSectionModel extends BaseScriptComponent {
   showSwing(w: SwingResult): void {
     this.mode = "front";
     this.swing = w;
-    const spanY = w.anchorH + 0.6 + w.deck + 0.9;
-    const spanX = 2.2 + w.nearFace + w.obstacleWidth + 0.6;
-    this.s = this.fitScale(spanX, spanY, 7.5);
+    this.played = false;
+    this.s = this.fitScale((s) => this.frontRect(w, s));
     this.anim = "swing";
     this.animT = 0;
     this.drawFront();
@@ -283,7 +308,22 @@ export class TetherSectionModel extends BaseScriptComponent {
     this.setVisible(false);
   }
 
-  /** Plays the current animation again (the Replay pill). */
+  private played = false;
+  private freezeKind: "fall" | "rise" | "swing" | null = null;
+  private freezeAt = 1;
+
+  /** True once the fall or swing for the current result has played to its end (Replay may show). */
+  hasPlayed(): boolean {
+    return this.played;
+  }
+
+  /** DEBUG staging: hold the named animation at a fraction of its length (frame captures only). */
+  debugFreeze(kind: "fall" | "rise" | "swing", at: number): void {
+    this.freezeKind = kind;
+    this.freezeAt = Math.max(0, Math.min(1, at));
+  }
+
+  /** Plays the current animation again (the Replay icon). */
   replay(): void {
     if (this.mode === "side" && this.res) {
       this.anim = this.res.timeline.length > 0 ? "fall" : "none";
@@ -334,10 +374,13 @@ export class TetherSectionModel extends BaseScriptComponent {
     return this.labels.need ? this.labels.need.text : "";
   }
 
-  /** A model label by key (tests): "margin", "column", "ffFall", "ffRating", ... */
+  /**
+   * A model label by key (tests): "margin", "column", "ffFall", "ffRating", ...
+   * Line breaks and no-break spaces read as single spaces (layout, not words).
+   */
   getLabel(key: string): string {
     const t = this.labels[key];
-    return t && t.getSceneObject().isEnabledInHierarchy ? t.text : "";
+    return t && t.getSceneObject().isEnabledInHierarchy ? t.text.replace(/[\s\u00a0]+/g, " ") : "";
   }
 
   /** The stack labels as shown, top to bottom. */
@@ -347,13 +390,20 @@ export class TetherSectionModel extends BaseScriptComponent {
 
   // ---- drawing helpers ----
 
-  /** Scale (cm per metre) so a drawing spanX x spanY metres plus `labelCm` of labels fits the box. */
-  private fitScale(spanX: number, spanY: number, labelCm: number): number {
-    return Math.min(
-      this.cmPerMetre,
-      this.maxHeightCm / spanY,
-      Math.max(0.5, this.maxWidthCm - labelCm) / spanX,
-    );
+  /**
+   * The largest scale (cm per metre, at most `cmPerMetre`) at which `rect(s)`,
+   * the plate with every label and mark inside it, fits maxWidth x maxHeight.
+   */
+  private fitScale(rect: (s: number) => PlateRect): number {
+    let s = this.cmPerMetre;
+    for (let i = 0; i < 80 && s > 0.6; i++) {
+      const r = rect(s);
+      if (r.right - r.left <= this.maxWidthCm && r.top - r.bottom <= this.maxHeightCm) {
+        return s;
+      }
+      s *= 0.97;
+    }
+    return s;
   }
 
   private m(x: number, y: number): vec3 {
@@ -401,7 +451,7 @@ export class TetherSectionModel extends BaseScriptComponent {
   ): Text {
     if (!this.labels[key]) {
       this.labels[key] = makeText(child(parent, "Label_" + key), text, {
-        capCm: CAP.modelLabel,
+        capCm: LABEL_CAP,
         align,
         color,
       });
@@ -417,7 +467,7 @@ export class TetherSectionModel extends BaseScriptComponent {
   }
 
   /** The dark plate, and moves the drawing so the plate's bottom-left is this object's origin. */
-  private setPlate(left: number, right: number, top: number, bottom: number): void {
+  private setPlate(r: PlateRect): void {
     if (!this.content) {
       return;
     }
@@ -426,102 +476,119 @@ export class TetherSectionModel extends BaseScriptComponent {
       this.plate = obj.createComponent(RoundedRectangle.getTypeName()) as RoundedRectangle;
       this.plate.cornerRadius = 1.4;
       this.plate.blendMode = 1;
-      this.plate.backgroundColor = withAlpha(COLOR.plate, 0.82);
+      this.plate.backgroundColor = withAlpha(COLOR.plate, 0.97);
       this.plate.initialize();
       asInterface(this.plate, ORDER.hudPlate);
     }
-    this.plate.size = new vec2(right - left, top - bottom);
-    obj.getTransform().setLocalPosition(new vec3((left + right) / 2, (top + bottom) / 2, -0.4));
-    this.content.getTransform().setLocalPosition(new vec3(-left, -bottom, 0));
-    this.plateLeft = left;
-    this.plateBottom = bottom;
+    this.plate.size = new vec2(r.right - r.left, r.top - r.bottom);
+    obj
+      .getTransform()
+      .setLocalPosition(new vec3((r.left + r.right) / 2, (r.top + r.bottom) / 2, -0.4));
+    this.content.getTransform().setLocalPosition(new vec3(-r.left, -r.bottom, 0));
+    this.plateRect = r;
     this.placeTag();
   }
 
-  private plateLeft = 0;
-  private plateBottom = 0;
+  private plateRect: PlateRect = { left: 0, right: 0, top: 0, bottom: 0 };
 
-  /** The "Slow-motion replay" tag sits just under the model's plate, clear of the drawing. */
-  private placeTag(): void {
-    if (this.slowTag) {
-      this.slowTag
-        .getSceneObject()
-        .getTransform()
-        .setLocalPosition(new vec3(this.plateLeft + 0.6, this.plateBottom - 1.0, 0.2));
-    }
+  /**
+   * The plate in this object's parent plane (local units): TetherMain puts the
+   * Replay icon on its top-right corner.
+   */
+  getPlateInParent(): PlateRect {
+    const r = this.plateRect;
+    const o = this.getTransform().getLocalPosition();
+    return {
+      left: o.x,
+      right: o.x + (r.right - r.left),
+      top: o.y + (r.top - r.bottom),
+      bottom: o.y,
+    };
   }
 
-  private buildReplay(): void {
-    if (this.replayHost) {
+  /** Centre of the Replay icon in the parent plane: the plate's top-right corner, inset. */
+  getReplaySpot(): { x: number; y: number } {
+    const r = this.getPlateInParent();
+    return { x: r.right - 0.6 - REPLAY_ICON / 2, y: r.top - 0.6 - REPLAY_ICON / 2 };
+  }
+
+  /** True when the current view has a replayable animation (side fall or swing). */
+  hasReplay(): boolean {
+    return (
+      (this.mode === "side" && this.res !== null && this.res.timeline.length > 0) ||
+      (this.mode === "front" && this.swing !== null)
+    );
+  }
+
+  /** The "Slow-motion replay" pill: in the top-left band of the plate, clear of the drawing and totals. */
+  private placeTag(): void {
+    if (!this.slowTag || !this.slowPlate) {
       return;
     }
-    this.replayHost = child(this.sceneObject, "ReplayButton");
-    this.replayHost
+    const w = labelWidth("Slow-motion replay", CAP.chipCaption) + 1.6;
+    this.slowPlate.size = new vec2(w, 2.0);
+    this.slowPlate
+      .getSceneObject()
       .getTransform()
-      .setLocalPosition(new vec3(this.replayPos.x, this.replayPos.y, 0));
-    const vis = child(this.replayHost, "Visual");
-    const r = child(vis, "Pill").createComponent(
-      RoundedRectangle.getTypeName(),
-    ) as RoundedRectangle;
-    r.size = new vec2(6.5, 6.5);
-    r.cornerRadius = 1.6;
-    r.blendMode = 1;
-    r.backgroundColor = withAlpha(COLOR.ice, 0.08);
-    r.border = true;
-    r.borderSize = 0.25;
-    r.borderColor = withAlpha(COLOR.ice, 0.9);
-    r.initialize();
-    asInterface(r, ORDER.hudPlate + 1);
-    makeText(child(vis, "Label"), "Replay", { capCm: CAP.chipValue, align: "center" });
-    const b = this.replayHost.createComponent(Button.getTypeName()) as Button;
-    b.setVariant({ theme: "SnapOS3", shape: "Rectangle", style: "Ghost" });
-    b.size = new vec3(6.5, 6.5, 1);
-    b.initialize();
-    pinchOnly(b);
-    b.onTriggerUp.add(() => {
-      this.replay();
-      this.onReplay.invoke();
+      .setLocalPosition(new vec3(w / 2, 0, -0.1));
+    this.slowTag
+      .getTransform()
+      .setLocalPosition(new vec3(this.plateRect.left + 0.6, this.plateRect.top - 0.6 - 1.0, 0.25));
+  }
+
+  private buildTag(): void {
+    if (this.slowTag || !this.content) {
+      return;
+    }
+    this.slowTag = child(this.content, "SlowMotionTag");
+    const plateObj = child(this.slowTag, "TagPlate");
+    this.slowPlate = plateObj.createComponent(RoundedRectangle.getTypeName()) as RoundedRectangle;
+    this.slowPlate.cornerRadius = 1.0;
+    this.slowPlate.blendMode = 1;
+    this.slowPlate.backgroundColor = withAlpha(COLOR.ice, 0.14);
+    this.slowPlate.border = true;
+    this.slowPlate.borderSize = 0.12;
+    this.slowPlate.borderColor = withAlpha(COLOR.ice, 0.5);
+    this.slowPlate.initialize();
+    asInterface(this.slowPlate, ORDER.hudPlate + 2);
+    const t = makeText(child(this.slowTag, "TagText"), "Slow-motion replay", {
+      capCm: CAP.chipCaption,
+      color: withAlpha(COLOR.text, 0.85),
+      align: "left",
     });
-    if (this.content) {
-      this.slowTag = makeText(child(this.content, "SlowMotionTag"), "Slow-motion replay", {
-        capCm: CAP.chipCaption,
-        color: withAlpha(COLOR.text, 0.75),
-        align: "left",
-      });
-      this.placeTag();
-    }
+    t.getSceneObject()
+      .getTransform()
+      .setLocalPosition(new vec3(0.8, 0, 0.1));
+    this.placeTag();
     this.applyMode();
   }
 
-  /** Moves the Replay pill (TetherMain puts it at the left end of the rail row). */
-  setReplayPosition(local: vec3): void {
-    this.buildReplay();
-    if (this.replayHost) {
-      this.replayHost.getTransform().setLocalPosition(local);
-    }
+  /** True while the "Slow-motion replay" pill is on show. */
+  isTagShowing(): boolean {
+    return this.slowTag !== null && this.slowTag.isEnabledInHierarchy;
   }
-
-  /** Hides the Replay pill (while a tray or the sources card is open). */
-  setReplayAllowed(on: boolean): void {
-    this.replayAllowed = on;
-    this.applyMode();
-  }
-
-  private replayAllowed = true;
 
   private applyMode(): void {
     if (this.side) this.side.enabled = this.visible && this.mode === "side";
     if (this.front) this.front.enabled = this.visible && this.mode === "front";
     if (this.free) this.free.enabled = this.visible && this.mode === "free";
-    if (this.replayHost)
-      this.replayHost.enabled = this.visible && this.mode !== "free" && this.replayAllowed;
     if (this.slowTag)
-      this.slowTag.getSceneObject().enabled =
-        this.visible && this.anim !== "none" && this.anim !== "rise";
+      this.slowTag.enabled = this.visible && (this.anim === "fall" || this.anim === "swing");
   }
 
-  /** Deck slab, deck face and floor line with ground ticks; the floor stops short of the stack labels. */
-  private drawGround(P: SceneObject, D: number, deckL: number, floorR: number, key: string): void {
+  /**
+   * Deck slab, deck face and floor line with ground ticks; the floor stops
+   * short of the stack labels. "Deck" sits above the slab, right-aligned to
+   * end at `deckLabelRight` metres (clear of the post or the figure).
+   */
+  private drawGround(
+    P: SceneObject,
+    D: number,
+    deckL: number,
+    floorR: number,
+    key: string,
+    deckLabelRight: number,
+  ): void {
     const slab = new LineMesh();
     slab.addQuad(this.m(deckL, 0), this.m(0, 0), this.m(0, -0.3), this.m(deckL, -0.3));
     this.mesh(P, key + "Slab", slab, "slab", withAlpha(COLOR.steel, 0.35), ORDER.hudLine);
@@ -536,18 +603,78 @@ export class TetherSectionModel extends BaseScriptComponent {
       steel.addSegment(this.m(x, -D), this.m(x - 0.3, -D - 0.3), 0.2);
     }
     this.mesh(P, key + "Steel", steel, "steel", withAlpha(COLOR.steel, 0.8), ORDER.hudLine);
-    this.label(P, key + "deck", "Deck", this.m(deckL + 0.1, 0.5), "left");
+    this.label(
+      P,
+      key + "deck",
+      "Deck",
+      new vec3(deckLabelRight * this.s, 0.3 * this.s + LABEL_CAP, 0),
+      "right",
+    );
     this.label(
       P,
       key + "floor",
       "Floor",
-      this.m(deckL + 0.05, -D - 0.75),
+      new vec3(deckL * this.s, -D * this.s - 0.3 * this.s - LABEL_CAP * 1.2, 0),
       "left",
       withAlpha(COLOR.text, 0.85),
     );
   }
 
   // ---- side elevation ----
+
+  /** Where the side view's stack labels go (local units), for a stack drawn to `need`. */
+  private stackLayout(
+    r: SideResult,
+    s: number,
+    need: number,
+  ): { ys: number[]; needY: number; diffY: number } {
+    const k = r.required > 0 ? need / r.required : 1;
+    let y = 0;
+    let lastY = 1e9;
+    const ys: number[] = [];
+    r.segments.forEach((seg) => {
+      const h = seg.metres * k;
+      let ly = -(y + h / 2) * s;
+      if (ly > lastY - 1.4) ly = lastY - 1.4;
+      lastY = ly;
+      ys.push(ly);
+      y += h;
+    });
+    const needY = Math.min(lastY - 1.6, -need * s - 0.3);
+    return { ys, needY, diffY: needY - 1.6 };
+  }
+
+  private diffText(r: SideResult): string {
+    return r.required > r.deck ? formatMetresUp(-r.spare) + " short" : formatSpare(r.spare);
+  }
+
+  /** The side view's plate at scale s: drawing, every label, the tag band and Replay room. */
+  private sideRect(r: SideResult, s: number, fromNeed: number): PlateRect {
+    const D = r.deck;
+    const lw = Math.max(
+      labelWidth("Need " + formatMetresUp(r.required), LABEL_CAP),
+      labelWidth(this.diffText(r), LABEL_CAP),
+      ...r.segments.map((g) => labelWidth(g.text, STACK_CAP)),
+    );
+    const left = Math.min(-1.5 * s, -0.8 * s - labelWidth("3.00 m", LABEL_CAP)) - PLATE_MARGIN;
+    const right = this.stackOutM * s + 0.8 + lw + PLATE_MARGIN;
+    const drawingTop = Math.max(
+      (Math.max(r.anchorH, 0) + 0.14) * s + 0.8,
+      0.3 * s + LABEL_CAP * 1.7,
+    );
+    // Replay sits top-right, above the first stack label (nothing else is drawn there).
+    const first = this.stackLayout(r, s, Math.min(r.required, fromNeed)).ys[0];
+    const top = Math.max(drawingTop + TAG_BAND, first + STACK_CAP + REPLAY_ICON + 1.0);
+    const low = this.stackLayout(r, s, Math.max(r.required, fromNeed));
+    const bottom =
+      Math.min(
+        -Math.max(D, r.feetDepth, r.required) * s - 0.3,
+        -(D + 0.3) * s - LABEL_CAP * 2.1,
+        -D * s - 1.6,
+        low.diffY - LABEL_CAP * 0.9,
+      ) - PLATE_MARGIN;
+    return { left, right, top, bottom };
+  }
 
   private drawSide(): void {
     if (!this.unlitMaterial || !this.side || !this.res) {
@@ -558,15 +685,8 @@ export class TetherSectionModel extends BaseScriptComponent {
     const D = r.deck;
     const deckL = -1.5;
     const floorR = this.stackOutM - 0.35;
-    const top = Math.max(r.anchorH, 0) + 0.6;
-    const bottom = -Math.max(D, r.required, r.feetDepth) - 0.9;
-    this.setPlate(
-      (deckL - 1.7) * this.s,
-      this.stackOutM * this.s + 9.0,
-      top * this.s,
-      bottom * this.s - 0.6,
-    );
-    this.drawGround(P, D, deckL, floorR, "");
+    this.setPlate(this.sideRect(r, this.s, this.fromNeed));
+    this.drawGround(P, D, deckL, floorR, "", -0.62);
 
     // Safety margin: a band above the floor, so a fall that ends in it reads as short.
     const band = new LineMesh();
@@ -653,7 +773,6 @@ export class TetherSectionModel extends BaseScriptComponent {
     const stack = new LineMesh();
     const stackAlt = new LineMesh();
     let y = 0;
-    const mids: number[] = [];
     r.segments.forEach((seg, i) => {
       const h = seg.metres * k;
       (i % 2 === 0 ? stack : stackAlt).addQuad(
@@ -663,7 +782,6 @@ export class TetherSectionModel extends BaseScriptComponent {
         this.m(x - 0.1, -y - h),
       );
       stack.addSegment(this.m(x - 0.2, -y), this.m(x + 0.2, -y), 0.12);
-      mids.push(y + h / 2);
       y += h;
     });
     stack.addSegment(this.m(x - 0.25, -y), this.m(x + 0.25, -y), 0.2);
@@ -695,14 +813,14 @@ export class TetherSectionModel extends BaseScriptComponent {
       ORDER.hudLine + 5,
     );
 
-    // Labels right of the stack (nothing else is drawn there), kept 1.3 cm apart.
+    // Labels right of the stack (nothing else is drawn there), kept apart.
     const lx = x * this.s + 0.8;
-    let lastY = 1e9;
+    const lay = this.stackLayout(r, this.s, this.shownNeed);
     r.segments.forEach((seg, i) => {
       while (this.stackTexts.length <= i) {
         this.stackTexts.push(
           makeText(child(P, "Stack_" + this.stackTexts.length), "", {
-            capCm: CAP.modelLabel * 0.95,
+            capCm: STACK_CAP,
             align: "left",
           }),
         );
@@ -715,28 +833,23 @@ export class TetherSectionModel extends BaseScriptComponent {
       if (isMargin) {
         this.labels.margin = t;
       }
-      let ly = -mids[i] * this.s;
-      if (ly > lastY - 1.3) ly = lastY - 1.3;
-      lastY = ly;
       t.getSceneObject()
         .getTransform()
-        .setLocalPosition(new vec3(lx, ly, 0.2));
+        .setLocalPosition(new vec3(lx, lay.ys[i], 0.2));
       t.getSceneObject().enabled = true;
     });
     for (let i = r.segments.length; i < this.stackTexts.length; i++) {
       this.stackTexts[i].getSceneObject().enabled = false;
     }
-    const needY = Math.min(lastY - 1.5, -r.required * this.s - 0.2);
     this.label(
       P,
       "need",
       "Need " + formatMetresUp(r.required),
-      new vec3(lx, needY, 0),
+      new vec3(lx, lay.needY, 0),
       "left",
       COLOR.ice,
     );
     const finalShort = r.required > D;
-    const diff = finalShort ? formatMetresUp(-r.spare) + " short" : formatSpare(r.spare);
     const diffColor =
       this.anim === "none" || this.anim === "fall"
         ? finalShort
@@ -745,10 +858,29 @@ export class TetherSectionModel extends BaseScriptComponent {
         : shortNow
           ? COLOR.amber
           : COLOR.mint;
-    this.label(P, "diff", diff, new vec3(lx, needY - 1.5, 0), "left", diffColor);
+    this.label(P, "diff", this.diffText(r), new vec3(lx, lay.diffY, 0), "left", diffColor);
   }
 
   // ---- free fall too long ----
+
+  private freeRect(v: FreeFallView, s: number): PlateRect {
+    const lowest = v.dRingH - v.freeFall;
+    const lw = Math.max(
+      labelWidth("Rated " + formatMetresDown(v.limit), LABEL_CAP),
+      labelWidth("Falls " + formatMetresUp(v.freeFall) + "\nbefore it tightens", LABEL_CAP),
+    );
+    const left = -1.5 * s - PLATE_MARGIN;
+    const right = 1.5 * s + 0.8 + lw + PLATE_MARGIN;
+    const top = Math.max((v.dRingH + 0.25) * s + TAG_BAND, 0.3 * s + LABEL_CAP * 1.7 + TAG_BAND);
+    const D = v.deck;
+    const bottom =
+      Math.min(
+        -(D + 0.3) * s - LABEL_CAP * 2.1,
+        lowest * s - 0.6,
+        ((v.dRingH - v.limit + lowest) / 2) * s - 0.4 - LABEL_CAP * 1.8,
+      ) - PLATE_MARGIN;
+    return { left, right, top, bottom };
+  }
 
   private drawFreeFall(): void {
     if (!this.unlitMaterial || !this.free || !this.ff) {
@@ -760,10 +892,8 @@ export class TetherSectionModel extends BaseScriptComponent {
     const deckL = -1.5;
     const floorR = 1.7;
     const lowest = v.dRingH - v.freeFall;
-    const top = v.dRingH + 0.5;
-    const bottom = -Math.max(D, -lowest) - 0.9;
-    this.setPlate((deckL - 1.2) * this.s, 2.3 * this.s + 8.5, top * this.s, bottom * this.s - 0.6);
-    this.drawGround(P, D, deckL, floorR, "ff");
+    this.setPlate(this.freeRect(v, this.s));
+    this.drawGround(P, D, deckL, floorR, "ff", -0.72);
     // The wearer standing at the edge, the anchor at their feet, the rope hanging slack.
     const fx = -0.35;
     if (this.freeFigure) {
@@ -832,6 +962,29 @@ export class TetherSectionModel extends BaseScriptComponent {
 
   // ---- front elevation (swing) ----
 
+  /** Where the swing starts in the drawing: the wearer's r, but never inside the column. */
+  private swingStartR(w: SwingResult): number {
+    return Math.min(w.r, w.nearFace - FIGURE_HALF_WIDTH_M);
+  }
+
+  private frontRect(w: SwingResult, s: number): PlateRect {
+    const colRight = w.nearFace + w.obstacleWidth;
+    const lw = labelWidth(this.columnLabel(w), LABEL_CAP);
+    const left = -2.2 * s - PLATE_MARGIN;
+    const right = Math.max(
+      colRight * s + 0.6 + lw + PLATE_MARGIN,
+      (colRight + 0.3) * s + 0.8 + REPLAY_ICON + 0.6,
+    );
+    const top = (w.anchorH + 0.25) * s + TAG_BAND;
+    const bottom = -w.deck * s - 0.15 * s - LABEL_CAP * 2.1 - PLATE_MARGIN;
+    return { left, right, top, bottom };
+  }
+
+  private columnLabel(w: SwingResult): string {
+    // Same words as before; broken over three short lines so the plate stays narrow.
+    return w.label + "\n" + formatFromAnchor(w.nearFace).replace(" from ", " from\n");
+  }
+
   private drawFront(): void {
     if (!this.unlitMaterial || !this.front || !this.swing) {
       return;
@@ -839,42 +992,33 @@ export class TetherSectionModel extends BaseScriptComponent {
     const w = this.swing;
     const F = this.front;
     const h = w.anchorH - w.dRingH;
-    const L = Math.sqrt(h * h + w.r * w.r);
-    const right = w.nearFace + w.obstacleWidth + 0.5;
-    this.setPlate(
-      -2.2 * this.s - 1,
-      right * this.s + 7.5,
-      (w.anchorH + 0.6) * this.s,
-      -w.deck * this.s - 2.0,
-    );
+    const r0 = this.swingStartR(w);
+    const L = Math.sqrt(h * h + r0 * r0);
+    const colRight = w.nearFace + w.obstacleWidth;
+    const rect = this.frontRect(w, this.s);
+    this.setPlate(rect);
+    const right = rect.right / this.s - 0.1;
+    // The deck line is drawn per frame (it breaks around the figure); the beam and floor are fixed.
     const steel = new LineMesh();
-    steel.addSegment(this.m(-2.2, 0), this.m(right, 0), 0.4);
-    steel.addSegment(
-      this.m(-0.9, w.anchorH + 0.12),
-      this.m(w.nearFace + w.obstacleWidth + 0.3, w.anchorH + 0.12),
-      0.5,
-    );
-    steel.addSegment(this.m(-2.2, -w.deck), this.m(right, -w.deck), 0.3);
+    steel.addSegment(this.m(-0.9, w.anchorH + 0.12), this.m(colRight + 0.3, w.anchorH + 0.12), 0.5);
+    steel.addSegment(this.m(-2.2, -w.deck), this.m(w.nearFace, -w.deck), 0.3);
+    steel.addSegment(this.m(colRight, -w.deck), this.m(right, -w.deck), 0.3);
     this.mesh(F, "Steel", steel, "steel", withAlpha(COLOR.steel, 0.8), ORDER.hudLine);
     // Column, amber.
     const col = new LineMesh();
     col.addQuad(
       this.m(w.nearFace, -w.deck),
-      this.m(w.nearFace + w.obstacleWidth, -w.deck),
-      this.m(w.nearFace + w.obstacleWidth, w.anchorH),
+      this.m(colRight, -w.deck),
+      this.m(colRight, w.anchorH),
       this.m(w.nearFace, w.anchorH),
     );
     this.mesh(F, "ColumnFill", col, "colFill", withAlpha(COLOR.amber, 0.22), ORDER.hudLine + 1);
     const colEdge = new LineMesh();
     colEdge.addSegment(this.m(w.nearFace, -w.deck), this.m(w.nearFace, w.anchorH), 0.3);
-    colEdge.addSegment(
-      this.m(w.nearFace + w.obstacleWidth, -w.deck),
-      this.m(w.nearFace + w.obstacleWidth, w.anchorH),
-      0.3,
-    );
+    colEdge.addSegment(this.m(colRight, -w.deck), this.m(colRight, w.anchorH), 0.3);
     this.mesh(F, "ColumnEdge", colEdge, "amber", COLOR.amber, ORDER.hudLine + 2);
-    // Swing path: dashed arc of the D-ring around the anchor, from the wearer through the bottom and back.
-    const theta0 = Math.atan2(w.r, h);
+    // Swing path: dashed arc of the D-ring around the anchor, from the start through the bottom and back.
+    const theta0 = Math.atan2(r0, h);
     const arc: vec3[] = [];
     for (let i = 0; i <= 40; i++) {
       const t = -theta0 + (2 * theta0 * i) / 40;
@@ -886,57 +1030,81 @@ export class TetherSectionModel extends BaseScriptComponent {
     const ring = new LineMesh();
     ring.addRing(this.m(0, w.anchorH), new vec3(0, 0, 1), 0.6, 0.22, 20);
     this.mesh(F, "AnchorRing", ring, "ice", COLOR.ice, ORDER.hudLine + 3);
-    // Distance from under the anchor to the column's near face, along the deck.
+    // Distance from under the anchor to the column's near face, just above the floor (the
+    // swinging figure never reaches down there, so the two never cross).
+    const dy = -w.deck + 0.3;
     const dim = new LineMesh();
-    dim.addSegment(this.m(0, 0.25), this.m(w.nearFace, 0.25), 0.12);
-    dim.addSegment(this.m(0, 0.12), this.m(0, 0.38), 0.12);
-    dim.addSegment(this.m(w.nearFace, 0.12), this.m(w.nearFace, 0.38), 0.12);
+    dim.addSegment(this.m(0, dy), this.m(w.nearFace, dy), 0.12);
+    dim.addSegment(this.m(0, dy - 0.13), this.m(0, dy + 0.13), 0.12);
+    dim.addSegment(this.m(w.nearFace, dy - 0.13), this.m(w.nearFace, dy + 0.13), 0.12);
     this.mesh(F, "ColumnDim", dim, "amberDim", COLOR.amber, ORDER.hudLine + 3);
-    // Strike point: where the arc meets the column's near face.
-    const sy = w.anchorH - Math.sqrt(Math.max(0, L * L - w.nearFace * w.nearFace));
+    // Strike mark: on the column's centre line at the height the body meets it; shown only at the strike.
+    const sy = this.strikeHeight(w);
     const strike = new LineMesh();
-    const c = this.m(w.nearFace, sy);
-    strike.addSegment(c.add(new vec3(-0.7, -0.7, 0)), c.add(new vec3(0.7, 0.7, 0)), 0.28);
-    strike.addSegment(c.add(new vec3(-0.7, 0.7, 0)), c.add(new vec3(0.7, -0.7, 0)), 0.28);
-    strike.addRing(c, new vec3(0, 0, 1), 1.0, 0.2, 18);
+    const c = this.m(w.nearFace + w.obstacleWidth / 2, sy);
+    const k = Math.min(0.55, (w.obstacleWidth * this.s) / 2 + 0.25);
+    strike.addSegment(c.add(new vec3(-k, -k, 0)), c.add(new vec3(k, k, 0)), 0.26);
+    strike.addSegment(c.add(new vec3(-k, k, 0)), c.add(new vec3(k, -k, 0)), 0.26);
     this.mesh(F, "Strike", strike, "amber", COLOR.amber, ORDER.hudLine + 7);
     this.label(
       F,
       "column",
-      w.label + "\n" + formatFromAnchor(w.nearFace),
-      this.m(right - 0.2, w.anchorH * 0.55).add(new vec3(0.6, 0, 0)),
+      this.columnLabel(w),
+      new vec3(colRight * this.s + 0.6, -w.deck * 0.5 * this.s, 0),
       "left",
       COLOR.amber,
     );
-    this.label(F, "fdeck", "Deck", this.m(-2.1, 0.45), "left");
+    this.label(F, "fdeck", "Deck", new vec3(-2.1 * this.s, -LABEL_CAP * 1.1, 0), "left");
     this.label(
       F,
       "ffloor",
       "Floor",
-      this.m(-2.1, -w.deck - 0.75),
+      new vec3(-2.1 * this.s, -w.deck * this.s - 0.15 * this.s - LABEL_CAP * 1.1, 0),
       "left",
       withAlpha(COLOR.text, 0.85),
     );
     if (!this.frontDyn) {
-      this.frontDyn = new SegmentSet(1);
+      this.frontDyn = new SegmentSet(4);
       showMesh(
         child(F, "Rope"),
         this.frontDyn.getMesh(),
         this.mat("rope", COLOR.ice),
       ).setRenderOrder(ORDER.hudLine + 3);
+      this.frontDeck = new SegmentSet(3);
+      showMesh(
+        child(F, "DeckLine"),
+        this.frontDeck.getMesh(),
+        this.mat("steel", withAlpha(COLOR.steel, 0.8)),
+      ).setRenderOrder(ORDER.hudLine);
     }
   }
 
-  /** Pendulum position at clip fraction t: starts at the wearer, swings through to the far side and back into the column. */
+  private frontDeck: SegmentSet | null = null;
+
+  /** D-ring height when the body's side meets the column's near face. */
+  private strikeHeight(w: SwingResult): number {
+    const h = w.anchorH - w.dRingH;
+    const r0 = this.swingStartR(w);
+    const L = Math.sqrt(h * h + r0 * r0);
+    const reach = Math.min(L, w.nearFace - FIGURE_HALF_WIDTH_M);
+    return w.anchorH - Math.sqrt(Math.max(0, L * L - reach * reach));
+  }
+
+  /**
+   * Pendulum position at clip fraction t: starts at the wearer (beside the
+   * column), swings through to the far side and back into the column; the
+   * strike mark shows only once the body meets it.
+   */
   private updateFront(t: number): void {
-    if (!this.swing || !this.frontDyn) {
+    if (!this.swing || !this.frontDyn || !this.front) {
       return;
     }
     const w = this.swing;
     const h = w.anchorH - w.dRingH;
-    const L = Math.sqrt(h * h + w.r * w.r);
-    const theta0 = Math.atan2(w.r, h);
-    const thetaHit = Math.asin(Math.min(1, w.nearFace / L));
+    const r0 = this.swingStartR(w);
+    const L = Math.sqrt(h * h + r0 * r0);
+    const theta0 = Math.atan2(r0, h);
+    const thetaHit = Math.asin(Math.min(1, (w.nearFace - FIGURE_HALF_WIDTH_M) / L));
     // Down and across (0..0.5), back up into the column (0.5..1).
     let theta: number;
     if (t < 0.5) {
@@ -956,6 +1124,31 @@ export class TetherSectionModel extends BaseScriptComponent {
     }
     this.frontDyn.set(0, this.m(0, w.anchorH), this.m(dRing.x, dRing.y), 0.25);
     this.frontDyn.commit();
+    // The deck line breaks where the hanging figure crosses it, and at the column.
+    if (this.frontDeck) {
+      const feet = dRing.y - w.dRingH;
+      const crosses = feet < 0.02 && feet + 1.85 > -0.02;
+      const gl = dRing.x - 0.38;
+      const gr = dRing.x + 0.38;
+      const none = vec3.zero();
+      if (crosses && gr > -2.2 && gl < w.nearFace) {
+        this.frontDeck.set(0, this.m(-2.2, 0), this.m(Math.max(-2.2, gl), 0), gl > -2.2 ? 0.4 : 0);
+        this.frontDeck.set(
+          1,
+          this.m(Math.min(w.nearFace, gr), 0),
+          this.m(w.nearFace, 0),
+          gr < w.nearFace ? 0.4 : 0,
+        );
+      } else {
+        this.frontDeck.set(0, this.m(-2.2, 0), this.m(w.nearFace, 0), 0.4);
+        this.frontDeck.set(1, none, none, 0);
+      }
+      const right = this.plateRect.right / this.s - 0.1;
+      this.frontDeck.set(2, this.m(w.nearFace + w.obstacleWidth, 0), this.m(right, 0), 0.4);
+      this.frontDeck.commit();
+    }
+    const strike = child(this.front, "Strike");
+    strike.enabled = t >= 0.985;
   }
 
   private tick(): void {
@@ -963,10 +1156,21 @@ export class TetherSectionModel extends BaseScriptComponent {
       return;
     }
     this.animT += getDeltaTime();
+    if (this.freezeKind === this.anim) {
+      const len =
+        this.anim === "rise" ? Math.max(0.1, this.riseSeconds) : Math.max(0.5, this.fallSeconds);
+      this.animT = Math.min(
+        this.animT,
+        this.freezeAt * len - 1e-3 + (this.freezeAt >= 1 ? 2e-3 : 0),
+      );
+    }
     if (this.anim === "swing") {
       const t = Math.min(1, this.animT / Math.max(0.5, this.fallSeconds));
       this.updateFront(t);
-      if (t >= 1) this.anim = "none";
+      if (t >= 1) {
+        this.anim = "none";
+        this.played = true;
+      }
       this.applyMode();
       return;
     }
@@ -989,6 +1193,7 @@ export class TetherSectionModel extends BaseScriptComponent {
       this.shownNeed = this.res.required;
       if (t >= 1) {
         this.anim = "none";
+        this.played = true;
         this.shownDepth = this.res.feetDepth;
         this.shownOut = 1;
       }
