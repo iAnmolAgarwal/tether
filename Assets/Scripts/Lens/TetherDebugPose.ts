@@ -9,6 +9,61 @@
  * preview (WASD) is the real input and is untouched while this is off.
  */
 import { Vec2, vec2 } from "../Core/index";
+
+/** A named capture pose (deck metres, degrees) and the set-up staged with it. */
+export interface CapturePreset {
+  x: number;
+  y: number;
+  yaw: number;
+  pitch: number;
+  anchor?: "FOOT" | "POST" | "BEAM";
+  rope?: "LANYARD" | "LIFELINE";
+  drop?: number;
+  page?: number;
+  chip?: "ANCHOR" | "ROPE" | "DROP";
+  spectator?: boolean;
+}
+
+/** DEBUG capture presets for the review walk (docs/progress/v3). */
+const PRESETS: { [name: string]: CapturePreset } = {
+  start: { x: 0, y: 0.5, yaw: 0, pitch: 0 },
+  yaw25: { x: 0, y: 0.5, yaw: 25, pitch: 10 },
+  yawL45: { x: 0, y: 0.5, yaw: -45, pitch: 0 },
+  yawR45: { x: 0, y: 0.5, yaw: 45, pitch: 0 },
+  turn180: { x: 0, y: 0.5, yaw: 180, pitch: 0 },
+  pitch35: { x: 0, y: 0.5, yaw: 0, pitch: 35 },
+  pitch55: { x: 0, y: 0.5, yaw: 0, pitch: 55 },
+  fwd40: { x: 0, y: 0.1, yaw: 0, pitch: 20 },
+  fwd90: { x: 0, y: -0.4, yaw: 0, pitch: 20 },
+  fwd140: { x: 0, y: -0.9, yaw: 0, pitch: 20 },
+  alongEdge: { x: 1.0, y: 0.05, yaw: 0, pitch: 30 },
+  pastEdge: { x: 0, y: -0.2, yaw: 0, pitch: 30 },
+  c1: { x: 0, y: 0.5, yaw: 0, pitch: 22, anchor: "FOOT", rope: "LANYARD" },
+  c2: { x: 0, y: 0.5, yaw: 0, pitch: 22, anchor: "POST", rope: "LANYARD" },
+  c2pitch55: { x: 0, y: 0.5, yaw: 0, pitch: 55, anchor: "POST", rope: "LANYARD" },
+  c3: { x: 0, y: 0, yaw: 0, pitch: 22, anchor: "BEAM", rope: "LIFELINE" },
+  c3swing: { x: 0.6, y: 0.85, yaw: 0, pitch: 22, anchor: "BEAM", rope: "LIFELINE" },
+  c4: { x: 0, y: 0, yaw: 0, pitch: 22, anchor: "BEAM", rope: "LIFELINE", drop: 2.5 },
+  c4tray: {
+    x: 0,
+    y: 0,
+    yaw: 0,
+    pitch: 22,
+    anchor: "BEAM",
+    rope: "LIFELINE",
+    drop: 2.5,
+    chip: "DROP",
+  },
+  c5p1: { x: 0, y: 0.5, yaw: 0, pitch: 18, page: 1 },
+  c5p7: { x: 0, y: 0.5, yaw: 0, pitch: 18, page: 7 },
+  zoneInside: { x: 0.3, y: 0.6, yaw: 60, pitch: 62, anchor: "BEAM", rope: "LIFELINE" },
+  zoneCross: { x: 1.4, y: 0.4, yaw: -110, pitch: 60, anchor: "BEAM", rope: "LIFELINE" },
+  overEdge: { x: 0, y: 0.5, yaw: 0, pitch: 68, anchor: "POST", rope: "LANYARD" },
+  atEdge: { x: 0, y: 0.08, yaw: 0, pitch: 62, anchor: "POST", rope: "LANYARD" },
+  overEdge78: { x: 0, y: 0.5, yaw: 0, pitch: 78, anchor: "POST", rope: "LANYARD" },
+  atEdge78: { x: 0, y: 0.08, yaw: 0, pitch: 78, anchor: "POST", rope: "LANYARD" },
+  overview: { x: 0, y: 0.5, yaw: 0, pitch: 22, anchor: "POST", rope: "LANYARD", spectator: true },
+};
 import { deckToWorld } from "./TetherSiteMap";
 
 @component
@@ -31,6 +86,12 @@ export class TetherDebugPose extends BaseScriptComponent {
   @input
   @hint("DEBUG: when on, the head is held at the pose below and tracking is ignored")
   overridePose: boolean = false;
+
+  @input
+  @hint(
+    "DEBUG: a named capture preset (pose and set-up), applied at Lens start; leave empty. See PRESETS in this file.",
+  )
+  preset: string = "";
 
   @input
   @hint("Wearer along the edge, metres from the work spot (core x)")
@@ -74,7 +135,23 @@ export class TetherDebugPose extends BaseScriptComponent {
   @ui.group_end
   private tracking: DeviceTracking | null = null;
 
+  /** The capture preset named by `preset`, or null. */
+  getPreset(): CapturePreset | null {
+    const p = this.preset.length > 0 ? PRESETS[this.preset] : undefined;
+    return p === undefined ? null : p;
+  }
+
   onAwake(): void {
+    const p = this.getPreset();
+    if (p) {
+      this.overridePose = true;
+      this.wearerXM = p.x;
+      this.wearerYM = p.y;
+      this.yawDeg = p.yaw;
+      this.pitchDownDeg = p.pitch;
+      this.spectator = p.spectator === true;
+      print("[TETHER] DEBUG capture preset " + this.preset);
+    }
     if (this.cameraObject) {
       this.tracking = this.cameraObject.getComponent("Component.DeviceTracking") as DeviceTracking;
     }
@@ -95,6 +172,11 @@ export class TetherDebugPose extends BaseScriptComponent {
   /** In spectator mode, the wearer position TetherMain should use instead of the camera; otherwise null. */
   getWearerOverride(): Vec2 | null {
     return this.overridePose && this.spectator ? vec2(this.wearerXM, this.wearerYM) : null;
+  }
+
+  /** True while the camera is a spectator (overview captures): the interface hides. */
+  isSpectator(): boolean {
+    return this.overridePose && this.spectator;
   }
 
   /** Hands the head back to tracking. */

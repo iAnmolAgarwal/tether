@@ -7,6 +7,8 @@
  * the D-ring; the figure turning amber and an amber ring on the floor when the
  * feet pass through the lower floor. Moves between results over 600 ms.
  * Inputs: lit body material, flat material, camera (for the rope's eye gap).
+ * The figure and its rope are drawn see-through (no depth test) after the
+ * site and before the interface, so the deck's edge never hides the result.
  * Lives under SiteRoot. Must not: compute the feet depth (it comes from Core/evaluate).
  */
 import { FallKeyframe, Vec2, vec2 } from "../Core/index";
@@ -91,6 +93,11 @@ export class TetherLifeFigure extends BaseScriptComponent {
         "life",
       );
     }
+    if (this.parts) {
+      // Tool graphics, not stand-in: seen through the deck's edge from the work spot, so the
+      // result in the world is visible from the home pose; still drawn under the interface.
+      this.seeThrough(this.parts.root);
+    }
     this.ropeObj = child(this.sceneObject, "LifeRope");
     this.ringObj = child(this.sceneObject, "LifeFloorStrike");
     this.setVisible(false);
@@ -100,6 +107,17 @@ export class TetherLifeFigure extends BaseScriptComponent {
         this.drawRope();
       }
     });
+  }
+
+  private seeThrough(root: SceneObject): void {
+    const rmv = root.getComponent("Component.RenderMeshVisual") as RenderMeshVisual;
+    if (!isNull(rmv) && rmv.mainMaterial) {
+      rmv.mainMaterial.mainPass.depthTest = false;
+      rmv.setRenderOrder(ORDER.world + 4);
+    }
+    for (let i = 0; i < root.getChildrenCount(); i++) {
+      this.seeThrough(root.getChild(i));
+    }
   }
 
   /**
@@ -188,8 +206,8 @@ export class TetherLifeFigure extends BaseScriptComponent {
       showMesh(
         this.ropeObj,
         this.ropeSet.getMesh(),
-        flatMaterial(this.unlitMaterial, COLOR.ice),
-      ).setRenderOrder(ORDER.world);
+        flatMaterial(this.unlitMaterial, COLOR.ice, true),
+      ).setRenderOrder(ORDER.world + 4);
     }
     const dRing = this.feetLocal().add(this.parts.dRing);
     const eyeWorld = this.cameraObject ? this.cameraObject.getTransform().getWorldPosition() : null;
@@ -230,8 +248,8 @@ export class TetherLifeFigure extends BaseScriptComponent {
         showMesh(
           this.ringObj,
           ring.build(),
-          flatMaterial(this.unlitMaterial, COLOR.amber),
-        ).setRenderOrder(ORDER.world);
+          flatMaterial(this.unlitMaterial, COLOR.amber, true),
+        ).setRenderOrder(ORDER.world + 5);
       }
       this.ringObj.enabled = this.visible && through;
     }
