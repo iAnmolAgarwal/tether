@@ -28,6 +28,7 @@
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
+    bodyCapCm: false
     heightCm: false
     widthCm: false
   ScriptTypesHidden:
@@ -41,6 +42,7 @@
   DefaultScriptInputs:
     - widthCm: !<float> 52.000000
       heightCm: !<float> 44.000000
+      bodyCapCm: 0.920000
   ScriptTypes:
     -
       {}
@@ -48,6 +50,7 @@
     - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">TetherSourcesUI – how this is worked out (paged)</span>"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Settings"}'
-    - '// @input float widthCm = 38 {"hint":"Card width in the HUD plane, cm", "widget":"slider", "min":20, "max":45, "step":0.5}'
-    - '// @input float heightCm = 21 {"hint":"Card height in the HUD plane, cm", "widget":"slider", "min":10, "max":30, "step":0.5}'
+    - '// @input float widthCm = 38 {"hint":"Card width in the interface plane, cm", "widget":"slider", "min":20, "max":45, "step":0.5}'
+    - '// @input float heightCm = 28 {"hint":"Card height in the interface plane, cm (must fit the window: about 30 at 90 cm)", "widget":"slider", "min":15, "max":34, "step":0.5}'
+    - '// @input float bodyCapCm = 0.92 {"hint":"Body text cap height, cm (0.9 is 0.57 degrees at 90 cm)", "widget":"slider", "min":0.8, "max":1.4, "step":0.05}'
     - '// @ui {"widget":"group_end"}'

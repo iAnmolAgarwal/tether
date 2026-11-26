@@ -21,11 +21,28 @@ export class TetherCriterion1FootAnchor extends Scenario {
     await t.pick("AnchorFootButton");
     await t.pick("RopeLanyardButton");
     await sleep(300);
-    t.log("c1 primary=" + t.primary() + " card=" + t.card.getTitle() + " | " + t.card.getBody());
+    t.log(
+      "c1 primary=" +
+        t.primary() +
+        " card=" +
+        t.card.getTitle() +
+        " | " +
+        t.card.getBody() +
+        " | " +
+        t.card.getThird(),
+    );
     expect(t.primary()).toBe("FREE_FALL_TOO_LONG");
     expect(t.card.isShowing()).toBe(true);
     expect(t.card.getTitle()).toBe("Free fall too long");
-    expect(t.card.getBody()).toBe("3.35 m, limit 1.83 m");
+    // What happens, with its number, and a computed fix.
+    expect(t.card.getBody()).toBe(
+      "You fall 3.35 m before the rope tightens. It is rated for 1.83 m",
+    );
+    expect(t.card.getThird()).toBe("Try: Overhead beam + Retractable lifeline");
+    // The model explains the number: slack rope, the fall against the rating.
+    expect(t.model.isVisible()).toBe(true);
+    expect(t.model.isFreeFall()).toBe(true);
+    expect(t.model.getLabel("ffRating")).toBe("Rated 1.83 m");
     expect(t.zone.isAmber()).toBe(true);
     expect(t.audio.getLastAnnounced()).toBe("FREE_FALL_TOO_LONG");
     expect(t.rail.isStartGuideShowing()).toBe(false);

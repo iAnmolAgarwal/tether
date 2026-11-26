@@ -56,11 +56,11 @@ export const CHAR_WIDTH_PER_CAP = 0.73;
 
 /**
  * Cap heights in cm for the HUD plane, which sits HUD_DISTANCE_CM from the
- * eyes. The direction's sizes are for 100 cm (card, model, sources) and 55 cm
+ * eyes (the world-placed start card is scaled so it keeps the same angles). The direction's sizes are for 100 cm (card, model, sources) and 55 cm
  * (chips); they are scaled to this plane so the angle stays the same, and
  * nothing is smaller than 0.55 degrees.
  */
-export const HUD_DISTANCE_CM = 80;
+export const HUD_DISTANCE_CM = 90;
 const at = (capCm: number, fromCm: number): number =>
   Math.max((capCm * HUD_DISTANCE_CM) / fromCm, (0.55 * Math.PI * HUD_DISTANCE_CM) / 180);
 export const CAP = {
@@ -75,17 +75,62 @@ export const CAP = {
   sourcesSource: at(1.0, 100),
 };
 
-/** Render orders: site first, then world overlays, then the HUD. */
+/**
+ * Render orders: site first, then world overlays, then the interface. Every
+ * interface material also skips the depth test, so site geometry can never
+ * draw through text or buttons.
+ */
 export const ORDER = {
   pitCover: 1,
   deckPlate: 2,
   site: 10,
   zone: 20,
   world: 30,
+  worldLabel: 40,
   hudPlate: 200,
   hudLine: 210,
   hudText: 220,
 };
+
+/** Minimal shape of a UI Kit RoundedRectangle after initialize(). */
+interface PlateLike {
+  renderMeshVisual: RenderMeshVisual;
+}
+
+/**
+ * Puts an initialised UI Kit RoundedRectangle in the interface layer. The
+ * component has no render-order property of its own, so the order is set on
+ * its RenderMeshVisual; depth test and write are switched off so world
+ * geometry never cuts it.
+ */
+export function asInterface(plate: PlateLike, order: number = ORDER.hudPlate): void {
+  const rmv = plate.renderMeshVisual;
+  if (!rmv || isNull(rmv)) {
+    return;
+  }
+  rmv.setRenderOrder(order);
+  const m = rmv.mainMaterial;
+  if (m) {
+    m.mainPass.depthTest = false;
+    m.mainPass.depthWrite = false;
+  }
+}
+
+/** Minimal shape of a UI Kit Button after initialize(). */
+interface ButtonLike {
+  interactable: { targetingMode: number } | null;
+}
+
+/**
+ * Pinch only: UI Kit turns on every targeting mode, including finger poke, so
+ * a hand that a button passes through can press it with no pinch. Direct and
+ * indirect pinch (3) only.
+ */
+export function pinchOnly(button: ButtonLike): void {
+  if (button.interactable) {
+    button.interactable.targetingMode = 3;
+  }
+}
 
 /**
  * Clones the flat (unlit) material and tints it. Translucent colours blend
@@ -153,7 +198,7 @@ export function makeText(host: SceneObject, text: string, opt: TextOptions): Tex
   // Anchor the text at its own origin: aligned edge (or centre) at x = 0, vertically centred.
   const w = opt.wrapWidthCm && opt.wrapWidthCm > 0 ? opt.wrapWidthCm : 0.01;
   const x0 = opt.align === "center" ? -w / 2 : opt.align === "right" ? -w : 0;
-  t.worldSpaceRect = Rect.create(x0, x0 + w, -0.01, 0.01);
+  t.layoutRect = Rect.create(x0, x0 + w, -0.01, 0.01);
   t.horizontalOverflow =
     opt.wrapWidthCm && opt.wrapWidthCm > 0 ? HorizontalOverflow.Wrap : HorizontalOverflow.Overflow;
   t.verticalOverflow = VerticalOverflow.Overflow;
