@@ -174,14 +174,14 @@ test("anchor out of reach (position): fix is to stay within the safe distance", 
   assert.equal(formatFix(fix), "Stay within " + formatMetresDown(r) + " of the anchor");
 });
 
-test("past the deck edge: consequence and the direction-neutral 'Return to the deck'", () => {
+test("past the deck edge: consequence and the direction-neutral 'Return to the roof'", () => {
   const setup = createDemoSetup("LIFELINE", "BEAM");
   const f = firstFailure(setup, 0, -0.3);
   expectCode("BEYOND_EDGE", f.code);
-  assert.equal(formatConsequence(f), "You are 0.30 m past the deck edge");
+  assert.equal(formatConsequence(f), "You are 0.30 m past the roof edge");
   const fix = fixFor(setup, 0, -0.3);
   assert.equal(fix!.kind, "RETURN_TO_DECK");
-  assert.equal(formatFix(fix!), "Return to the deck");
+  assert.equal(formatFix(fix!), "Return to the roof");
 });
 
 test("invalid input: lost position and missing set-up data; no fix offered", () => {
@@ -240,7 +240,7 @@ test("reading pages: four pages, symbols not ASCII, the worked link line, short 
   assert.ok(worked.paragraphs[0].indexOf("17.5 ft (5.33 m)") >= 0);
   assert.equal(
     worked.paragraphs[1],
-    "With the anchor at D-ring height, 1.52 m above the deck: 5.33 m − 1.52 m = 3.81 m below the deck, the shoulder-height post's Need.",
+    "With the anchor at D-ring height, 1.52 m above the roof: 5.33 m − 1.52 m = 3.81 m below the roof, the shoulder-height post's Need.",
   );
   assert.equal(workedLink(card.workedTotalMetres, s.dRingHeight), worked.paragraphs[1]);
   for (const p of pages) {

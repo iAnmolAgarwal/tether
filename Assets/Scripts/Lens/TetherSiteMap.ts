@@ -15,6 +15,37 @@
  */
 import { Vec2, vec2, metresToCentimetres, centimetresToMetres } from "../Core/index";
 
+/**
+ * Where the stand-in roof sits in the editor's "Sunlit Outdoor" preview scene,
+ * world cm, measured in the preview: on the flat black roof behind the top of
+ * the grey pilastered facade on the right of the street, whose face is the wall
+ * below the fall edge. The one place the staging is set.
+ */
+export const EDITOR_ROOF = {
+  /** The street's world height (the preview's start eye, y = 0, is 1.6 m above it). */
+  streetY: -160,
+  /** The roof above the street: the top of the scene's facade. */
+  heightAboveStreet: 910,
+  /** The facade's outer top edge, which is the fall edge: world x. */
+  edgeX: 1228,
+  /** The work spot along that edge: world z. */
+  workSpotZ: 225,
+};
+
+/** SiteRoot's world position in the editor: the work spot, on the fall edge, at roof level. */
+export function editorSiteOrigin(): vec3 {
+  return new vec3(
+    EDITOR_ROOF.edgeX,
+    EDITOR_ROOF.streetY + EDITOR_ROOF.heightAboveStreet,
+    EDITOR_ROOF.workSpotZ,
+  );
+}
+
+/** The world direction from the editor's roof out over its fall edge (towards the street). */
+export function editorOverEdge(): vec3 {
+  return new vec3(-1, 0, 0);
+}
+
 /** Core deck point (metres) plus a height above the deck (metres) to SiteRoot-local cm. */
 export function deckToLocal(p: Vec2, heightAboveDeckM: number = 0): vec3 {
   return new vec3(

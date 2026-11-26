@@ -26,7 +26,7 @@ export interface SourcedConstant {
 /** Default deck height above the lower level, metres. Adjustable. */
 export const DECK_HEIGHT: SourcedConstant = {
   id: "deckHeight",
-  label: "Drop below the deck",
+  label: "Drop below the roof",
   valueMetres: 3.0,
   source:
     "Demo scene choice. Measured by sight on the stand-in floor and adjustable by hand: check it by hand",
@@ -37,7 +37,7 @@ export const DECK_HEIGHT: SourcedConstant = {
 /** Dorsal D-ring height above the deck, metres (5 ft). */
 export const D_RING_HEIGHT: SourcedConstant = {
   id: "dRingHeight",
-  label: "D-ring height above the deck",
+  label: "D-ring height above the roof",
   valueMetres: 1.52,
   source: "OSHA Technical Manual Sec. V Ch. 4: often standardised as 5 ft for 6 ft workers",
   citation: "OSHA Technical Manual Sec. V Ch. 4",
@@ -256,7 +256,7 @@ export const ASSUMPTIONS: readonly string[] = [
   "Swing drop for the lifeline is sqrt(h^2 + r^2) - h, as tabulated in a 3M/Capital Safety manual. The 1.8 m rope adds no drop below its straight-down fall.",
   "Obstacle rule (this tool's own conservative assumption, no published source): any obstacle within r of the point under the anchor, on either side, is a strike. Obstacles are treated as lying in the swing plane at fall height, the wearer as a point, and an undamped swing as carrying through to the far side.",
   "Ignores worker weight, anchor strength, rescue, suspension, and the size of the worker and obstacles.",
-  "Deck height is measured by sight and can be wrong. Check it by hand.",
+  "The drop below the roof is measured by sight and can be wrong. Check it by hand.",
 ];
 
 /**

@@ -29,7 +29,7 @@ export interface CapturePreset {
   then?: { at: number; anchor: "FOOT" | "POST" | "BEAM"; rope: "LANYARD" | "LIFELINE" };
 }
 
-/** DEBUG capture presets for the review walk (docs/progress/v3 to v5). */
+/** DEBUG capture presets for the review walk (docs/progress/v3 to v6). */
 const PRESETS: { [name: string]: CapturePreset } = {
   start: { x: 0, y: 0.5, yaw: 0, pitch: 0 },
   yaw25: { x: 0, y: 0.5, yaw: 25, pitch: 10 },
@@ -69,6 +69,7 @@ const PRESETS: { [name: string]: CapturePreset } = {
   atEdge: { x: 0, y: 0.08, yaw: 0, pitch: 62, anchor: "POST", rope: "LANYARD" },
   overEdge78: { x: 0, y: 0.5, yaw: 0, pitch: 78, anchor: "POST", rope: "LANYARD" },
   atEdge78: { x: 0, y: 0.08, yaw: 0, pitch: 78, anchor: "POST", rope: "LANYARD" },
+  atEdge64: { x: 0, y: 0.08, yaw: 0, pitch: 64, anchor: "POST", rope: "LANYARD" },
   overview: { x: 0, y: 0.5, yaw: 0, pitch: 22, anchor: "POST", rope: "LANYARD", spectator: true },
   // Round 4 (docs/progress/v5): one step back from the edge (Clear card), the trays, edges.
   c3back: { x: 0, y: 0.35, yaw: 0, pitch: 22, anchor: "BEAM", rope: "LIFELINE" },
@@ -85,8 +86,9 @@ const PRESETS: { [name: string]: CapturePreset } = {
   edgeRight: { x: 3.3, y: 1.0, yaw: 0, pitch: 10 },
   scYawL45: { x: 0, y: 0.5, yaw: -45, pitch: 20 },
   // From the start pose: down to the ring at the feet, up to the beam ring, level at the edge.
-  startDown: { x: 0, y: 0.5, yaw: 0, pitch: 66 },
-  startUp: { x: 0, y: 0.5, yaw: 0, pitch: -72 },
+  // (64 degrees is the steepest the preview camera can be flown to without rolling.)
+  startDown: { x: 0, y: 0.5, yaw: 0, pitch: 64 },
+  startUp: { x: 0, y: 0.5, yaw: 0, pitch: -64 },
   cautionLevel: { x: 0, y: 0.1, yaw: 0, pitch: 0 },
   // The reviewers' poses for the start console, held (looking 20 degrees down at it).
   scFwd40: { x: 0, y: 0.1, yaw: 0, pitch: 20 },
@@ -283,8 +285,15 @@ export class TetherDebugPose extends BaseScriptComponent {
 
   @input
   spectatorPitchDownDeg: number = 15;
+
+  @input
+  @hint(
+    "DEBUG: print the head's world position (cm), heading and look-down (degrees) once a second, for flying the preview camera to a pose",
+  )
+  logPose: boolean = false;
   @ui.group_end
   private tracking: DeviceTracking | null = null;
+  private sinceReport = 0;
 
   /** The capture preset named by `preset`, or null. */
   getPreset(): CapturePreset | null {
@@ -306,7 +315,10 @@ export class TetherDebugPose extends BaseScriptComponent {
     if (this.cameraObject) {
       this.tracking = this.cameraObject.getComponent("Component.DeviceTracking") as DeviceTracking;
     }
-    this.createEvent("UpdateEvent").bind(() => this.apply());
+    this.createEvent("UpdateEvent").bind(() => {
+      this.apply();
+      this.reportPose();
+    });
     this.createEvent("LateUpdateEvent").bind(() => this.apply());
   }
 
@@ -338,6 +350,26 @@ export class TetherDebugPose extends BaseScriptComponent {
     }
   }
 
+  private reportPose(): void {
+    this.sinceReport += getDeltaTime();
+    if (!this.logPose || !this.cameraObject || this.sinceReport < 1) {
+      return;
+    }
+    this.sinceReport = 0;
+    const t = this.cameraObject.getTransform();
+    const at = t.getWorldPosition();
+    const look = t.forward.uniformScale(-1);
+    const deg = 180 / Math.PI;
+    print(
+      "[TETHER] DEBUG head " +
+        [at.x, at.y, at.z].map((v) => v.toFixed(0)).join(", ") +
+        " yaw " +
+        (Math.atan2(look.x, -look.z) * deg).toFixed(1) +
+        " down " +
+        (-Math.asin(Math.max(-1, Math.min(1, look.y))) * deg).toFixed(1),
+    );
+  }
+
   private apply(): void {
     if (!this.overridePose || !this.cameraObject || !this.siteRoot) {
       return;
@@ -355,8 +387,13 @@ export class TetherDebugPose extends BaseScriptComponent {
     const yaw = (-(this.spectator ? this.spectatorYawDeg : this.yawDeg) * Math.PI) / 180;
     const pitch =
       (-(this.spectator ? this.spectatorPitchDownDeg : this.pitchDownDeg) * Math.PI) / 180;
+    // Heading is measured on the site (0 = facing out over the fall edge), wherever the site faces.
     t.setWorldRotation(
-      quat.angleAxis(yaw, vec3.up()).multiply(quat.angleAxis(pitch, vec3.right())),
+      this.siteRoot
+        .getTransform()
+        .getWorldRotation()
+        .multiply(quat.angleAxis(yaw, vec3.up()))
+        .multiply(quat.angleAxis(pitch, vec3.right())),
     );
   }
 }

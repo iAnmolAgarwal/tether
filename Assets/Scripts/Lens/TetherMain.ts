@@ -64,9 +64,17 @@ import {
   vec2,
 } from "../Core/index";
 import { TetherSelection } from "./TetherSelection";
-import { deckToWorld, localToHeight, worldToDeck, worldToLocal } from "./TetherSiteMap";
+import {
+  deckToWorld,
+  editorOverEdge,
+  editorSiteOrigin,
+  localToHeight,
+  worldToDeck,
+  worldToLocal,
+} from "./TetherSiteMap";
 import { TetherSite } from "./TetherSite";
 import { TetherRailUI } from "./TetherRailUI";
+import { TetherGlanceCue } from "./TetherGlanceCue";
 import { TetherCardUI } from "./TetherCardUI";
 import { TetherSourcesUI } from "./TetherSourcesUI";
 import { TetherZoneLine } from "./TetherZoneLine";
@@ -140,13 +148,9 @@ export class TetherMain extends BaseScriptComponent {
 
   @input
   @hint(
-    "In the editor, place the site from the preview's start pose below (not the live head) so an editor-triggered Lens reset never re-anchors it to a moved wearer",
+    "In the editor, place the site on the preview scene's building (EDITOR_ROOF in TetherSiteMap), not from the live head, so an editor-triggered Lens reset never re-anchors it to a moved wearer",
   )
-  editorPlaceAtOrigin: boolean = true;
-
-  @input
-  @hint("The preview's start head position, cm (measured: 0, 0, 50), facing -Z")
-  editorStartEye: vec3 = new vec3(0, 0, 50);
+  editorPlaceOnRoof: boolean = true;
 
   @input
   @widget(new SliderWidget(40, 80, 1))
@@ -262,6 +266,7 @@ export class TetherMain extends BaseScriptComponent {
   private insideFor = 0;
   private wearer: Vec2 = vec2(NaN, NaN);
   private cueWasVisible = false;
+  private glanceCue: TetherGlanceCue | null = null;
   private modelUntil = -1;
   private setupChangedSinceModel = true;
   private lastModelWasShort = false;
@@ -473,10 +478,10 @@ export class TetherMain extends BaseScriptComponent {
    * Puts the site so the head stands at the home pose: on the deck, homeBackM
    * back from the edge, facing it. Runs once per Lens start and never again:
    * nothing else moves the site.
-   * In the editor the pose is the preview's start pose (`editorStartEye`,
-   * facing -Z), so an editor event that resets the Lens (for
-   * example a sign-in refresh) does not re-anchor the site to wherever the
-   * simulated wearer has walked.
+   * In the editor the site goes on the preview scene's building instead
+   * (`EDITOR_ROOF` in TetherSiteMap), so the roof is the scene's own roof and
+   * an editor event that resets the Lens (for example a sign-in refresh) does
+   * not re-anchor the site to wherever the simulated wearer has walked.
    */
   private placeSite(): void {
     if (this.sitePlaced || !this.placeSiteAtStart || !this.cameraObject || !this.siteRoot) {
@@ -488,17 +493,19 @@ export class TetherMain extends BaseScriptComponent {
     const look = cam.forward.uniformScale(-1);
     let f = new vec3(look.x, 0, look.z);
     f = f.length > 1e-3 ? f.normalize() : new vec3(0, 0, -1);
-    const inEditor = global.deviceInfoSystem.isEditor();
-    let eye = headEye;
-    if (inEditor && this.editorPlaceAtOrigin) {
-      eye = this.editorStartEye;
-      f = new vec3(0, 0, -1);
+    const onEditorRoof = global.deviceInfoSystem.isEditor() && this.editorPlaceOnRoof;
+    if (onEditorRoof) {
+      f = editorOverEdge();
     }
     const yaw = Math.atan2(f.x, -f.z);
     const t = this.siteRoot.getTransform();
     t.setWorldRotation(quat.angleAxis(-yaw, vec3.up()));
     t.setWorldPosition(
-      eye.add(f.uniformScale(this.homeBackM * 100)).add(new vec3(0, -this.eyeHeightM * 100, 0)),
+      onEditorRoof
+        ? editorSiteOrigin()
+        : headEye
+            .add(f.uniformScale(this.homeBackM * 100))
+            .add(new vec3(0, -this.eyeHeightM * 100, 0)),
     );
     if (this.hudFollow) {
       this.hudFollow.snap();
@@ -507,7 +514,7 @@ export class TetherMain extends BaseScriptComponent {
       "site placed once: wearer at home pose " +
         this.homeBackM.toFixed(2) +
         " m back from the edge" +
-        (inEditor && this.editorPlaceAtOrigin ? " (editor: from the preview start pose)" : "") +
+        (onEditorRoof ? " (editor: on the preview scene's roof)" : "") +
         "; head at start " +
         headEye.x.toFixed(1) +
         ", " +
@@ -942,6 +949,7 @@ export class TetherMain extends BaseScriptComponent {
       const eye = camT.getWorldPosition();
       // Ring labels name the options during set-up (all three, wherever they are in view).
       const guide = this.rail ? this.rail.isConsoleShowing() : false;
+      this.updateGlanceCue(camT, guide);
       this.site.updateLabels(
         eye,
         camT.forward.uniformScale(-1),
@@ -958,6 +966,29 @@ export class TetherMain extends BaseScriptComponent {
       );
     }
     this.updateExtents();
+  }
+
+  /**
+   * The glance-down cue shows during set-up while the console's option row is
+   * below the window, and gives way to the edge caution, which takes its place
+   * above the console.
+   */
+  private updateGlanceCue(camT: Transform, setUp: boolean): void {
+    if (!this.rail || !this.site || !this.site.unlitMaterial) {
+      return;
+    }
+    if (!this.glanceCue) {
+      this.glanceCue = new TetherGlanceCue(this.rail.getSceneObject(), this.site.unlitMaterial);
+    }
+    const shown = this.rail.getShownRect();
+    const row = this.rail
+      .getTransform()
+      .getWorldTransform()
+      .multiplyPoint(new vec3(0, this.rail.railY, 0));
+    this.glanceCue.update(
+      setUp && shown !== null && !this.rail.isStatusShowing() && !this.insideWindow(camT, row),
+      shown ? shown.top : 0,
+    );
   }
 
   /** True when a world point is inside the SPECS window (with a small margin), so no caption is cut by its edge. */
@@ -1163,7 +1194,7 @@ export class TetherMain extends BaseScriptComponent {
     const headHeight = localToHeight(worldToLocal(this.siteRoot, eye));
     if (off && this.site) {
       const deck = nearestDeckPoint(this.site.getDeckRect(), this.wearer);
-      this.cue.setTarget(deckToWorld(this.siteRoot, deck, headHeight), "Deck");
+      this.cue.setTarget(deckToWorld(this.siteRoot, deck, headHeight), "Roof");
     } else if (obstacle) {
       this.cue.setTarget(
         deckToWorld(this.siteRoot, obstacle.position, headHeight),

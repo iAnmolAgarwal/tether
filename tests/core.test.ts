@@ -490,7 +490,7 @@ test("decision e: positions past the edge are outside in evaluate, the checker a
   const setup = createDemoSetup("LIFELINE", "BEAM");
   const past = evaluate(setup, vec2(0.3, -0.05));
   assert.deepEqual(codes(past), ["BEYOND_EDGE"]);
-  assert.equal(past.headline, "Past the deck edge");
+  assert.equal(past.headline, "Past the roof edge");
   assert.equal(past.figure, null);
   const check = createPositionChecker(setup);
   assert.equal(check(vec2(0.3, -0.05)), false);
@@ -761,7 +761,7 @@ test("formatDetail covers the swing-limit, edge and invalid-input lines and roun
   assert.equal(formatDetail(swingLimit), "Drop 1.29 m, limit 1.20 m");
   assert.equal(
     formatDetail({ code: "BEYOND_EDGE", beyondBy: 0.291 }),
-    "0.30 m beyond the deck edge",
+    "0.30 m beyond the roof edge",
   );
   assert.equal(
     formatDetail({ code: "INVALID_INPUT", what: "WEARER_POSITION" }),

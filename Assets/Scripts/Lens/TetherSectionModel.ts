@@ -639,7 +639,7 @@ export class TetherSectionModel extends BaseScriptComponent {
     this.label(
       P,
       key + "deck",
-      "Deck",
+      "Roof",
       new vec3(deckLabelRight * this.s, 0.3 * this.s + LABEL_CAP, 0),
       "right",
     );
@@ -655,26 +655,32 @@ export class TetherSectionModel extends BaseScriptComponent {
 
   // ---- side elevation ----
 
-  /** Where the side view's stack labels go (local units), for a stack drawn to `need`. */
+  /**
+   * Where the side view's stack labels go (local units), for a stack drawn to
+   * `need`: each at the midpoint of its own bar. Where bars are too thin for
+   * that, labels move up, never down, so the last one (the margin) stays on its
+   * bar. "Need" and the difference sit under a divider below the stack and the
+   * difference block.
+   */
   private stackLayout(
     r: SideResult,
     s: number,
     need: number,
-  ): { ys: number[]; needY: number; diffY: number } {
+  ): { ys: number[]; dividerY: number; needY: number; diffY: number } {
     const k = r.required > 0 ? need / r.required : 1;
     let y = 0;
-    let lastY = 1e9;
-    const ys: number[] = [];
-    r.segments.forEach((seg) => {
+    const ys = r.segments.map((seg) => {
       const h = seg.metres * k;
-      let ly = -(y + h / 2) * s;
-      if (ly > lastY - STACK_LABEL_GAP) ly = lastY - STACK_LABEL_GAP;
-      lastY = ly;
-      ys.push(ly);
       y += h;
+      return -(y - h / 2) * s;
     });
-    const needY = Math.min(lastY - 1.6, -need * s - 0.3);
-    return { ys, needY, diffY: needY - 1.6 };
+    for (let i = ys.length - 2; i >= 0; i--) {
+      ys[i] = Math.max(ys[i], ys[i + 1] + STACK_LABEL_GAP);
+    }
+    const lowest = ys.length > 0 ? ys[ys.length - 1] : 0;
+    const dividerY = Math.min(lowest - 1.0, -Math.max(need, r.deck) * s - 0.5);
+    const needY = dividerY - 1.1;
+    return { ys, dividerY, needY, diffY: needY - 1.6 };
   }
 
   private diffText(r: SideResult): string {
@@ -895,15 +901,21 @@ export class TetherSectionModel extends BaseScriptComponent {
     for (let i = r.segments.length; i < this.stackTexts.length; i++) {
       this.stackTexts[i].getSceneObject().enabled = false;
     }
-    this.label(
-      P,
-      "need",
-      "Need " + formatMetresUp(r.required),
-      new vec3(lx, lay.needY, 0),
-      "left",
-      COLOR.ice,
+    const needText = "Need " + formatMetresUp(r.required);
+    const diffText = this.diffText(r);
+    const divider = new LineMesh();
+    divider.addSegment(
+      new vec3(lx, lay.dividerY, 0),
+      new vec3(
+        lx + Math.max(labelWidth(needText, LABEL_CAP), labelWidth(diffText, LABEL_CAP)),
+        lay.dividerY,
+        0,
+      ),
+      0.08,
     );
-    this.label(P, "diff", this.diffText(r), new vec3(lx, lay.diffY, 0), "left", verdict);
+    this.mesh(P, "StackDivider", divider, "divider", withAlpha(COLOR.steel, 0.9), ORDER.hudLine);
+    this.label(P, "need", needText, new vec3(lx, lay.needY, 0), "left", COLOR.ice);
+    this.label(P, "diff", diffText, new vec3(lx, lay.diffY, 0), "left", verdict);
   }
 
   // ---- free fall too long ----
@@ -1110,7 +1122,7 @@ export class TetherSectionModel extends BaseScriptComponent {
       "left",
       COLOR.amber,
     );
-    this.label(F, "fdeck", "Deck", new vec3(-2.1 * this.s, -LABEL_CAP * 1.1, 0), "left");
+    this.label(F, "fdeck", "Roof", new vec3(-2.1 * this.s, -LABEL_CAP * 1.1, 0), "left");
     this.label(
       F,
       "ffloor",

@@ -63,7 +63,7 @@ export class TetherCriterion3FixAndSwing extends Scenario {
     expect(after).toBeCloseTo(1.98, 2); // the figure rose to the lifeline's 1.98 m
     expect(t.model.getDifferenceLabel()).toBe("0.41 m spare");
     // On the edge line the amber caution wins: no mint Clear card or chip beside it.
-    expect(t.rail.getStatusLine()).toBe("At deck edge: step back");
+    expect(t.rail.getStatusLine()).toBe("At roof edge: move away");
     expect(t.card.isShowing()).toBe(false);
     // One step back from the edge the Clear verdict returns on the card.
     await t.standAt(0, 0.35);
