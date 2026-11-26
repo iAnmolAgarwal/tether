@@ -161,3 +161,20 @@ Only one agent drives Lens Studio at a time. Core maths, tests and documents run
 | CLAD rewrites the core maths | Brief and hand-off prompt name `Core/` as fixed; unit tests run after every build |
 | Model challenged by a safety professional | Fact sheet with sources, stated assumptions, limits shown as settings |
 | Scope | Fixed must-ship list and cut order in section 5 |
+
+## 9. Deferred until the build is approved
+
+Decided by the entrant on 26 Nov. Not to be started until the interface build is finished and the entrant is satisfied with it.
+
+**Rooftop staging in Sunlit Outdoor.**
+- Switch the preview from the grey "Plane" scene to Lens Studio's stock "Sunlit Outdoor" scene. Check first what the scene contains.
+- Stage the demo on a rooftop: the stand-in becomes a low flat-roofed building, 3.0 m tall, standing on the stock scene's ground, with the wearer on the roof. The user becomes a roofer or solar installer.
+- Anchors stay as they are in the maths: a ring at the feet, a chest-height roof anchor post, and an overhead point that needs a believable reason to exist on a roof (a frame or gantry over the work area, or a neighbouring structure).
+- The preview draws its scenery from the simulated wearer's position, so the wearer must be raised 3 m for the ground to appear below. Set the pose for recording and document the keyboard steps.
+- The video opens with an outside view of a figure standing at the roof edge, then cuts to the wearer's view.
+- Add to the stated limits: readability in direct sunlight is unproven.
+- Update the design brief's wording (warehouse mezzanine to rooftop) when this is done.
+
+**Video format, from `docs/research/past-winners.md`.** Preview as a rounded inset beside a text column, narration with captions, problem in the first 10 seconds, a tests-passing card, an honest-limits line, under 2:50.
+
+**README.** Add a "For judges" table mapping each judging criterion to evidence.
