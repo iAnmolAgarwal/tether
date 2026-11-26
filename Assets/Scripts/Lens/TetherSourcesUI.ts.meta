@@ -56,13 +56,13 @@
     - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">TetherSourcesUI – how this is worked out (paged)</span>"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"References"}'
-    - "// @input SceneObject controlsHost {\"hint\":\"The control layer (the Rail object): Back, Next, Close and Start over are built there, in the rail's place\"}"
+    - "// @input SceneObject controlsHost {\"hint\":\"The control layer (the Rail object): Back, Next and Close are built there, in the rail's place\"}"
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Settings"}'
     - "// @input float controlsY = -13 {\"hint\":\"Row of controls in the control layer, local units (the rail row's place)\", \"widget\":\"slider\", \"min\":-25, \"max\":0, \"step\":0.5}"
-    - '// @input float controlHeight = 9 {"hint":"Control height, local units (9 is 6 cm at the 60 cm reach distance)", "widget":"slider", "min":8, "max":12, "step":0.5}'
+    - "// @input float controlHeight = 6.5 {\"hint\":\"Control height, local units: the same as the rail's row height\", \"widget\":\"slider\", \"min\":6, \"max\":12, \"step\":0.5}"
     - '// @input float widthCm = 38 {"hint":"Card width in the interface plane, cm", "widget":"slider", "min":20, "max":45, "step":0.5}'
-    - '// @input float heightCm = 26 {"hint":"Tallest the card may be, cm (it shrinks to each page; must fit the window)", "widget":"slider", "min":15, "max":34, "step":0.5}'
+    - '// @input float heightCm = 34 {"hint":"Tallest the card may be, cm (it shrinks to each page; must fit the window)", "widget":"slider", "min":15, "max":40, "step":0.5}'
     - '// @input float bodyCapCm = 0.92 {"hint":"Body text cap height, cm (0.9 is 0.57 degrees at 90 cm)", "widget":"slider", "min":0.8, "max":1.4, "step":0.05}'
     - '// @ui {"widget":"group_end"}'

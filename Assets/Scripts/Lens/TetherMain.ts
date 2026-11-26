@@ -10,18 +10,22 @@
  * createPositionChecker, readingPages, the consequence and suggestFix
  * helpers, and the deck-slab test and chip wording in Core/Presentation);
  * the Measure ray and floor reticle; Start over; and the rules for when each
- * output shows: the start card (its own tag-along) only during set-up and
- * never with the edge warning; the rail row only after set-up and never under
- * the sources card or the edge warning; the status chip (Clear only once the
- * Clear card has gone, a compact amber warning when the card steps aside, an
- * edge caution within `edgeCautionM` of any slab edge); Replay on the model's
- * corner only after a fall has played; and hiding the interface for
- * spectator captures.
- * Inputs: camera, SiteRoot, StartCard, and one typed handle per view.
+ * output shows: the console (during set-up) and the rail row (after it) never
+ * under the sources card or the edge warning; the status chip (Clear only once
+ * the Clear card has gone, a compact amber warning when the card steps aside,
+ * an edge caution within `edgeCautionM` of any slab edge, during set-up too);
+ * the Clear card never beside that caution and not before the model has risen
+ * to the new result; the out-of-view cue (back to the deck when off it,
+ * otherwise the swing hazard); Replay on the model's corner only after a fall
+ * has played; and hiding the interface for spectator captures.
+ * Inputs: camera, SiteRoot, and one typed handle per view.
  * Must not: compute any fall-arrest number itself, build UI, or hold view state.
  */
 import {
+  ANCHOR_NAMES,
   BeyondEdgeFailure,
+  CHECKING_TITLE,
+  CONNECTOR_NAMES,
   Connector,
   DEMO_ANCHOR_HEIGHTS,
   DEMO_EDGE,
@@ -42,6 +46,7 @@ import {
   DeckRect,
   formatNearEdge,
   formatWarningChip,
+  nearestDeckPoint,
   createPositionChecker,
   describeSources,
   evaluate,
@@ -72,10 +77,13 @@ import { TetherOffscreenCue } from "./TetherOffscreenCue";
 import { TetherDebugPose } from "./TetherDebugPose";
 import { TetherFollow } from "./TetherFollow";
 import { LineMesh, SegmentSet, showMesh } from "./TetherGeom";
-import { COLOR, ORDER, flatMaterial } from "./TetherTheme";
+import { COLOR, ORDER, flatMaterial, withAlpha } from "./TetherTheme";
 
-function withAlphaLocal(c: vec4, a: number): vec4 {
-  return new vec4(c.r, c.g, c.b, a);
+/** Measure ray width, cm (thin: it only shows where the head ray lands). */
+const MEASURE_RAY_WIDTH_CM = 0.3;
+
+function capitalised(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 @component
@@ -104,19 +112,11 @@ export class TetherMain extends BaseScriptComponent {
   @input @allowUndefined @hint("Out-of-view cue") cue: TetherOffscreenCue;
   @input
   @allowUndefined
-  @hint("StartCard: the start card (built by the rail, carried by its own tag-along)")
-  startCard: SceneObject;
-  @input
-  @allowUndefined
-  @hint("The start card's lazy tag-along (constant distance, faces the wearer)")
-  startFollow: TetherFollow;
-  @input
-  @allowUndefined
   @hint("The card + model group; hidden while the sources card is open")
   resultsRoot: SceneObject;
   @input
   @allowUndefined
-  @hint("Interface tag-along (snapped after the site is placed)")
+  @hint("Interface tag-along: carries the console, the rail and the reading layer")
   hudFollow: TetherFollow;
   @input @allowUndefined @hint("DEBUG ONLY: test pose driver") debugPose: TetherDebugPose;
   @ui.group_end
@@ -166,7 +166,7 @@ export class TetherMain extends BaseScriptComponent {
   @input
   @widget(new SliderWidget(5, 30, 0.5))
   @hint("Top of the card and model in the interface plane, cm (kept below the window's top)")
-  resultsTopCm: number = 15.5;
+  resultsTopCm: number = 22.5;
 
   @input
   @widget(new SliderWidget(0.01, 0.5, 0.01))
@@ -232,7 +232,7 @@ export class TetherMain extends BaseScriptComponent {
   debugStartDropM: number = 0;
 
   @input
-  @hint("DEBUG: open How this is worked out at start, on this page (0 = closed, 1..10)")
+  @hint("DEBUG: open How this is worked out at start, on this page (0 = closed, 1..4)")
   debugStartSourcesPage: number = 0;
   @ui.group_end
   private readonly selection = new TetherSelection();
@@ -257,6 +257,8 @@ export class TetherMain extends BaseScriptComponent {
   private lastFigureKey = "";
   private lastEval: Evaluation | null = null;
   private lastInside = false;
+  private clearCardDue = false;
+  private cautionShown = false;
   private insideFor = 0;
   private wearer: Vec2 = vec2(NaN, NaN);
   private cueWasVisible = false;
@@ -346,9 +348,6 @@ export class TetherMain extends BaseScriptComponent {
     if (this.hudFollow) {
       this.hudFollow.snap();
     }
-    if (this.startFollow) {
-      this.startFollow.snap();
-    }
   }
 
   private readingPagesNow(): SourcesPage[] {
@@ -356,7 +355,7 @@ export class TetherMain extends BaseScriptComponent {
     return readingPages(describeSources(settings), settings);
   }
 
-  /** Back to the start state: no anchor, no rope, start card showing, drop at the measured default. */
+  /** Back to the start state: no anchor, no rope, the console showing, drop at the measured default. */
   startOver(): void {
     this.selection.anchor = null;
     this.selection.connector = null;
@@ -375,6 +374,7 @@ export class TetherMain extends BaseScriptComponent {
     this.modelUntil = -1;
     this.setupChangedSinceModel = true;
     this.lastModelWasShort = false;
+    this.clearCardDue = false;
     this.sceneEdge = false;
     this.edgeUp = false;
     if (this.zoneLine) this.zoneLine.hide();
@@ -456,16 +456,13 @@ export class TetherMain extends BaseScriptComponent {
       this.rail.onDropStep.add((d) => this.stepDrop(d));
       this.rail.onSourcesToggle.add(() => this.toggleSources());
       this.rail.onReplay.add(() => this.replay());
+      this.rail.onStartOver.add(() => this.startOver());
       this.rail.setDropValue(formatMetresDown(this.selection.deckHeightM));
     }
     if (this.sources) {
       this.sources.onNext.add(() => this.nextSourcesPage());
       this.sources.onBack.add(() => this.previousSourcesPage());
       this.sources.onClose.add(() => this.closeSources());
-      this.sources.onStartOver.add(() => this.startOver());
-    }
-    if (this.cue) {
-      this.cue.setLabel("Column");
     }
     this.startTime = getTime();
     this.log("ready: pick an anchor and a rope");
@@ -475,7 +472,7 @@ export class TetherMain extends BaseScriptComponent {
   /**
    * Puts the site so the head stands at the home pose: on the deck, homeBackM
    * back from the edge, facing it. Runs once per Lens start and never again:
-   * nothing else moves the site. (The start card has its own tag-along.)
+   * nothing else moves the site.
    * In the editor the pose is the preview's start pose (`editorStartEye`,
    * facing -Z), so an editor event that resets the Lens (for
    * example a sign-in refresh) does not re-anchor the site to wherever the
@@ -506,9 +503,6 @@ export class TetherMain extends BaseScriptComponent {
     if (this.hudFollow) {
       this.hudFollow.snap();
     }
-    if (this.startFollow) {
-      this.startFollow.snap();
-    }
     this.log(
       "site placed once: wearer at home pose " +
         this.homeBackM.toFixed(2) +
@@ -525,12 +519,14 @@ export class TetherMain extends BaseScriptComponent {
 
   private applyDebugStart(): void {
     const preset = this.debugPose ? this.debugPose.getPreset() : null;
-    if (preset) {
+    if (preset && this.debugPose) {
+      // Stand at the staged pose now, with the interface already in front of it.
+      this.debugPose.setPose(preset.x, preset.y, preset.yaw, preset.pitch);
+      this.snapInterface();
       if (preset.drop) this.debugStartDropM = preset.drop;
       if (preset.anchor) this.debugStartAnchor = preset.anchor;
       if (preset.rope) this.debugStartRope = preset.rope;
       if (preset.page) this.debugStartSourcesPage = preset.page;
-      if (preset.chip && this.rail) this.rail.debugOpen(preset.chip);
       if (preset.freezeAnim && preset.freeze !== undefined) {
         if (this.section) this.section.debugFreeze(preset.freezeAnim, preset.freeze);
         if (this.lifeFigure && preset.freezeAnim === "fall") {
@@ -556,6 +552,9 @@ export class TetherMain extends BaseScriptComponent {
     }
     if (this.debugStartAnchor || this.debugStartRope || this.debugStartDropM > 0) {
       this.onSelectionChanged();
+    }
+    if (preset && preset.chip && this.rail) {
+      this.rail.debugOpen(preset.chip);
     }
     if (this.debugStartSourcesPage > 0) {
       this.toggleSources();
@@ -583,7 +582,11 @@ export class TetherMain extends BaseScriptComponent {
     this.updateExtents();
   }
 
-  /** Tells the tag-along which part of the plane must stay inside the window. */
+  /**
+   * Tells the tag-along which part of the plane must stay inside the window:
+   * always the top of what shows; the whole reading card; and an amber chip's
+   * bottom, so a caution is in view even with the controls resting low.
+   */
   private updateExtents(): void {
     if (!this.hudFollow) {
       return;
@@ -596,8 +599,12 @@ export class TetherMain extends BaseScriptComponent {
       !this.resultsAside() &&
       ((this.card !== undefined && this.card !== null && this.card.isShowing()) ||
         (this.section !== undefined && this.section !== null && this.section.isVisible()));
-    const railTop = this.rail ? this.rail.getTopY() : 0;
-    this.hudFollow.setExtents(resultsUp ? this.resultsTopCm : railTop, -20, false);
+    const top = resultsUp ? this.resultsTopCm : this.rail ? this.rail.getTopY() : 0;
+    if (this.rail && this.cautionShown && this.rail.isStatusShowing()) {
+      this.hudFollow.setExtents(top, this.rail.getStatusBottomY(), true);
+    } else {
+      this.hudFollow.setExtents(top, -20, false);
+    }
   }
 
   /** Every anchor and rope the wearer could switch to, with the names the interface shows. */
@@ -606,8 +613,8 @@ export class TetherMain extends BaseScriptComponent {
     for (const a of ["FOOT", "POST", "BEAM"] as DemoAnchor[]) {
       for (const c of ["LANYARD", "LIFELINE"] as Connector[]) {
         out.push({
-          anchorLabel: this.rail ? this.rail.anchorName(a) : a,
-          connectorLabel: this.rail ? this.rail.ropeName(c) : c,
+          anchorLabel: ANCHOR_NAMES[a],
+          connectorLabel: CONNECTOR_NAMES[c],
           setup: createDemoSetup(c, a),
         });
       }
@@ -638,32 +645,29 @@ export class TetherMain extends BaseScriptComponent {
     );
   }
 
-  /** Before both choices are made: still say so when the wearer is past the deck edge. */
-  private checkEdgeBeforeSetup(): void {
-    const off = this.offSlab();
-    if (off && !this.preSetupEdge) {
-      this.preSetupEdge = true;
-      if (this.card) {
-        const f: Failure = off;
-        this.card.showWarning(
-          FIXED_LINES.BEYOND_EDGE,
-          formatConsequence(f),
-          formatFix({ kind: "STEP_BACK", beyondBy: off.beyondBy }),
-        );
-      }
-      if (this.audio) this.audio.announce("BEYOND_EDGE");
-      this.log("past the edge before set-up: " + off.beyondBy.toFixed(2) + " m");
-    } else if (off && this.card) {
-      const f: Failure = off;
+  /** The edge card: which edge is past, by how much, and the way back (the same on every side). */
+  private showEdgeCard(off: BeyondEdgeFailure): void {
+    if (this.card) {
       this.card.showWarning(
         FIXED_LINES.BEYOND_EDGE,
-        formatConsequence(f),
-        formatFix({ kind: "STEP_BACK", beyondBy: off.beyondBy }),
+        formatConsequence(off),
+        formatFix({ kind: "RETURN_TO_DECK", beyondBy: off.beyondBy }),
       );
-    } else if (!off && this.preSetupEdge) {
-      this.preSetupEdge = false;
-      if (this.card) this.card.hide();
     }
+  }
+
+  /** Before both choices are made: still say so when the wearer is past the deck edge. */
+  private checkEdgeBeforeSetup(off: BeyondEdgeFailure | null): void {
+    if (off) {
+      this.showEdgeCard(off);
+      if (!this.preSetupEdge) {
+        if (this.audio) this.audio.announce("BEYOND_EDGE");
+        this.log("past the edge before set-up: " + off.beyondBy.toFixed(2) + " m");
+      }
+    } else if (this.preSetupEdge && this.card) {
+      this.card.hide();
+    }
+    this.preSetupEdge = off !== null;
   }
 
   private onSelectionChanged(): void {
@@ -739,9 +743,10 @@ export class TetherMain extends BaseScriptComponent {
     this.updateLookingOver(camT.forward.uniformScale(-1));
     const slabOff = this.offSlab();
     if (!this.setup || !this.inside || !this.zone) {
-      this.checkEdgeBeforeSetup();
+      this.checkEdgeBeforeSetup(slabOff);
       this.edgeUp = this.preSetupEdge;
       this.setStatusChip(null, slabOff);
+      this.updateCue(slabOff, null);
       this.updateLayers(camT);
       return;
     }
@@ -756,6 +761,7 @@ export class TetherMain extends BaseScriptComponent {
       this.showSceneEdge(sideEdge, ev);
       this.edgeUp = true;
       this.setStatusChip(ev, sideEdge);
+      this.updateCue(sideEdge, null);
       this.updateLayers(camT);
       return;
     }
@@ -795,22 +801,17 @@ export class TetherMain extends BaseScriptComponent {
       ev.failures.length > 0
         ? formatConsequence(ev.failures[0], settings)
         : formatSpare(ev.spare === null ? 0 : ev.spare);
+    const detailChanged = detail !== this.lastDetail;
     if (ev.primary !== this.lastPrimary) {
       this.onPrimaryChanged(ev);
-    } else if (
-      detail !== this.lastDetail &&
-      ev.status === "clear" &&
-      this.card &&
-      this.card.isShowing()
-    ) {
-      this.card.showClear(cardTitle("CLEAR"), detail);
-    } else if (detail !== this.lastDetail && ev.status === "warning" && this.card) {
+    } else if (detailChanged && ev.status === "warning") {
       this.showWarningCard(ev);
     }
     this.lastPrimary = ev.primary;
     this.lastDetail = detail;
     this.updateFigures(ev);
-    this.updateHazardCue(ev);
+    this.updateClearCard(ev, detail, detailChanged);
+    this.updateCue(slabOff, ev);
     // The model shown with "Clear" leaves after a few seconds.
     if (
       this.modelUntil > 0 &&
@@ -827,16 +828,9 @@ export class TetherMain extends BaseScriptComponent {
 
   /** Past a side or back edge of the slab after set-up: the edge card, the chime, nothing else. */
   private showSceneEdge(off: BeyondEdgeFailure, ev: Evaluation): void {
-    if (!this.card) {
-      return;
-    }
     const first = !this.sceneEdge;
     this.sceneEdge = true;
-    this.card.showWarning(
-      FIXED_LINES.BEYOND_EDGE,
-      formatConsequence(off),
-      formatFix({ kind: "STEP_BACK", beyondBy: off.beyondBy }),
-    );
+    this.showEdgeCard(off);
     if (first) {
       if (this.audio) this.audio.announce("BEYOND_EDGE");
       if (this.section) this.section.setVisible(false);
@@ -847,48 +841,76 @@ export class TetherMain extends BaseScriptComponent {
     }
   }
 
+  /** True within `edgeCautionM` of an edge of the slab, on it. */
+  private nearEdge(): boolean {
+    return this.toEdge < this.edgeCautionM && Number.isFinite(this.wearer.x);
+  }
+
+  /**
+   * The Clear card. It never shows beside the amber edge caution (the caution
+   * wins, the model's spare loses its mint too, and Clear returns when the
+   * wearer steps back), and not before the model
+   * has finished rising to a new result: until then a neutral card holds its
+   * place, so the old warning never sits over the new numbers.
+   */
+  private updateClearCard(ev: Evaluation, detail: string, detailChanged: boolean): void {
+    const clear = ev.status === "clear";
+    if (this.section) {
+      this.section.setSpareWithheld(clear && this.nearEdge());
+    }
+    if (!this.card || !clear) {
+      this.clearCardDue = false;
+      return;
+    }
+    if (this.section && this.section.isRising()) {
+      this.card.showPending(CHECKING_TITLE);
+      this.clearCardDue = true;
+    } else if (this.nearEdge()) {
+      this.card.hide();
+      this.clearCardDue = true;
+    } else if (this.clearCardDue || (detailChanged && this.card.isShowing())) {
+      this.card.showClear(cardTitle("CLEAR"), detail);
+      this.clearCardDue = false;
+    }
+  }
+
   /**
    * The status chip above the rail, one line at a time, in this order: a
    * compact amber warning while the card has stepped aside (looking over the
    * edge) so the reason is never lost; an amber caution within edgeCautionM
-   * of any edge; "Clear: 0.41 m spare" only once the Clear card has gone.
+   * of any edge, which takes the place of any Clear; "Clear: 0.41 m spare"
+   * once the Clear card has gone.
    */
   private setStatusChip(ev: Evaluation | null, edge: BeyondEdgeFailure | null): void {
     if (!this.rail) {
       return;
     }
-    const settings = this.selection.toSettings();
     let warning: Failure | null = edge;
     let title = edge ? FIXED_LINES.BEYOND_EDGE : "";
     if (!warning && ev && ev.status === "warning" && ev.failures.length > 0) {
       warning = ev.failures[0];
       title = this.titleFor(ev.primary);
     }
-    if (!warning && !this.setup && this.preSetupEdge) {
-      warning = this.offSlab();
-      title = FIXED_LINES.BEYOND_EDGE;
+    let line: string | null = null;
+    if (warning) {
+      line = this.lookingOver ? formatWarningChip(title, warning) : null;
+    } else if (this.nearEdge()) {
+      line = formatNearEdge(this.toEdge);
     }
-    if (this.lookingOver && warning) {
-      this.rail.setStatus(formatWarningChip(title, warning), COLOR.amber);
+    this.cautionShown = line !== null;
+    if (line !== null) {
+      this.rail.setStatus(line, COLOR.amber);
       return;
     }
-    if (!warning && this.toEdge < this.edgeCautionM && Number.isFinite(this.wearer.x)) {
-      this.rail.setStatus(formatNearEdge(this.toEdge), COLOR.amber);
-      return;
-    }
-    // No Clear chip while the Clear card says the same thing on screen (the card is under the
-    // results group, which steps aside when looking over the edge).
+    // No Clear chip while a card says it on screen (the card is under the results group,
+    // which steps aside when looking over the edge).
     const cardOnScreen =
       this.card !== undefined &&
       this.card !== null &&
       this.card.isShowing() &&
       (!this.resultsRoot || this.resultsRoot.isEnabledInHierarchy);
-    const clearChip =
-      ev && ev.status === "clear" && !cardOnScreen
-        ? formatClearChip(ev.spare === null ? 0 : ev.spare)
-        : null;
-    void settings;
-    this.rail.setStatus(clearChip, COLOR.mint);
+    const clear = ev !== null && ev.status === "clear" && !cardOnScreen;
+    this.rail.setStatus(clear ? formatClearChip(ev.spare === null ? 0 : ev.spare) : null);
   }
 
   private lastChip = "";
@@ -902,16 +924,9 @@ export class TetherMain extends BaseScriptComponent {
     }
   }
 
-  /** Who shows: start card, rail row, Replay, the measure ray, ring labels, and the tag-along extents. */
+  /** Who shows: console or rail row, Replay, the measure ray, ring labels, and the tag-along extents. */
   private updateLayers(camT: Transform): void {
     this.logChip();
-    const complete = this.setup !== null;
-    if (this.startCard && !this.spectatorShown) {
-      const want = !complete && !this.edgeUp && !this.selection.sourcesOpen;
-      if (this.startCard.enabled !== want) {
-        this.startCard.enabled = want;
-      }
-    }
     if (this.rail) {
       this.rail.setRowHidden(this.selection.sourcesOpen || this.edgeUp);
     }
@@ -921,27 +936,23 @@ export class TetherMain extends BaseScriptComponent {
         this.resultsRoot.enabled = want;
       }
     }
-    if (this.startFollow && this.rail) {
-      const e = this.rail.getStartExtents();
-      this.startFollow.halfWidthCm = e.halfWidth;
-      this.startFollow.setExtents(e.top, e.bottom, true);
-    }
     this.updateReplay();
     this.updateMeasureViz();
     if (this.site) {
       const eye = camT.getWorldPosition();
       // Ring labels name the options during set-up (all three, wherever they are in view).
-      const guide = this.rail ? this.rail.isStartGuideShowing() : false;
+      const guide = this.rail ? this.rail.isConsoleShowing() : false;
       this.site.updateLabels(
         eye,
         camT.forward.uniformScale(-1),
         18,
         6,
-        (p: vec3) => this.behindInterface(eye, p),
+        (p: vec3) => this.behindInterface(eye, p) || !this.insideWindow(camT, p),
         guide,
       );
-      // The badge captions the stand-in while the start card is up; afterwards it would only
+      // The badge captions the stand-in while the console is up; afterwards it would only
       // add a sign among the result's cards (and behind the interface it always hides).
+      this.site.dimBehind((p: vec3) => this.behindInterface(eye, p));
       this.site.setBadgeBlocked(
         (p: vec3) => !guide || this.behindInterface(eye, p) || !this.insideWindow(camT, p),
       );
@@ -991,7 +1002,9 @@ export class TetherMain extends BaseScriptComponent {
       !this.selection.sourcesOpen &&
       !this.edgeUp;
     const spot = this.section.getReplaySpot();
-    this.rail.setReplay(shown, spot.x, spot.y);
+    // The icon is on the control layer, nearer the eyes: where the model's corner appears there.
+    const at = this.hudFollow ? this.hudFollow.controlPointFor(spot.x, spot.y) : spot;
+    this.rail.setReplay(shown, at.x, at.y);
   }
 
   private replay(): void {
@@ -1008,7 +1021,7 @@ export class TetherMain extends BaseScriptComponent {
       return;
     }
     if (ev.status === "clear") {
-      this.card.showClear(cardTitle("CLEAR"), formatSpare(ev.spare === null ? 0 : ev.spare));
+      this.clearCardDue = true;
     } else {
       this.showWarningCard(ev);
     }
@@ -1051,9 +1064,7 @@ export class TetherMain extends BaseScriptComponent {
         r: ev.r,
         nearFace: obstacle.reachedAtR,
         obstacleWidth: obstacle.radius * 2,
-        label: obstacle.label
-          ? obstacle.label.charAt(0).toUpperCase() + obstacle.label.slice(1)
-          : "Obstacle",
+        label: capitalised(obstacle.label ? obstacle.label : "obstacle"),
       });
       this.section.setVisible(true);
       this.modelUntil = -1;
@@ -1134,18 +1145,34 @@ export class TetherMain extends BaseScriptComponent {
     );
   }
 
-  private updateHazardCue(ev: Evaluation): void {
-    const obstacle = ev.hazardObstacle;
+  /**
+   * The out-of-view cue: off the slab it points back to the nearest point of
+   * the deck (whichever side the wearer left by); otherwise at the column
+   * while it is the swing hazard. The column's amber shell follows the hazard.
+   */
+  private updateCue(off: BeyondEdgeFailure | null, ev: Evaluation | null): void {
+    const obstacle = ev ? ev.hazardObstacle : null;
     if (this.site) {
       this.site.setColumnHighlight(obstacle !== null);
     }
     if (!this.cue) {
       return;
     }
-    const headHeight = localToHeight(
-      worldToLocal(this.siteRoot, this.cameraObject.getTransform().getWorldPosition()),
-    );
-    this.cue.setTarget(obstacle ? deckToWorld(this.siteRoot, obstacle.position, headHeight) : null);
+    const camT = this.cameraObject.getTransform();
+    const eye = camT.getWorldPosition();
+    const headHeight = localToHeight(worldToLocal(this.siteRoot, eye));
+    if (off && this.site) {
+      const deck = nearestDeckPoint(this.site.getDeckRect(), this.wearer);
+      this.cue.setTarget(deckToWorld(this.siteRoot, deck, headHeight), "Deck");
+    } else if (obstacle) {
+      this.cue.setTarget(
+        deckToWorld(this.siteRoot, obstacle.position, headHeight),
+        capitalised(obstacle.label ? obstacle.label : "obstacle"),
+      );
+    } else {
+      this.cue.setTarget(null);
+    }
+    this.cue.setBlocked((p: vec3) => this.behindInterface(eye, p) || !this.insideWindow(camT, p));
     const visible = this.cue.isVisible();
     if (visible && !this.cueWasVisible && this.audio) {
       this.audio.attention();
@@ -1155,62 +1182,49 @@ export class TetherMain extends BaseScriptComponent {
 
   /**
    * True when the line from the eye to `p` passes through anything of the
-   * interface now showing (the start card, the rail row or a tray, the status
-   * chip, the result card, the model, the sources card), so a ring or label
-   * there would show through or collide with it.
+   * interface now showing (the console, the rail row or a tray, the status
+   * chip, the result card, the model, the sources card), so a ring, label or
+   * cue there would show through or collide with it.
    */
   private behindInterface(eye: vec3, p: vec3): boolean {
-    const rects: { x0: number; x1: number; y0: number; y1: number }[] = [];
+    if (!this.hudFollow || !this.hudFollow.getSceneObject().enabled) {
+      return false;
+    }
     const pad = 1.5;
-    if (this.hudFollow && this.hudFollow.getSceneObject().enabled) {
-      const hud: { x0: number; x1: number; y0: number; y1: number }[] = [];
-      if (this.rail && (this.rail.isRowShowing() || this.rail.getStatusLine() !== "")) {
-        const half = this.rail.getRowHalfWidth() + 8;
-        hud.push({
-          x0: -half,
-          x1: half,
-          y0: this.rail.railY - this.rail.targetHeightCm / 2 - pad,
-          y1: this.rail.getTopY() + pad,
-        });
-      }
-      const resultsOn = this.resultsRoot ? this.resultsRoot.isEnabledInHierarchy : true;
-      if (resultsOn && this.card && this.card.isShowing()) {
-        const o = this.card.getTransform().getLocalPosition();
-        hud.push({
-          x0: o.x - pad,
-          x1: o.x + this.card.widthCm + pad,
-          y0: o.y - this.card.getHeight() - pad,
-          y1: o.y + pad,
-        });
-      }
-      if (resultsOn && this.section && this.section.isVisible()) {
-        const r = this.section.getPlateInParent();
-        hud.push({ x0: r.left - pad, x1: r.right + pad, y0: r.bottom - pad, y1: r.top + pad });
-      }
-      if (this.sources && this.sources.isShowing()) {
-        const w = this.sources.widthCm / 2 + pad;
-        hud.push({
-          x0: -w,
-          x1: w,
-          y0: this.sources.getControlsBottomY() - pad,
-          y1: this.sources.getTopY() + pad,
-        });
-      }
-      if (this.hitsPlane(this.hudFollow.getTransform(), eye, p, hud)) {
-        return true;
-      }
-    }
-    if (this.startCard && this.startCard.isEnabledInHierarchy && this.rail) {
-      const e = this.rail.getStartExtents();
-      rects.push({
-        x0: -e.halfWidth - pad,
-        x1: e.halfWidth + pad,
-        y0: e.bottom - pad,
-        y1: e.top + pad,
+    const hud: { x0: number; x1: number; y0: number; y1: number }[] = [];
+    const controls = this.rail ? this.rail.getShownRect() : null;
+    if (controls) {
+      hud.push({
+        x0: controls.left - pad,
+        x1: controls.right + pad,
+        y0: controls.bottom - pad,
+        y1: controls.top + pad,
       });
-      return this.hitsPlane(this.startCard.getTransform(), eye, p, rects);
     }
-    return false;
+    const resultsOn = this.resultsRoot ? this.resultsRoot.isEnabledInHierarchy : true;
+    if (resultsOn && this.card && this.card.isShowing()) {
+      const o = this.card.getTransform().getLocalPosition();
+      hud.push({
+        x0: o.x - pad,
+        x1: o.x + this.card.widthCm + pad,
+        y0: o.y - this.card.getHeight() - pad,
+        y1: o.y + pad,
+      });
+    }
+    if (resultsOn && this.section && this.section.isVisible()) {
+      const r = this.section.getPlateInParent();
+      hud.push({ x0: r.left - pad, x1: r.right + pad, y0: r.bottom - pad, y1: r.top + pad });
+    }
+    if (this.sources && this.sources.isShowing()) {
+      const w = this.sources.widthCm / 2 + pad;
+      hud.push({
+        x0: -w,
+        x1: w,
+        y0: this.sources.getControlsBottomY() - pad,
+        y1: this.sources.getTopY() + pad,
+      });
+    }
+    return this.hitsPlane(this.hudFollow.getTransform(), eye, p, hud);
   }
 
   /** True when the ray from `eye` through `p` meets the plane of `t` (local units) inside one of `rects`. */
@@ -1240,9 +1254,9 @@ export class TetherMain extends BaseScriptComponent {
   }
 
   /**
-   * While the Drop tray is open: a visible ray from the Measure button to
-   * where the head ray lands, and a floor reticle there (ice on the lower
-   * floor, steel on the deck, amber when it meets nothing).
+   * While the Drop tray is open: a thin ray from just below the tray (under
+   * the Measure button) to where the head ray lands, and a floor reticle
+   * there (ice on the lower floor, steel on the deck).
    */
   private updateMeasureViz(): void {
     const on =
@@ -1267,7 +1281,7 @@ export class TetherMain extends BaseScriptComponent {
       const rayObj = global.scene.createSceneObject("MeasureRay");
       rayObj.setParent(this.sceneObject);
       this.measureRay = new SegmentSet(1);
-      const rayMat = flatMaterial(base, withAlphaLocal(COLOR.ice, 0.85), true);
+      const rayMat = flatMaterial(base, withAlpha(COLOR.ice, 0.85), true);
       showMesh(rayObj, this.measureRay.getMesh(), rayMat).setRenderOrder(ORDER.world + 6);
       this.measureRing = global.scene.createSceneObject("MeasureReticle");
       this.measureRing.setParent(this.sceneObject);
@@ -1278,19 +1292,19 @@ export class TetherMain extends BaseScriptComponent {
       showMesh(this.measureRing, ring.build(), this.measureRingMat).setRenderOrder(ORDER.world + 6);
     }
     const hit = this.castMeasureRay();
-    const button = this.rail!.getControlWorldPosition("MeasureButton");
-    const cam = this.cameraObject.getTransform();
-    const start = button ? button : cam.getWorldPosition().add(new vec3(0, -25, 0));
-    const end =
-      hit.kind === "none"
-        ? cam.getWorldPosition().add(cam.forward.uniformScale(-this.measureRangeM * 100))
-        : hit.position;
+    const start = this.rail!.getMeasureRayStart();
     // A miss draws nothing (seen end-on it would only be a stray dash); the hint says where to look.
-    this.measureRay.set(0, start, end, hit.kind === "none" ? 0 : 0.5);
+    const drawn = hit.kind !== "none" && start !== null;
+    this.measureRay.set(
+      0,
+      drawn ? start : vec3.zero(),
+      hit.position,
+      drawn ? MEASURE_RAY_WIDTH_CM : 0,
+    );
     this.measureRay.commit();
     if (this.measureRing && this.measureRingMat) {
       this.measureRing.enabled = hit.kind !== "none";
-      this.measureRing.getTransform().setWorldPosition(end.add(new vec3(0, 1.5, 0)));
+      this.measureRing.getTransform().setWorldPosition(hit.position.add(new vec3(0, 1.5, 0)));
       this.measureRing
         .getTransform()
         .setWorldRotation(this.siteRoot.getTransform().getWorldRotation());
@@ -1345,7 +1359,6 @@ export class TetherMain extends BaseScriptComponent {
     }
     this.spectatorShown = spectator;
     if (this.hudFollow) this.hudFollow.getSceneObject().enabled = !spectator;
-    if (this.startCard) this.startCard.enabled = !spectator;
     if (this.cue) this.cue.getSceneObject().enabled = !spectator;
     this.log(spectator ? "spectator view: interface hidden" : "spectator view off");
   }

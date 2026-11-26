@@ -15,9 +15,9 @@ export class TetherCriterion1FootAnchor extends Scenario {
     await sleep(1500);
     await t.reset();
     await t.standAt(0, 0.5, 0, 0);
-    // Start state: the start card shows, with the anchor choices open; the rail is hidden
-    // (no two layers of controls), so only the three options are on show.
-    expect(t.rail.isStartGuideShowing()).toBe(true);
+    // Start state: the console shows the anchor choices in the rail's place; the rail's chips
+    // come later in the same row, so only the three options are on show.
+    expect(t.rail.isConsoleShowing()).toBe(true);
     expect(t.rail.getOpenChip()).toBe("ANCHOR");
     expect(t.rail.isRowShowing()).toBe(false);
     t.log("c1 start controls: " + t.controls().join(","));
@@ -49,7 +49,7 @@ export class TetherCriterion1FootAnchor extends Scenario {
     expect(t.model.getLabel("ffRating")).toBe("Rated 1.83 m");
     expect(t.zone.isAmber()).toBe(true);
     expect(t.audio.getLastAnnounced()).toBe("FREE_FALL_TOO_LONG");
-    expect(t.rail.isStartGuideShowing()).toBe(false);
+    expect(t.rail.isConsoleShowing()).toBe(false);
     // After set-up: the rail row, four chips, nothing else.
     expect(t.rail.isRowShowing()).toBe(true);
     t.log("c1 result controls: " + t.controls().join(","));

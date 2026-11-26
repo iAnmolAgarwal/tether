@@ -7,7 +7,7 @@ import { expect } from "Leaf.lspkg/Utils/common/Expect";
 import { sleep } from "Leaf.lspkg/Utils/common/Utils";
 import { Tether, ensureDropThree } from "./TetherLeafHelpers";
 
-/** 2. Clipped at chest height: post anchor, same rope. The fall plays, the stack shows why. */
+/** 2. Clipped at shoulder height: post anchor, same rope. The fall plays, the stack shows why. */
 @component
 export class TetherCriterion2PostAnchor extends Scenario {
   async run(): Promise<void> {
