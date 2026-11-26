@@ -7,7 +7,7 @@ A Lens for Snap SPECS, entered in Devpost's "Learn AR with SPECS" Round 2.
 - Live project review: 3 Dec, 22:30 IST. Work in progress posted to Discord by 2 Dec.
 - Judging: design, technical implementation, innovation, presentation, equally weighted. Judged from a video under 3 minutes of the Lens Studio preview.
 
-Revision 3 (26 Nov): corrected after an independent critique and two reviews by Gemini 4 Neon. Revision 2 fixed the cut order, input within reach and the risks. Revision 3 narrows the model to two connectors with standard clearance methods and replaces the demo scenario.
+Revision 3 (26 Nov): corrected after an independent critique and three reviews by Gemini 4 Neon; the third returned "approved with fixes", and those fixes (guards for mismatched anchor and connector, two-decimal readouts, stated obstacle assumptions) are applied here. Revision 4 (26 Nov): after the source check in `docs/domain.md`, the overhead lifeline uses the OSHA Technical Manual's method (2.59 m, not 1.98 m), the column moves to 1.0 m, and the 17.5 ft figure is no longer called the manual's example. Revision 2 fixed the cut order, input within reach and the risks. Revision 3 narrows the model to two connectors with standard clearance methods and replaces the demo scenario.
 
 ## 1. What we are building
 
@@ -35,7 +35,8 @@ Two connectors only, each with a standard published clearance method: a 6 ft sho
 | r | Horizontal distance from the point under the anchor to the wearer | live | |
 | L | Lanyard length | 1.83 (6 ft) | |
 | DD | Deceleration distance, lanyard rated for 6 ft free fall | 1.07 (3.5 ft) | OSHA 1926.502(d)(16); ANSI Z359.13 allows up to 1.22 |
-| AD | Arrest distance, overhead self-retracting lifeline | 1.07, to confirm by class | ANSI Z359.14 |
+| FF_L | Free fall of an overhead self-retracting lifeline before it locks | 0.61 (2 ft) | OSHA Technical Manual method |
+| DD_L | Deceleration distance of the lifeline | 1.07 (3.5 ft) | OSHA Technical Manual method; manufacturers' charts range from about 2.0 to 2.65 m total clearance |
 | S | Harness stretch and D-ring shift | 0.30 (1 ft) | OSHA Technical Manual example |
 | M | Safety margin | 0.61 (2 ft) | OSHA Technical Manual example; some states use 3 ft |
 
@@ -45,31 +46,33 @@ Two connectors only, each with a standard published clearance method: a 6 ft sho
 
 **2. Clearance.** Required distance below the deck:
 - Lanyard, free fall within rating: C = FF + DD + S + M. No swing term is added: a fixed lanyard pays out no extra line when the wearer is off to one side.
-- Overhead lifeline: C = AD + S + Δz + M, with Δz from check 3.
+- Overhead lifeline: C = FF_L + DD_L + S + Δz + M, with Δz from check 3.
 
-The check fails when C exceeds H. Spare = H − C. The figure's feet are at C − M below the deck.
+**Guards.** A lanyard on an anchor more than L above the D-ring is "Anchor out of reach", with no clearance figure. An overhead lifeline on an anchor below the D-ring is "Lifeline needs an overhead anchor", with no clearance figure. A lanyard's sideways offset is bounded by sqrt(L² − (h_A − h_D)²).
 
-Fixed test case: anchor at D-ring height, 6 ft lanyard. Below the anchor this is L + DD + S + h_D + M = 6 + 3.5 + 1 + 5 + 2 = 17.5 ft (5.33 m), the OSHA Technical Manual example. Below the deck it is 3.81 m.
+The check fails when C exceeds H. Spare = H − C. Distances are shown to two decimals, so a shortfall is never understated. The figure's feet are at C − M below the deck.
+
+Fixed test case: anchor at D-ring height, 6 ft lanyard. Below the anchor this is L + DD + S + h_D + M = 6 + 3.5 + 1 + 5 + 2 = 17.5 ft (5.33 m). This is the OSHA Technical Manual's method applied to this set-up, not one of the manual's own worked examples. Below the deck it is 3.81 m.
 
 **3. Swing.**
 - Overhead lifeline: Δz = sqrt(h² + r²) − h.
 - Lanyard from an anchor at or above D-ring height: Δz = L − sqrt(L² − r²), for r less than L.
 
-The check fails when Δz exceeds the swing limit (a setting, default 1.2 m, shown with its source: Nova Scotia's rules), or, for the lifeline, when Δz exceeds the spare clearance at r = 0, or when an obstacle stands within distance r of the point under the anchor on either side, since a swing carries through to the far side. The safe zone is the set of positions where every check passes. The plain-language line is computed from Δz.
+The check fails when Δz exceeds the swing limit (a setting, default 1.2 m, shown with its sources: Nova Scotia's and Alberta's rules for self-retracting devices), or, for the lifeline, when Δz exceeds the spare clearance at r = 0, or when an obstacle stands within distance r of the point under the anchor on either side, since a swing carries through to the far side. The safe zone is the set of positions where every check passes. The plain-language line is computed from Δz.
 
 ### Demo scenario (to be confirmed by unit tests before the brief is approved)
 
-Scene: a 3.0 m mezzanine, a concrete floor, a steel column standing 1.5 m along the edge from the work spot and rising past deck level, and three anchors at the work spot: A, a ring on the deck at the edge (h_A = 0); B, a ring on a post at D-ring height (h_A = 1.52); C, a beam overhead (h_A = 3.5, so h = 1.98).
+Scene: a 3.0 m mezzanine, a concrete floor, a steel column whose near face is 1.0 m along the edge from the work spot and rising past deck level, and three anchors at the work spot: A, a ring on the deck at the edge (h_A = 0); B, a ring on a post at D-ring height (h_A = 1.52); C, a beam overhead (h_A = 3.5, so h = 1.98).
 
 | Beat | Set-up | Expected readout |
 |---|---|---|
 | 1 | Lanyard on anchor A | FF = 1.83 + 1.52 − 0 = 3.35 m, over the 1.83 m rating: "Free fall too long". |
-| 2 | Lanyard on anchor B | FF = 1.83 m, within rating. C = 1.83 + 1.07 + 0.30 + 0.61 = 3.81 m against 3.0 m: "short by 0.8 m". Feet at 3.20 m, so 0.2 m below the floor. This is the OSHA 17.5 ft example. |
-| 3 | Overhead lifeline on anchor C, standing under it | C = 1.07 + 0.30 + 0.61 = 1.98 m, spare 1.02 m: "Clear, 1.0 m spare". The figure rises. |
-| 4 | Same, walking sideways | The column is 1.5 m away, so the zone ends there on both sides: "Swing hazard". With no column the zone would end where Δz = 1.02 m, at r = sqrt(3.0² − 1.98²) = 2.25 m. |
-| 5 | Sources card | The 17.5 ft figure shown beside its OSHA source. |
+| 2 | Lanyard on anchor B | FF = 1.83 m, within rating. C = 1.83 + 1.07 + 0.30 + 0.61 = 3.81 m against 3.0 m: "short by 0.81 m". Feet at 3.20 m, so 0.2 m below the floor. This is the OSHA 17.5 ft example. |
+| 3 | Overhead lifeline on anchor C, standing under it | C = 0.61 + 1.07 + 0.30 + 0.61 = 2.59 m, spare 0.41 m: "Clear, 0.41 m spare". The figure rises. |
+| 4 | Same, walking sideways | The column is 1.0 m away, so the zone ends there on both sides: "Swing hazard". With no column the zone would end where Δz = 0.41 m, at r = sqrt(2.39² − 1.98²) = 1.34 m. Setting the deck height to 2.5 m makes this set-up short by 0.09 m. |
+| 5 | Sources card | The 17.5 ft figure, labelled as the OSHA Technical Manual's method applied to this set-up. The manual's own worked examples total 13.5, 14.5 and 15.5 ft. |
 
-**Stated limits, shown in the Lens and the video.** Planning aid, not a certified device. The lower level's height is entered, not measured. The staged deck, floor, column and anchors stand in for a real site and for recognition. Anchor strength, rescue and suspension are out of scope. Allowances are shown read-only with their sources; the deck height and the swing limit are adjustable.
+**Stated limits, shown in the Lens and the video.** Planning aid, not a certified device. The lower level's height is measured on the stand-in floor or entered by hand, not sensed from a real floor. Obstacles are treated as lying in the swing plane and the wearer as a point; an undamped swing is assumed to carry through to the far side. The staged deck, floor, column and anchors stand in for a real site and for recognition. Anchor strength, rescue and suspension are out of scope. Allowances are shown read-only with their sources; the deck height and the swing limit are adjustable.
 
 ## 2. Hard rules from the contest
 
@@ -106,7 +109,7 @@ First-day check before any design work depends on it: the agent can see the `len
 
 **Input.** Anchors and connectors are chosen with Interaction Kit targets placed within reach at about chest height, or by far-field pointing; nothing requires reaching overhead. Voice input is not in the first version.
 
-**Audio.** A chime and a short recorded phrase for each state ("Clearance short", "Swing hazard", "Clear"). Numbers are shown, not spoken, in the first version.
+**Audio.** A chime and a short recorded phrase for each state ("Free fall too long", "Clearance short", "Swing hazard", "Clear"). Numbers are shown, not spoken, in the first version.
 
 **Staged scene.** The deck, floor, column and anchors are drawn as light wireframe or grey geometry so they read on an additive display, and are labelled as stand-ins. The scene is built from our own geometry in an open preview environment, because the deck and beam are taller than a preview room.
 
@@ -125,7 +128,7 @@ First-day check before any design work depends on it: the agent can see the `len
 
 Only one agent drives Lens Studio at a time. Core maths, tests and documents run in parallel with it.
 
-**Must ship:** staged scene, anchor and connector selection, the three checks computed live, zone line, the section model, drop height by look-and-pinch with manual correction, the sources card, LEAF scenarios for the done criteria.
+**Must ship:** staged scene, anchor and connector selection, the three checks computed live, zone line, the section model, the out-of-view cue, drop height by look-and-pinch with manual correction, the sources card, LEAF scenarios for the done criteria.
 
 **Cut first, in this order, if the 2 Dec post is at risk:** voice input, spoken numbers, a settings panel beyond deck height and swing limit, the life-size figure.
 
