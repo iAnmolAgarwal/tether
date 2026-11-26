@@ -43,7 +43,10 @@ export class TetherCriterion3FixAndSwing extends Scenario {
     expect(t.card.isShowing()).toBe(true);
     expect(t.card.getTitle()).toBe("Clear");
     expect(t.card.getBody()).toBe("0.41 m spare");
-    expect(t.rail.getStatusLine()).toBe("Clear: 0.41 m spare");
+    // No Clear chip while the Clear card says it; standing on the edge line, the edge caution shows.
+    t.log("c3 status=" + t.rail.getStatusLine());
+    expect(t.rail.getStatusLine().indexOf("Clear") < 0).toBe(true);
+    expect(t.rail.getStatusLine().indexOf("Deck edge ") === 0).toBe(true);
     expect(t.model.isVisible()).toBe(true);
     expect(before).toBeCloseTo(3.2, 2);
     expect(during).toBeGreaterThan(1.99); // rising, not jumped
@@ -53,12 +56,14 @@ export class TetherCriterion3FixAndSwing extends Scenario {
     expect(after).toBeCloseTo(1.98, 2); // the figure rose to the lifeline's 1.98 m
     expect(t.model.getDifferenceLabel()).toBe("0.41 m spare");
 
-    // Walk sideways along the edge towards the column.
-    await t.standAt(0.5, 0);
+    // Step back from the edge and along it: once the Clear card has gone, the Clear chip shows
+    // and updates as the wearer moves (the swing uses some spare).
+    await t.standAt(0.5, 0.4);
+    await sleep(4500);
     expect(t.main.isInsideZone()).toBe(true);
     expect(t.zone.isAmber()).toBe(false);
-    // The status chip stays and updates as the wearer moves (the swing uses some spare).
-    t.log("c3 at 0.5: status=" + t.rail.getStatusLine());
+    t.log("c3 at 0.5,0.4: status=" + t.rail.getStatusLine() + " card=" + t.card.isShowing());
+    expect(t.card.isShowing()).toBe(false);
     expect(t.rail.getStatusLine().indexOf("Clear: ") === 0).toBe(true);
     expect(t.rail.getStatusLine() !== "Clear: 0.41 m spare").toBe(true);
     await t.standAt(0.95, 0);
@@ -84,7 +89,7 @@ export class TetherCriterion3FixAndSwing extends Scenario {
     expect(t.card.getTitle()).toBe("Swing hazard");
     expect(t.card.getBody()).toBe("A fall here swings you into the column");
     expect(t.card.getThird()).toBe("Stay within 1.00 m of the anchor");
-    expect(t.model.getLabel("column")).toBe("Column\n1.00 m from the anchor");
+    expect(t.model.getLabel("column")).toBe("Column 1.00 m from the anchor");
     expect(t.rail.getStatusLine()).toBe("");
     expect(t.audio.getLastAnnounced()).toBe("SWING_HAZARD");
     expect(ev !== null && ev.hazardObstacle !== null && ev.hazardObstacle.label === "column").toBe(

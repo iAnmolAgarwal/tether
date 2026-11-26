@@ -101,6 +101,11 @@ export class Tether {
     await sleep(300);
   }
 
+  /** The controls on show now: the rail's (row, tray, Replay) and the start card's options. */
+  controls(): string[] {
+    return this.rail.getVisibleControls();
+  }
+
   primary(): string {
     const ev = this.main.getLastEvaluation();
     return ev ? ev.primary : "none";
@@ -116,9 +121,14 @@ export class Tether {
   }
 }
 
-/** Makes sure the drop height is 3.00 m by measuring the stand-in floor from the home pose. */
+/**
+ * Makes sure the drop height is 3.00 m by measuring the stand-in floor from
+ * the home pose. Start over restores the measured (or default 3.00 m) drop, so
+ * this only measures once a set-up is complete (the Drop chip is on the rail).
+ */
 export async function ensureDropThree(t: Tether): Promise<void> {
-  if (Math.abs(t.main.getSelection().deckHeightM - 3.0) > 1e-6) {
+  const sel = t.main.getSelection();
+  if (Math.abs(sel.deckHeightM - 3.0) > 1e-6 && sel.anchor !== null && sel.connector !== null) {
     await t.standAt(0, 0.5, 0, 60);
     await t.pick("MeasureButton");
   }

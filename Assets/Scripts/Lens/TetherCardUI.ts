@@ -4,8 +4,9 @@
  * Owns: one card in the interface plane, growing down from its top-left
  * corner (this object's origin): a thin colour bar on the left, the title in
  * the state colour, the plain consequence with its number in text white, and
- * the fix in ice. A dark preview plate sits behind the text (invisible on the
- * additive device) and is sized to the lines. "Clear" uses the same plate and
+ * the fix in ice. A dense dark plate sits behind the text (invisible on the
+ * additive device; in the preview nothing behind reads through it) and is
+ * sized to the lines. "Clear" uses the same plate and
  * full-strength text as a warning: bright mint title, white number.
  * Appears with a 180 ms fade and a 2 cm rise, leaves with a 240 ms fade.
  * Warnings stay until the state changes; "Clear" holds `clearHoldSeconds`
@@ -22,6 +23,7 @@ import {
   asInterface,
   child,
   easeOut,
+  glueLastWords,
   setTextColor,
   withAlpha,
 } from "./TetherTheme";
@@ -84,6 +86,13 @@ export class TetherCardUI extends BaseScriptComponent {
       this.t = 0;
     }
     this.showing = false;
+  }
+
+  private holdClear = false;
+
+  /** DEBUG staging: keep a Clear card up (no fade) so frame captures can show it. */
+  debugHoldClear(on: boolean): void {
+    this.holdClear = on;
   }
 
   /** Hides at once (no fade). */
@@ -171,7 +180,7 @@ export class TetherCardUI extends BaseScriptComponent {
     this.plate.size = new vec2(this.widthCm, 8);
     this.plate.cornerRadius = 1.2;
     this.plate.blendMode = 1;
-    this.plate.backgroundColor = withAlpha(COLOR.plate, 0.82);
+    this.plate.backgroundColor = withAlpha(COLOR.plate, 0.97);
     this.plate.initialize();
     asInterface(this.plate, ORDER.hudPlate);
     const barObj = child(this.root, "CardBar");
@@ -206,8 +215,9 @@ export class TetherCardUI extends BaseScriptComponent {
     const width = this.widthCm - left - 1.0;
     let y = -0.9;
     const put = (t: Text, s: string, cap: number, gap: number): void => {
-      // Keep a number with its unit when the line wraps ("0.81 m" never splits).
-      t.text = s.replace(/(\d) m\b/g, "$1\u00a0m");
+      // Keep a number with its unit, and the last two words, together when the line wraps
+      // ("0.81 m" never splits; "edge" or "1.83 m" never sits alone on a line).
+      t.text = glueLastWords(s);
       t.getSceneObject().enabled = s.length > 0;
       t.layoutRect = Rect.create(0, width, -0.01, 0);
       t.getSceneObject()
@@ -261,7 +271,7 @@ export class TetherCardUI extends BaseScriptComponent {
         this.t = 0;
       }
     } else if (this.phase === "hold") {
-      if (this.clear && this.t > this.clearHoldSeconds) {
+      if (this.clear && !this.holdClear && this.t > this.clearHoldSeconds) {
         const k = Math.min(
           1,
           (this.t - this.clearHoldSeconds) / Math.max(0.05, this.clearFadeSeconds),

@@ -59,6 +59,9 @@ const WORLD = {
   concreteSeam: rgb(116, 113, 107),
   paint: rgb(118, 128, 142),
   steel: rgb(132, 128, 122),
+  /** The column and the post: lighter, so on the additive display they read as solid, still muted. */
+  columnPaint: rgb(172, 180, 192),
+  postSteel: rgb(178, 174, 166),
   rail: rgb(186, 156, 64),
   wood: rgb(140, 116, 86),
   cardboard: rgb(158, 132, 96),
@@ -180,6 +183,7 @@ export class TetherSite extends BaseScriptComponent {
     halfAngleDeg: number = 18,
     rangeM: number = 6,
     blocked: ((world: vec3) => boolean) | null = null,
+    showLabels: boolean = true,
   ): void {
     if (!this.built) {
       return;
@@ -194,8 +198,11 @@ export class TetherSite extends BaseScriptComponent {
       }
       const world = this.sceneObject.getTransform().getWorldTransform().multiplyPoint(centre);
       const near = Math.max(0, Math.min(1, (world.distance(eye) - 25) / 20));
-      // Behind the interface a ring dims, so nothing bright shows through a card.
-      const behind = blocked && blocked(world) ? 0.25 : 1;
+      // Behind the interface a ring is hidden, so nothing shows through a card or the model
+      // (tested at its centre and both sides: a ring is 8 cm across).
+      const side = vec3.up().cross(world.sub(eye)).normalize().uniformScale(4.5);
+      const behind =
+        blocked && (blocked(world) || blocked(world.add(side)) || blocked(world.sub(side))) ? 0 : 1;
       m.mainPass.baseColor = withAlpha(COLOR.ice, (a === this.chosen ? 1 : 0.3) * near * behind);
     });
     this.ringLabels.forEach((t, a) => {
@@ -208,7 +215,10 @@ export class TetherSite extends BaseScriptComponent {
       const world = this.sceneObject.getTransform().getWorldTransform().multiplyPoint(centre);
       const to = world.sub(eye);
       const d = to.length;
-      const inView = d > 45 && d < rangeM * 100 && to.normalize().dot(forward) > cosLimit;
+      // Labels name the options while they are being chosen (set-up); afterwards the rings speak
+      // for themselves, so no label lies on the deck or the stripe when looking over the edge.
+      const inView =
+        showLabels && d > 45 && d < rangeM * 100 && to.normalize().dot(forward) > cosLimit;
       obj.enabled = inView;
       if (!inView) {
         return;
@@ -233,6 +243,33 @@ export class TetherSite extends BaseScriptComponent {
       setTextColor(t, a === this.chosen ? COLOR.ice : COLOR.text, a === this.chosen ? 1 : 0.8);
     });
   }
+
+  /** The drawn deck slab on the core's deck plane, metres (the scene's edge test uses it). */
+  getDeckRect(): { minX: number; maxX: number; minY: number; maxY: number } {
+    return { minX: -this.deckLeftM, maxX: this.deckRightM, minY: 0, maxY: this.deckDepthM };
+  }
+
+  /** Hides the stand-in badge while it would sit behind the interface (no text over text). */
+  setBadgeBlocked(blocked: (world: vec3) => boolean): void {
+    const b = this.badge;
+    if (!b) {
+      return;
+    }
+    const at = b.getTransform().getWorldPosition();
+    const half = b.getTransform().right.uniformScale(70);
+    const up = b.getTransform().up.uniformScale(14);
+    const hidden =
+      blocked(at) ||
+      blocked(at.add(half).add(up)) ||
+      blocked(at.sub(half).add(up)) ||
+      blocked(at.add(half).sub(up)) ||
+      blocked(at.sub(half).sub(up));
+    if (b.enabled === hidden) {
+      b.enabled = !hidden;
+    }
+  }
+
+  private badge: SceneObject | null = null;
 
   getStandInDeckHeightM(): number {
     return defaultSettings().deckHeight;
@@ -359,7 +396,7 @@ export class TetherSite extends BaseScriptComponent {
     const colTop = DEMO_ANCHOR_HEIGHTS.BEAM;
     const col = new LineMesh();
     col.addCylinder(cc.x, cc.z, -drop * 100, colTop * 100, r * 100, 20);
-    this.solid(S, "Column", col, "paint", WORLD.paint);
+    this.solid(S, "Column", col, "columnPaint", WORLD.columnPaint);
     this.columnHighlight = child(S, "ColumnHazardHighlight");
     const hiFill = new LineMesh();
     hiFill.addCylinder(cc.x, cc.z, -drop * 100, colTop * 100, r * 100 + 1, 20);
@@ -395,7 +432,7 @@ export class TetherSite extends BaseScriptComponent {
       P(postX, 0.065, DEMO_ANCHOR_HEIGHTS.POST + 0.035),
       P(-0.04, 0.095, DEMO_ANCHOR_HEIGHTS.POST + 0.065),
     );
-    this.solid(S, "Post", post, "steel", WORLD.steel);
+    this.solid(S, "Post", post, "postSteel", WORLD.postSteel);
 
     // Overhead beam along the edge (20 x 30 cm) on two posts, carrying the beam anchor.
     const beam = new LineMesh();
@@ -453,19 +490,42 @@ export class TetherSite extends BaseScriptComponent {
       this.solid(props, "Guardrail", rail, "rail", WORLD.rail);
     }
 
-    // An honest caption, flat on the lower floor straight ahead of the home pose, large
-    // enough to read from the deck when looking down past the edge.
-    const label = child(S, "StandInLabel");
-    label.getTransform().setLocalPosition(P(-1.3, -6.2, -drop + 0.006));
-    label.getTransform().setLocalRotation(quat.angleAxis(-Math.PI / 2, vec3.right()));
-    const lt = label.getComponent("Component.Text") as Text;
-    const text = isNull(lt) ? (label.createComponent("Component.Text") as Text) : lt;
-    text.text = "Stand-in site";
-    text.size = Math.round(22 * (100 / 1.66));
-    text.textFill.color = rgb(206, 210, 214);
-    text.horizontalAlignment = HorizontalAlignment.Left;
-    text.depthTest = true;
-    text.setRenderOrder(ORDER.site + 2);
+    // An honest caption: a small upright badge on a stand on the lower floor, straight ahead of
+    // the home pose and facing it, so it reads (not at a grazing angle) from the start pose.
+    const badge = child(S, "StandInBadge");
+    this.badge = badge;
+    const badgeAt = P(-0.9, -7.0, -drop + 2.7);
+    badge.getTransform().setLocalPosition(badgeAt);
+    const toHome = P(0, 0.5, 1.6).sub(badgeAt);
+    const flatTo = new vec3(toHome.x, 0, toHome.z).normalize();
+    badge.getTransform().setLocalRotation(quat.lookAt(flatTo, vec3.up()));
+    const badgeText = makeText(child(badge, "StandInLabel"), "Stand-in site", {
+      capCm: 11,
+      align: "center",
+      color: rgb(214, 218, 222),
+      order: ORDER.site + 3,
+    });
+    badgeText.depthTest = true;
+    const bw = "Stand-in site".length * 11 * 0.73 + 18;
+    const plateMesh = new LineMesh();
+    plateMesh.addQuad(
+      new vec3(-bw / 2, -13, -1),
+      new vec3(bw / 2, -13, -1),
+      new vec3(bw / 2, 13, -1),
+      new vec3(-bw / 2, 13, -1),
+    );
+    showMesh(
+      child(badge, "BadgePlate"),
+      plateMesh.build(),
+      this.lit("badge", rgb(70, 76, 84)),
+    ).setRenderOrder(ORDER.site + 2);
+    const stand = new LineMesh();
+    stand.addCylinder(0, -2, -270, -13, 2, 8);
+    showMesh(
+      child(badge, "BadgeStand"),
+      stand.build(),
+      this.lit("steel", WORLD.steel),
+    ).setRenderOrder(ORDER.site);
 
     // Anchor rings (tool graphics): ice, 8 cm across, lying flat like a D-ring on its bracket
     // (so from the work spot a ring reads as a small ellipse, not a disc in the face); the
