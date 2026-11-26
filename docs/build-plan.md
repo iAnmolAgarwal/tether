@@ -7,7 +7,7 @@ A Lens for Snap SPECS, entered in Devpost's "Learn AR with SPECS" Round 2.
 - Live project review: 3 Dec, 22:30 IST. Work in progress posted to Discord by 2 Dec.
 - Judging: design, technical implementation, innovation, presentation, equally weighted. Judged from a video under 3 minutes of the Lens Studio preview.
 
-Revision 3 (26 Nov): corrected after an independent critique and two reviews by Gemini 4 Neon. Revision 2 fixed the cut order, input within reach and the risks. Revision 3 narrows the model to two connectors with standard clearance methods and replaces the demo scenario.
+Revision 3 (26 Nov): corrected after an independent critique and three reviews by Gemini 4 Neon; the third returned "approved with fixes", and those fixes (guards for mismatched anchor and connector, two-decimal readouts, stated obstacle assumptions) are applied here. Revision 2 fixed the cut order, input within reach and the risks. Revision 3 narrows the model to two connectors with standard clearance methods and replaces the demo scenario.
 
 ## 1. What we are building
 
@@ -47,7 +47,9 @@ Two connectors only, each with a standard published clearance method: a 6 ft sho
 - Lanyard, free fall within rating: C = FF + DD + S + M. No swing term is added: a fixed lanyard pays out no extra line when the wearer is off to one side.
 - Overhead lifeline: C = AD + S + Δz + M, with Δz from check 3.
 
-The check fails when C exceeds H. Spare = H − C. The figure's feet are at C − M below the deck.
+**Guards.** A lanyard on an anchor more than L above the D-ring is "Anchor out of reach", with no clearance figure. An overhead lifeline on an anchor below the D-ring is "Lifeline needs an overhead anchor", with no clearance figure. A lanyard's sideways offset is bounded by sqrt(L² − (h_A − h_D)²).
+
+The check fails when C exceeds H. Spare = H − C. Distances are shown to two decimals, so a shortfall is never understated. The figure's feet are at C − M below the deck.
 
 Fixed test case: anchor at D-ring height, 6 ft lanyard. Below the anchor this is L + DD + S + h_D + M = 6 + 3.5 + 1 + 5 + 2 = 17.5 ft (5.33 m), the OSHA Technical Manual example. Below the deck it is 3.81 m.
 
@@ -64,12 +66,12 @@ Scene: a 3.0 m mezzanine, a concrete floor, a steel column standing 1.5 m along 
 | Beat | Set-up | Expected readout |
 |---|---|---|
 | 1 | Lanyard on anchor A | FF = 1.83 + 1.52 − 0 = 3.35 m, over the 1.83 m rating: "Free fall too long". |
-| 2 | Lanyard on anchor B | FF = 1.83 m, within rating. C = 1.83 + 1.07 + 0.30 + 0.61 = 3.81 m against 3.0 m: "short by 0.8 m". Feet at 3.20 m, so 0.2 m below the floor. This is the OSHA 17.5 ft example. |
-| 3 | Overhead lifeline on anchor C, standing under it | C = 1.07 + 0.30 + 0.61 = 1.98 m, spare 1.02 m: "Clear, 1.0 m spare". The figure rises. |
+| 2 | Lanyard on anchor B | FF = 1.83 m, within rating. C = 1.83 + 1.07 + 0.30 + 0.61 = 3.81 m against 3.0 m: "short by 0.81 m". Feet at 3.20 m, so 0.2 m below the floor. This is the OSHA 17.5 ft example. |
+| 3 | Overhead lifeline on anchor C, standing under it | C = 1.07 + 0.30 + 0.61 = 1.98 m, spare 1.02 m: "Clear, 1.02 m spare". The figure rises. |
 | 4 | Same, walking sideways | The column is 1.5 m away, so the zone ends there on both sides: "Swing hazard". With no column the zone would end where Δz = 1.02 m, at r = sqrt(3.0² − 1.98²) = 2.25 m. |
 | 5 | Sources card | The 17.5 ft figure shown beside its OSHA source. |
 
-**Stated limits, shown in the Lens and the video.** Planning aid, not a certified device. The lower level's height is entered, not measured. The staged deck, floor, column and anchors stand in for a real site and for recognition. Anchor strength, rescue and suspension are out of scope. Allowances are shown read-only with their sources; the deck height and the swing limit are adjustable.
+**Stated limits, shown in the Lens and the video.** Planning aid, not a certified device. The lower level's height is measured on the stand-in floor or entered by hand, not sensed from a real floor. Obstacles are treated as lying in the swing plane and the wearer as a point; an undamped swing is assumed to carry through to the far side. The staged deck, floor, column and anchors stand in for a real site and for recognition. Anchor strength, rescue and suspension are out of scope. Allowances are shown read-only with their sources; the deck height and the swing limit are adjustable.
 
 ## 2. Hard rules from the contest
 
@@ -106,7 +108,7 @@ First-day check before any design work depends on it: the agent can see the `len
 
 **Input.** Anchors and connectors are chosen with Interaction Kit targets placed within reach at about chest height, or by far-field pointing; nothing requires reaching overhead. Voice input is not in the first version.
 
-**Audio.** A chime and a short recorded phrase for each state ("Clearance short", "Swing hazard", "Clear"). Numbers are shown, not spoken, in the first version.
+**Audio.** A chime and a short recorded phrase for each state ("Free fall too long", "Clearance short", "Swing hazard", "Clear"). Numbers are shown, not spoken, in the first version.
 
 **Staged scene.** The deck, floor, column and anchors are drawn as light wireframe or grey geometry so they read on an additive display, and are labelled as stand-ins. The scene is built from our own geometry in an open preview environment, because the deck and beam are taller than a preview room.
 
@@ -125,7 +127,7 @@ First-day check before any design work depends on it: the agent can see the `len
 
 Only one agent drives Lens Studio at a time. Core maths, tests and documents run in parallel with it.
 
-**Must ship:** staged scene, anchor and connector selection, the three checks computed live, zone line, the section model, drop height by look-and-pinch with manual correction, the sources card, LEAF scenarios for the done criteria.
+**Must ship:** staged scene, anchor and connector selection, the three checks computed live, zone line, the section model, the out-of-view cue, drop height by look-and-pinch with manual correction, the sources card, LEAF scenarios for the done criteria.
 
 **Cut first, in this order, if the 2 Dec post is at risk:** voice input, spoken numbers, a settings panel beyond deck height and swing limit, the life-size figure.
 
