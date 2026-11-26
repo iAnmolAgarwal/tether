@@ -43,19 +43,27 @@
     dropMaxM: false
     dropMinM: false
     dropStepM: false
+    editorPlaceAtOrigin: false
+    editorStartEye: false
     eyeHeightM: false
     homeBackM: false
     hudFollow: false
     lifeFigure: false
-    links: false
+    lookOverHideDeg: false
+    lookOverShowDeg: false
     measureRangeM: false
     placeSiteAtStart: false
     rail: false
     resultsRoot: false
+    resultsTopCm: false
     section: false
     site: false
     siteRoot: false
     sources: false
+    startCard: false
+    startCardBelowDeg: false
+    startCardDistanceCm: false
+    startCardNearCm: false
     zoneLine: false
   ScriptTypesHidden:
     {}
@@ -77,13 +85,21 @@
       section: !<MappingBased.AssignableType_7> 00000000-0000-0000-0000-000000000000
       audio: !<MappingBased.AssignableType_8> 00000000-0000-0000-0000-000000000000
       cue: !<MappingBased.AssignableType_9> 00000000-0000-0000-0000-000000000000
-      links: !<MappingBased.AssignableType_10> 00000000-0000-0000-0000-000000000000
+      startCard: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       resultsRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
-      hudFollow: !<MappingBased.AssignableType_11> 00000000-0000-0000-0000-000000000000
-      debugPose: !<MappingBased.AssignableType_12> 00000000-0000-0000-0000-000000000000
+      hudFollow: !<MappingBased.AssignableType_10> 00000000-0000-0000-0000-000000000000
+      debugPose: !<MappingBased.AssignableType_11> 00000000-0000-0000-0000-000000000000
       placeSiteAtStart: true
       eyeHeightM: 1.600000
       homeBackM: 0.500000
+      editorPlaceAtOrigin: true
+      editorStartEye: !<Vec3> {x: 0.000000, y: 0.000000, z: 50.000000}
+      startCardDistanceCm: !<float> 110.000000
+      startCardBelowDeg: !<float> 8.000000
+      lookOverHideDeg: !<float> 58.000000
+      lookOverShowDeg: !<float> 52.000000
+      startCardNearCm: !<float> 60.000000
+      resultsTopCm: 17.500000
       dropStepM: 0.100000
       dropMinM: 0.500000
       dropMaxM: !<float> 12.000000
@@ -113,16 +129,24 @@
     - '// @input AssignableType_7 section {"hint":"Section / front model"}'
     - '// @input AssignableType_8 audio {"hint":"Chimes and phrases"}'
     - '// @input AssignableType_9 cue {"hint":"Out-of-view cue"}'
-    - '// @input AssignableType_10 links {"hint":"Hairlines from anchor choices to anchors"}'
+    - '// @input SceneObject startCard {"hint":"StartCard: the world-placed start card (built by the rail, placed here once)"}'
     - '// @input SceneObject resultsRoot {"hint":"The card + model group; hidden while the sources card is open"}'
-    - '// @input AssignableType_11 hudFollow {"hint":"HUD follower (snapped after the site is placed)"}'
-    - '// @input AssignableType_12 debugPose {"hint":"DEBUG ONLY: test pose driver"}'
+    - '// @input AssignableType_10 hudFollow {"hint":"Interface tag-along (snapped after the site is placed)"}'
+    - '// @input AssignableType_11 debugPose {"hint":"DEBUG ONLY: test pose driver"}'
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Settings"}'
     - '// @input bool placeSiteAtStart = true {"hint":"At Lens start, place the stand-in site so the wearer stands at the home pose (0.5 m back from the edge, facing it). Refresh the preview to reset."}'
     - '// @input float eyeHeightM = 1.6 {"hint":"Eye height above the deck used to place the site, metres", "widget":"slider", "min":1.3, "max":1.9, "step":0.01}'
     - '// @input float homeBackM = 0.5 {"hint":"Home pose: metres back from the edge", "widget":"slider", "min":0, "max":2, "step":0.05}'
+    - "// @input bool editorPlaceAtOrigin = true {\"hint\":\"In the editor, place the site from the preview's start pose below (not the live head) so an editor-triggered Lens reset never re-anchors it to a moved wearer\"}"
+    - "// @input vec3 editorStartEye = {0,0,50} {\"hint\":\"The preview's start head position, cm (measured: 0, 0, 50), facing -Z\"}"
+    - '// @input float startCardDistanceCm = 110 {"hint":"Start card distance in front of the home pose, cm", "widget":"slider", "min":60, "max":200, "step":5}'
+    - '// @input float startCardBelowDeg = 8 {"hint":"Start card centre below eye level, degrees", "widget":"slider", "min":0, "max":25, "step":0.5}'
+    - '// @input float lookOverHideDeg = 58 {"hint":"Looking down past this many degrees, the card and model step aside (the drop stays clear)", "widget":"slider", "min":40, "max":80, "step":1}'
+    - '// @input float lookOverShowDeg = 52 {"hint":"They come back when the wearer looks up past this many degrees", "widget":"slider", "min":30, "max":80, "step":1}'
+    - '// @input float startCardNearCm = 60 {"hint":"The start card hides while the eye is closer than this, cm (near-field comfort)", "widget":"slider", "min":20, "max":100, "step":5}'
+    - "// @input float resultsTopCm = 15.5 {\"hint\":\"Top of the card and model in the interface plane, cm (kept below the window's top)\", \"widget\":\"slider\", \"min\":5, \"max\":30, \"step\":0.5}"
     - '// @input float dropStepM = 0.1 {"hint":"Plus / minus step for the drop height, metres (brief: 0.1)", "widget":"slider", "min":0.01, "max":0.5, "step":0.01}'
     - '// @input float dropMinM = 0.5 {"hint":"Smallest drop height the buttons allow, metres", "widget":"slider", "min":0.5, "max":3, "step":0.1}'
     - '// @input float dropMaxM = 12 {"hint":"Largest drop height the buttons allow, metres", "widget":"slider", "min":3, "max":20, "step":0.5}'
@@ -136,5 +160,5 @@
     - '// @input string debugStartAnchor {"hint":"DEBUG: anchor picked at start (for staging captures); leave none", "widget":"combobox", "values":[{"label":"none", "value":""}, {"label":"Foot", "value":"FOOT"}, {"label":"Post", "value":"POST"}, {"label":"Beam", "value":"BEAM"}]}'
     - '// @input string debugStartRope {"hint":"DEBUG: rope picked at start (for staging captures); leave none", "widget":"combobox", "values":[{"label":"none", "value":""}, {"label":"6 ft rope", "value":"LANYARD"}, {"label":"Lifeline", "value":"LIFELINE"}]}'
     - '// @input float debugStartDropM {"hint":"DEBUG: drop height at start, metres (0 keeps the default)"}'
-    - '// @input float debugStartSourcesPage {"hint":"DEBUG: open How this is worked out at start, on this page (0 = closed, 1..5)"}'
+    - '// @input float debugStartSourcesPage {"hint":"DEBUG: open How this is worked out at start, on this page (0 = closed, 1..10)"}'
     - '// @ui {"widget":"group_end"}'

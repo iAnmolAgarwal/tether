@@ -1,66 +1,122 @@
 /**
- * TetherFollow: keeps the HUD (start guidance, rail, card, model, sources) in
- * the narrow SPECS view.
+ * TetherFollow: a lazy tag-along for the rail, result card, section model and
+ * the "How this is worked out" card. Nothing is stuck to the face.
  *
- * Owns: a lazy follow of yaw and pitch that can never lag more than
- * `maxLagDeg` behind the head, so the HUD is never clipped by the edge of the
- * view; a fixed distance from the eyes (stepping back or forward does not lose
- * it); and a level, roll-free orientation facing the eyes.
- * Inputs: the camera object; distance, lag, follow speed, pitch range.
+ * Owns: a resting place in the world, low in the view (the rail row at
+ * `railElevationDeg` below eye level, the card and model just above it), that
+ * stays put while it is within `deadZoneDeg` of where the wearer faces, they
+ * have stepped less than `walkAwayCm`, and it is between 0.7 and 1.5 times
+ * its distance from the eyes; only after the wearer has turned or walked well away and
+ * held it for `dwellSeconds` does it glide (`glideSeconds`) to a new resting
+ * place in front of them. Vertically it never rises past the top of the SPECS
+ * window: when the wearer looks down, the content is lowered just enough to
+ * stay below the top edge (and, for a reading card, above the bottom edge).
+ * The plane always faces the eyes, level, with no roll.
+ * Inputs: the camera object; distance, angles, timings, window size.
+ * Setters: setExtents (what part of the plane must stay inside the window), snap.
  * Must not: read or change any result.
  *
- * The visible SPECS window in the preview is about +/-16.5 degrees wide
- * (measured in this project); the HUD content is laid out within +/-14 degrees
- * so lag plus content stays inside it.
+ * The SPECS window in the preview is about 41 x 37 degrees (measured from a
+ * capture in this project: a 38.7 cm rail at 80 cm spans 27 degrees of 41).
  */
 @component
 export class TetherFollow extends BaseScriptComponent {
-  @ui.label(
-    '<span style="color: #60A5FA;">TetherFollow – keeps the HUD inside the narrow view</span>',
-  )
+  @ui.label('<span style="color: #60A5FA;">TetherFollow – lazy tag-along, low in the view</span>')
   @ui.separator
   @ui.group_start("References")
   @input
-  @hint("The camera (head) object to follow")
+  @hint("The camera (head) object")
   cameraObject: SceneObject;
   @ui.group_end
   @ui.separator
-  @ui.group_start("Settings")
+  @ui.group_start("Placement")
   @input
-  @widget(new SliderWidget(40, 150, 1))
-  @hint("Distance from the eyes to the HUD plane, cm")
-  distanceCm: number = 80;
+  @widget(new SliderWidget(50, 150, 1))
+  @hint("Distance from the eyes to the interface plane, cm")
+  distanceCm: number = 90;
 
   @input
-  @widget(new SliderWidget(0, 10, 0.5))
-  @hint("Largest angle the HUD may trail the head, degrees (keeps it inside the view)")
-  maxLagDeg: number = 2.5;
+  @widget(new SliderWidget(-45, 0, 1))
+  @hint("Rail row elevation at rest, degrees (negative is below eye level)")
+  railElevationDeg: number = -25;
 
   @input
-  @widget(new SliderWidget(0, 20, 0.5))
-  @hint("Follow speed (higher is snappier)")
-  followSpeed: number = 5;
-
-  @input
-  @widget(new SliderWidget(0, 80, 1))
-  @hint("Follows looking down to this pitch, degrees; below it the HUD waits above")
-  maxPitchDownDeg: number = 45;
-
-  @input
-  @widget(new SliderWidget(0, 40, 1))
-  @hint("Follows looking up to this pitch, degrees")
-  maxPitchUpDeg: number = 20;
+  @widget(new SliderWidget(-30, 0, 0.5))
+  @hint("Rail row centre in this plane, cm (the point placed at the rail elevation)")
+  railLocalY: number = -13;
   @ui.group_end
-  private yaw: number | null = null;
+  @ui.separator
+  @ui.group_start("Tag-along")
+  @input
+  @widget(new SliderWidget(5, 60, 1))
+  @hint(
+    "Look or step around until the interface is this far off where you face (degrees) before it moves",
+  )
+  deadZoneDeg: number = 25;
+
+  @input
+  @widget(new SliderWidget(10, 200, 5))
+  @hint("Walk this far (cm) without the interface moving")
+  walkAwayCm: number = 60;
+
+  @input
+  @widget(new SliderWidget(0, 3, 0.1))
+  @hint("Seconds the wearer must stay turned or walked away before it moves")
+  dwellSeconds: number = 1.0;
+
+  @input
+  @widget(new SliderWidget(0.1, 2, 0.05))
+  @hint("Seconds the glide to the new resting place takes")
+  glideSeconds: number = 0.6;
+  @ui.group_end
+  @ui.separator
+  @ui.group_start("Window")
+  @input
+  @widget(new SliderWidget(10, 30, 0.5))
+  @hint("Half the SPECS window's height, degrees")
+  windowHalfHeightDeg: number = 18.5;
+
+  @input
+  @widget(new SliderWidget(0, 5, 0.5))
+  @hint("Keep this many degrees clear of the window's top and bottom")
+  windowMarginDeg: number = 1.5;
+  @ui.group_end
+  private restYaw = 0;
+  private restEye: vec3 = vec3.zero();
+  private yaw = 0;
+  private eye: vec3 = vec3.zero();
   private pitch = 0;
+  private awayFor = 0;
+  private gliding = false;
+  private ready = false;
+  private topY = 18;
+  private bottomY = -16;
+  private keepBottom = false;
 
   onAwake(): void {
     this.createEvent("LateUpdateEvent").bind(() => this.tick(false));
   }
 
-  /** Moves the HUD straight to its target (after a debug pose jump). */
+  /** Moves straight to a resting place in front of the wearer (Lens start, debug pose jump). */
   snap(): void {
+    this.ready = false;
     this.tick(true);
+  }
+
+  /**
+   * The part of the plane that must stay inside the window (local cm, y up):
+   * its top always stays below the window's top edge; with `keepBottom` its
+   * bottom also stays above the bottom edge (reading cards).
+   */
+  setExtents(topY: number, bottomY: number, keepBottom: boolean): void {
+    this.topY = topY;
+    this.bottomY = bottomY;
+    this.keepBottom = keepBottom;
+  }
+
+  /** True while it is gliding to a new resting place. */
+  isGliding(): boolean {
+    return this.gliding;
   }
 
   private static wrap(a: number): number {
@@ -70,49 +126,130 @@ export class TetherFollow extends BaseScriptComponent {
     return d;
   }
 
+  private static rad(deg: number): number {
+    return (deg * Math.PI) / 180;
+  }
+
   private tick(force: boolean): void {
     if (!this.cameraObject) {
       return;
     }
     const cam = this.cameraObject.getTransform();
-    const eye = cam.getWorldPosition();
+    const headEye = cam.getWorldPosition();
     const look = cam.forward.uniformScale(-1);
-    const flatLen = Math.sqrt(look.x * look.x + look.z * look.z);
-    const targetYaw =
-      flatLen > 1e-4 ? Math.atan2(look.x, -look.z) : this.yaw === null ? 0 : this.yaw;
-    const rawPitch = Math.atan2(look.y, Math.max(1e-4, flatLen));
-    const targetPitch = Math.max(
-      (-this.maxPitchDownDeg * Math.PI) / 180,
-      Math.min((this.maxPitchUpDeg * Math.PI) / 180, rawPitch),
-    );
-    if (this.yaw === null || force) {
-      this.yaw = targetYaw;
-      this.pitch = targetPitch;
+    const flat = Math.sqrt(look.x * look.x + look.z * look.z);
+    const headYaw = flat > 1e-4 ? Math.atan2(look.x, -look.z) : this.restYaw;
+    const gazePitch = Math.atan2(look.y, Math.max(1e-4, flat));
+    const dt = getDeltaTime();
+
+    if (!this.ready || force) {
+      this.ready = true;
+      this.restYaw = headYaw;
+      this.restEye = headEye;
+      this.yaw = headYaw;
+      this.eye = headEye;
+      this.awayFor = 0;
+      this.gliding = false;
     } else {
-      const k = this.followSpeed <= 0 ? 1 : Math.min(1, getDeltaTime() * this.followSpeed);
-      const lag = (this.maxLagDeg * Math.PI) / 180;
-      let dy = TetherFollow.wrap(targetYaw - this.yaw);
-      let dp = targetPitch - this.pitch;
-      dy *= k;
-      dp *= k;
-      this.yaw = TetherFollow.wrap(this.yaw + dy);
-      this.pitch += dp;
-      // Never trail by more than the lag allowance: the HUD must stay inside the view.
-      const ry = TetherFollow.wrap(targetYaw - this.yaw);
-      if (Math.abs(ry) > lag) {
-        this.yaw = TetherFollow.wrap(targetYaw - Math.sign(ry) * lag);
+      // Lazy: it moves only when the wearer has turned or walked so that it sits more than
+      // `deadZoneDeg` off where they face, or has walked well away, or it is too near or too
+      // far, and that has held for the dwell time.
+      const here = this.getTransform().getWorldPosition();
+      const toHud = here.sub(headEye);
+      const bearing =
+        Math.sqrt(toHud.x * toHud.x + toHud.z * toHud.z) > 1e-3
+          ? Math.atan2(toHud.x, -toHud.z)
+          : headYaw;
+      const offAngle = Math.abs(TetherFollow.wrap(bearing - headYaw));
+      const dx = headEye.x - this.restEye.x;
+      const dz = headEye.z - this.restEye.z;
+      const walked = Math.sqrt(dx * dx + dz * dz);
+      const reach = toHud.length;
+      const badReach = reach < this.distanceCm * 0.7 || reach > this.distanceCm * 1.5;
+      const away =
+        offAngle > TetherFollow.rad(this.deadZoneDeg) || walked > this.walkAwayCm || badReach;
+      this.awayFor = away ? this.awayFor + dt : 0;
+      if (this.awayFor >= this.dwellSeconds) {
+        this.restYaw = headYaw;
+        this.restEye = headEye;
+        this.awayFor = 0;
+        this.gliding = true;
       }
-      const rp = targetPitch - this.pitch;
-      if (Math.abs(rp) > lag) {
-        this.pitch = targetPitch - Math.sign(rp) * lag;
+      // Glide: ease the shown yaw and eye towards the resting place.
+      const k = this.glideSeconds <= 0 ? 1 : 1 - Math.exp((-dt * 4.5) / this.glideSeconds);
+      this.yaw = TetherFollow.wrap(this.yaw + TetherFollow.wrap(this.restYaw - this.yaw) * k);
+      this.eye = this.eye.add(this.restEye.sub(this.eye).uniformScale(k));
+      if (
+        Math.abs(TetherFollow.wrap(this.restYaw - this.yaw)) < 0.002 &&
+        this.eye.distance(this.restEye) < 0.3
+      ) {
+        this.gliding = false;
       }
     }
-    const y = this.yaw;
-    const p = this.pitch;
-    const fwd = new vec3(Math.sin(y) * Math.cos(p), Math.sin(p), -Math.cos(y) * Math.cos(p));
+    // Keep the eye height current (standing up or crouching should not move it off the view).
+    const anchorEye = new vec3(this.eye.x, headEye.y, this.eye.z);
+
+    // Elevation of the plane's origin so the rail row sits at the rest elevation.
+    const D = this.distanceCm;
+    const restPitch = TetherFollow.rad(this.railElevationDeg) - Math.atan(this.railLocalY / D);
+    let p = restPitch;
+    // Never above the top of the window (and, for reading, never below its bottom).
+    const half = TetherFollow.rad(this.windowHalfHeightDeg - this.windowMarginDeg);
+    // Solve with the measured slope (the eye may have moved off the plane's anchor point,
+    // so the elevation does not change one-for-one with the plane's pitch).
+    const solve = (localY: number, limit: number, below: boolean): void => {
+      for (let i = 0; i < 6; i++) {
+        const e = this.elevationOf(anchorEye, headEye, p, localY);
+        const over = below ? limit - e : e - limit;
+        if (over <= 1e-4) {
+          return;
+        }
+        const d = 0.01;
+        const slope = (e - this.elevationOf(anchorEye, headEye, p - d, localY)) / d;
+        const step = Math.abs(slope) > 0.05 ? over / Math.abs(slope) : over;
+        p += below ? step : -step;
+      }
+    };
+    solve(this.topY, gazePitch + half, false);
+    if (this.keepBottom) {
+      solve(this.bottomY, gazePitch - half, true);
+    }
+    // Small smoothing against jitter, but never later than the clamp allows.
+    this.pitch = force ? p : this.pitch + (p - this.pitch) * Math.min(1, dt * 14);
+    if (this.elevationOf(anchorEye, headEye, this.pitch, this.topY) > gazePitch + half) {
+      this.pitch = p;
+    }
+
+    const fwd = this.dir(this.yaw, this.pitch);
+    const pos = anchorEye.add(fwd.uniformScale(D));
     const t = this.getTransform();
-    t.setWorldPosition(eye.add(fwd.uniformScale(this.distanceCm)));
-    // Face the eyes along the view axis, level (no roll): +Z of the HUD points back at the wearer.
-    t.setWorldRotation(quat.lookAt(fwd.uniformScale(-1), vec3.up()));
+    t.setWorldPosition(pos);
+    // Face the eyes, level (no roll): +Z of the plane points back at the wearer.
+    const toEye = headEye.sub(pos);
+    t.setWorldRotation(
+      quat.lookAt(toEye.length > 1e-3 ? toEye.normalize() : fwd.uniformScale(-1), vec3.up()),
+    );
+  }
+
+  private dir(yaw: number, pitch: number): vec3 {
+    return new vec3(
+      Math.sin(yaw) * Math.cos(pitch),
+      Math.sin(pitch),
+      -Math.cos(yaw) * Math.cos(pitch),
+    );
+  }
+
+  /** Elevation (radians, from `eye`) of the point `localY` cm up the plane placed at `pitch` from `from`. */
+  private elevationOf(from: vec3, eye: vec3, pitch: number, localY: number): number {
+    const fwd = this.dir(this.yaw, pitch);
+    const centre = from.add(fwd.uniformScale(this.distanceCm));
+    // The plane's up axis: perpendicular to the view direction, in the vertical plane.
+    const up = new vec3(
+      -Math.sin(this.yaw) * Math.sin(pitch),
+      Math.cos(pitch),
+      Math.cos(this.yaw) * Math.sin(pitch),
+    );
+    const pt = centre.add(up.uniformScale(localY)).sub(eye);
+    return Math.atan2(pt.y, Math.sqrt(pt.x * pt.x + pt.z * pt.z));
   }
 }

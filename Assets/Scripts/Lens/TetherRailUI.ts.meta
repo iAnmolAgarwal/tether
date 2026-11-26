@@ -28,6 +28,7 @@
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
+    actionText: false
     autoCloseSeconds: false
     beamLabel: false
     disclaimerText: false
@@ -39,6 +40,7 @@
     problemText: false
     purposeText: false
     railY: false
+    startHost: false
     targetHeightCm: false
     titleText: false
   ScriptTypesHidden:
@@ -51,9 +53,11 @@
     []
   DefaultScriptInputs:
     - flatMaterialAsset: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      startHost: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       titleText: T.E.T.H.E.R.
       purposeText: Check a fall-arrest tie-off before anyone clips on.
       problemText: "Clipped on is not always safe: a fall can still hit the floor, or swing you into a column."
+      actionText: Pinch an option to choose.
       disclaimerText: Planning aid. Not a certified safety device.
       footLabel: At your feet
       postLabel: Chest-height post
@@ -67,26 +71,28 @@
     -
       {}
   InputLines:
-    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">TetherRailUI – start guidance, rail and options</span>"}'
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">TetherRailUI – start card, rail, option trays, status chip</span>"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"References"}'
     - '// @input Asset.Material flatMaterialAsset {"hint":"Flat (unlit) material for the small glyphs"}'
+    - '// @input SceneObject startHost {"hint":"StartCard: the world-placed object the start card is built into"}'
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Words"}'
     - '// @input string titleText = "T.E.T.H.E.R." {"hint":"Name shown at the start"}'
-    - '// @input string purposeText = "Checks a fall-arrest tie-off before anyone clips on." {"hint":"One plain sentence saying what it does"}'
+    - '// @input string purposeText = "Check a fall-arrest tie-off before anyone clips on." {"hint":"One plain sentence saying what it does"}'
     - '// @input string problemText = "Clipped on is not always safe: a fall can still hit the floor, or swing you into a column." {"hint":"The misconception the tool exists to fix, in plain words"}'
+    - '// @input string actionText = "Pinch an option to choose." {"hint":"How to act, on the start card"}'
     - '// @input string disclaimerText = "Planning aid. Not a certified safety device." {"hint":"Small disclaimer on the start card"}'
     - '// @input string footLabel = "At your feet" {"hint":"Anchor choices: at your feet / on a post at chest height / on a beam overhead"}'
     - '// @input string postLabel = "Chest-height post"'
     - '// @input string beamLabel = "Overhead beam"'
-    - '// @input string lanyardLabel = "6 ft rope" {"hint":"Rope choices"}'
+    - '// @input string lanyardLabel = "1.8 m rope (6 ft)" {"hint":"Rope choices: metric first, trade name alongside"}'
     - '// @input string lifelineLabel = "Retractable lifeline"'
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Layout"}'
-    - '// @input float railY = -15.5 {"hint":"Rail row centre height in the HUD plane, cm", "widget":"slider", "min":-25, "max":0, "step":0.5}'
+    - '// @input float railY = -13 {"hint":"Rail row centre in the rail plane, cm (TetherFollow places this row)", "widget":"slider", "min":-25, "max":0, "step":0.5}'
     - '// @input float targetHeightCm = 6.5 {"hint":"Target height, cm (at least 6)", "widget":"slider", "min":6, "max":9, "step":0.5}'
-    - '// @input float autoCloseSeconds = 4 {"hint":"Seconds an open option row stays open without hover, once set-up is complete", "widget":"slider", "min":1, "max":10, "step":0.5}'
+    - '// @input float autoCloseSeconds = 4 {"hint":"Seconds an open option tray stays open without hover, once set-up is complete", "widget":"slider", "min":1, "max":10, "step":0.5}'
     - '// @ui {"widget":"group_end"}'

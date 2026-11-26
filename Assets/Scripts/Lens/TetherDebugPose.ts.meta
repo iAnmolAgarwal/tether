@@ -32,6 +32,7 @@
     eyeHeightM: false
     overridePose: false
     pitchDownDeg: false
+    preset: false
     siteRoot: false
     spectator: false
     spectatorPitchDownDeg: false
@@ -52,6 +53,7 @@
     - cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       siteRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       overridePose: false
+      preset: ""
       wearerXM: !<float> 0.000000
       wearerYM: 2.170000
       eyeHeightM: 1.600000
@@ -74,6 +76,7 @@
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Debug"}'
     - '// @input bool overridePose {"hint":"DEBUG: when on, the head is held at the pose below and tracking is ignored"}'
+    - '// @input string preset {"hint":"DEBUG: a named capture preset (pose and set-up), applied at Lens start; leave empty. See PRESETS in this file."}'
     - '// @input float wearerXM {"hint":"Wearer along the edge, metres from the work spot (core x)"}'
     - '// @input float wearerYM = 2.17 {"hint":"Wearer back from the edge, metres (core y; 0 is on the edge)"}'
     - '// @input float eyeHeightM = 1.6 {"hint":"Eye height above the deck, metres", "widget":"slider", "min":1.2, "max":2, "step":0.01}'
