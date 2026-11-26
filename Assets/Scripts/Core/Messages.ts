@@ -56,7 +56,7 @@ export const FIXED_LINES = {
   INVALID_INPUT: "Cannot check: position unknown",
   LIFELINE_NEEDS_OVERHEAD_ANCHOR: "Lifeline needs an overhead anchor",
   ANCHOR_OUT_OF_REACH: "Anchor out of reach",
-  BEYOND_EDGE: "Past the deck edge",
+  BEYOND_EDGE: "Past the roof edge",
 } as const;
 
 /** One short card line for one failed check. */
@@ -157,7 +157,7 @@ export function formatDetail(failure: Failure): string {
     case "FREE_FALL_TOO_LONG":
       return formatMetresUp(failure.freeFall) + ", limit " + formatMetresDown(failure.limit);
     case "BEYOND_EDGE":
-      return formatMetresUp(failure.beyondBy) + " beyond the deck edge";
+      return formatMetresUp(failure.beyondBy) + " beyond the roof edge";
     case "CLEARANCE_SHORT":
       return formatFailure(failure);
     case "SWING_HAZARD":
