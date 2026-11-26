@@ -1,183 +1,239 @@
 /**
  * TetherLifeFigure: the life-size hanging figure below the edge (secondary view).
  *
- * Owns: one instance of the shared figure prefab at life size, placed where
- * the core says the feet end up (Evaluation.figure), pushed a body-depth out
- * from the deck face; the rope from the anchor to the D-ring; and an amber
- * ring where the feet would pass through the lower floor. Animates the rise
- * and fall between results.
- * Inputs: figure prefab, unlit material, colours. Lives under SiteRoot.
- * Must not: compute the feet depth (it comes from Core/evaluate).
+ * Owns: one life-size figure (TetherFigure, "life" detail) placed where the
+ * core says the feet end up (Evaluation.figure), pushed a body-depth out from
+ * the deck face and facing back towards the deck; the rope from the anchor to
+ * the D-ring; the figure turning amber and an amber ring on the floor when the
+ * feet pass through the lower floor. Moves between results over 600 ms.
+ * Inputs: lit body material, flat material, camera (for the rope's eye gap).
+ * Lives under SiteRoot. Must not: compute the feet depth (it comes from Core/evaluate).
  */
-import { Vec2, vec2, resolveSettings } from "../Core/index";
+import { FallKeyframe, Vec2, vec2 } from "../Core/index";
 import { deckToLocal } from "./TetherSiteMap";
-import { LineMesh, SegmentSet, showMesh, splitAroundPoint, tintedMaterial } from "./TetherLines";
+import { LineMesh, SegmentSet, showMesh, splitAroundPoint } from "./TetherGeom";
+import { FigureParts, buildFigure } from "./TetherFigure";
+import { COLOR, ORDER, child, easeInOut, flatMaterial } from "./TetherTheme";
 
 @component
 export class TetherLifeFigure extends BaseScriptComponent {
-    @ui.label('<span style="color: #60A5FA;">TetherLifeFigure – life-size figure below the edge</span>')
-    @ui.separator
-    @ui.group_start("References")
-    @input
-    @hint("The shared hanging-figure prefab (feet at its origin, front +Z)")
-    figurePrefab: ObjectPrefab;
+  @ui.label(
+    '<span style="color: #60A5FA;">TetherLifeFigure – life-size figure below the edge</span>',
+  )
+  @ui.separator
+  @ui.group_start("References")
+  @input
+  @hint("Lit material for the body (tinted bone)")
+  bodyMaterial: Material;
 
-    @input
-    @hint("Unlit material for the rope and the floor ring")
-    unlitMaterial: Material;
+  @input
+  @hint("Flat material for the harness, rope and floor ring")
+  unlitMaterial: Material;
 
-    @input
-    @allowUndefined
-    @hint("The camera (head): the rope leaves a gap where it passes the eyes")
-    cameraObject: SceneObject;
-    @ui.group_end
+  @input
+  @allowUndefined
+  @hint("The camera (head): the rope leaves a gap where it passes the eyes")
+  cameraObject: SceneObject;
+  @ui.group_end
+  @ui.separator
+  @ui.group_start("Settings")
+  @input
+  @widget(new SliderWidget(0, 1, 0.05))
+  @hint("How far out from the deck face the figure hangs, metres (body depth)")
+  outFromEdgeM: number = 0.35;
 
-    @ui.separator
-    @ui.group_start("Settings")
-    @input
-    @widget(new SliderWidget(0, 1, 0.05))
-    @hint("How far out from the deck face the figure hangs, metres (body depth)")
-    outFromEdgeM: number = 0.35;
+  @input
+  @widget(new SliderWidget(0.1, 2, 0.05))
+  @hint("Seconds for the figure to move to a new result (direction: 0.6)")
+  moveSeconds: number = 0.6;
 
-    @input
-    @widget(new SliderWidget(0.2, 5, 0.1))
-    @hint("Rise / drop animation speed, metres per second")
-    moveSpeedMps: number = 1.5;
+  @input
+  @widget(new SliderWidget(0, 80, 1))
+  @hint("Rope gap around the eyes, cm")
+  eyeClearanceCm: number = 40;
+  @ui.group_end
+  private parts: FigureParts | null = null;
+  private ropeObj: SceneObject | null = null;
+  private ringObj: SceneObject | null = null;
+  private ropeSet: SegmentSet | null = null;
+  private fromDepth = 0;
+  private shownDepth = 0;
+  private targetDepth = 0;
+  private moveT = 1;
+  private rest: Vec2 = vec2(0, 0);
+  private anchorLocal: vec3 = vec3.zero();
+  private floorDepth = 3;
+  private visible = false;
+  private ringDepthDrawn = -1;
+  private fall: FallKeyframe[] = [];
+  private fallT = 1;
+  private fallSeconds = 2.7;
+  private out = 1;
 
-    @input
-    @widget(new SliderWidget(0, 80, 1))
-    @hint("Rope gap around the eyes, cm")
-    eyeClearanceCm: number = 40;
-
-    @input("vec4", "{0.85, 0.85, 0.80, 1}")
-    @widget(new ColorWidget())
-    @hint("Rope colour")
-    ropeColor: vec4 = new vec4(0.85, 0.85, 0.8, 1);
-
-    @input("vec4", "{1.0, 0.62, 0.1, 1}")
-    @widget(new ColorWidget())
-    @hint("Floor-strike ring colour")
-    strikeColor: vec4 = new vec4(1.0, 0.62, 0.1, 1);
-    @ui.group_end
-
-    private figure: SceneObject | null = null;
-    private ropeObj: SceneObject | null = null;
-    private ringObj: SceneObject | null = null;
-    private ropeMat: Material | null = null;
-    private ringMat: Material | null = null;
-    private shownDepth = 0;
-    private targetDepth = 0;
-    private rest: Vec2 = vec2(0, 0);
-    private anchorLocal: vec3 = vec3.zero();
-    private floorDepth = 3;
-    private visible = false;
-    private ropeSet: SegmentSet | null = null;
-    private ringDepthDrawn = -1;
-
-    onAwake(): void {
-        if (this.figurePrefab) {
-            this.figure = this.figurePrefab.instantiate(this.sceneObject);
-            this.figure.name = "LifeFigure";
-            this.figure.getTransform().setLocalRotation(quat.angleAxis(Math.PI, vec3.up()));
-        }
-        this.ropeObj = global.scene.createSceneObject("LifeRope");
-        this.ropeObj.setParent(this.sceneObject);
-        this.ringObj = global.scene.createSceneObject("LifeFloorStrike");
-        this.ringObj.setParent(this.sceneObject);
-        if (this.unlitMaterial) {
-            this.ropeMat = tintedMaterial(this.unlitMaterial, this.ropeColor);
-            this.ringMat = tintedMaterial(this.unlitMaterial, this.strikeColor);
-        }
-        this.setVisible(false);
-        this.createEvent("UpdateEvent").bind(() => this.tick());
-        this.createEvent("LateUpdateEvent").bind(() => {
-            if (this.visible) {
-                this.drawRope();
-            }
-        });
+  /** Plays the fall (same keyframes and length as the model): step off, free fall, deceleration, rest. */
+  playFall(keys: FallKeyframe[], seconds: number): void {
+    if (keys.length < 2) {
+      return;
     }
+    this.fall = keys;
+    this.fallSeconds = seconds;
+    this.fallT = 0;
+    this.moveT = 1;
+  }
 
-    /**
-     * Places the figure from the core's result.
-     * @param restDeck where the figure comes to rest (deck plane, metres)
-     * @param feetDepthM feet depth below the deck, metres
-     * @param anchorLocal the anchor point, SiteRoot-local cm
-     * @param floorDepthM the lower floor depth in use, metres (for the strike ring)
-     */
-    setTarget(restDeck: Vec2, feetDepthM: number, anchorLocal: vec3, floorDepthM: number): void {
-        this.rest = restDeck;
-        this.targetDepth = feetDepthM;
-        this.anchorLocal = anchorLocal;
-        this.floorDepth = floorDepthM;
-        if (!this.visible) {
-            this.shownDepth = feetDepthM;
-        }
-        this.redraw();
+  onAwake(): void {
+    if (this.bodyMaterial && this.unlitMaterial) {
+      this.parts = buildFigure(
+        this.sceneObject,
+        "LifeFigure",
+        this.bodyMaterial,
+        this.unlitMaterial,
+        "life",
+      );
     }
-
-    setVisible(on: boolean): void {
-        this.visible = on;
-        if (this.figure) {
-            this.figure.enabled = on;
-        }
-        if (this.ropeObj) {
-            this.ropeObj.enabled = on;
-        }
-        if (this.ringObj) {
-            this.ringObj.enabled = on && this.shownDepth > this.floorDepth;
-        }
-    }
-
-    isVisible(): boolean {
-        return this.visible;
-    }
-
-    private tick(): void {
-        if (!this.visible || Math.abs(this.shownDepth - this.targetDepth) < 1e-4) {
-            return;
-        }
-        const step = this.moveSpeedMps * getDeltaTime();
-        const d = this.targetDepth - this.shownDepth;
-        this.shownDepth += Math.abs(d) <= step ? d : Math.sign(d) * step;
-        this.redraw();
-    }
-
-    /** Rope from the anchor to the D-ring, with a gap where it passes the wearer's eyes. */
-    private drawRope(): void {
-        if (!this.ropeObj || !this.ropeMat) {
-            return;
-        }
-        if (!this.ropeSet) {
-            this.ropeSet = new SegmentSet(2);
-            showMesh(this.ropeObj, this.ropeSet.getMesh(), this.ropeMat);
-        }
-        const out = vec2(this.rest.x, this.rest.y - this.outFromEdgeM);
-        const dRing = deckToLocal(vec2(out.x, out.y + 0.12), -this.shownDepth + resolveSettings().dRingHeight);
-        const eyeWorld = this.cameraObject ? this.cameraObject.getTransform().getWorldPosition() : null;
-        const eye = eyeWorld ? this.getTransform().getInvertedWorldTransform().multiplyPoint(eyeWorld) : null;
-        const parts = splitAroundPoint(this.anchorLocal, dRing, eye, this.eyeClearanceCm);
-        const none = vec3.zero();
-        this.ropeSet.set(0, none, none, 0);
-        this.ropeSet.set(1, none, none, 0);
-        parts.forEach((p, k) => this.ropeSet!.set(k, p[0], p[1], 0.5));
-        this.ropeSet.commit();
-    }
-
-    private redraw(): void {
-        const out = vec2(this.rest.x, this.rest.y - this.outFromEdgeM);
-        const feet = deckToLocal(out, -this.shownDepth);
-        if (this.figure) {
-            this.figure.getTransform().setLocalPosition(feet);
-        }
+    this.ropeObj = child(this.sceneObject, "LifeRope");
+    this.ringObj = child(this.sceneObject, "LifeFloorStrike");
+    this.setVisible(false);
+    this.createEvent("UpdateEvent").bind(() => this.tick());
+    this.createEvent("LateUpdateEvent").bind(() => {
+      if (this.visible) {
         this.drawRope();
-        if (this.ringObj && this.ringMat) {
-            if (this.ringDepthDrawn !== this.floorDepth) {
-                this.ringDepthDrawn = this.floorDepth;
-                const ring = new LineMesh();
-                ring.addRing(deckToLocal(out, -this.floorDepth + 0.02), vec3.up(), 30, 2.5);
-                showMesh(this.ringObj, ring.build(), this.ringMat);
-            }
-            this.ringObj.enabled = this.visible && this.shownDepth > this.floorDepth + 1e-3;
-        }
+      }
+    });
+  }
+
+  /**
+   * Places the figure from the core's result.
+   * @param restDeck where the figure comes to rest (deck plane, metres)
+   * @param feetDepthM feet depth below the deck, metres
+   * @param anchorLocal the anchor point, SiteRoot-local cm
+   * @param floorDepthM the lower floor depth in use, metres
+   */
+  setTarget(restDeck: Vec2, feetDepthM: number, anchorLocal: vec3, floorDepthM: number): void {
+    this.rest = restDeck;
+    this.anchorLocal = anchorLocal;
+    this.floorDepth = floorDepthM;
+    if (!this.visible) {
+      this.shownDepth = feetDepthM;
+      this.fromDepth = feetDepthM;
+      this.moveT = 1;
+    } else if (Math.abs(feetDepthM - this.targetDepth) > 1e-4) {
+      this.fromDepth = this.shownDepth;
+      this.moveT = 0;
     }
+    this.targetDepth = feetDepthM;
+    this.redraw();
+  }
+
+  setVisible(on: boolean): void {
+    this.visible = on;
+    if (this.parts) {
+      this.parts.root.enabled = on;
+    }
+    if (this.ropeObj) {
+      this.ropeObj.enabled = on;
+    }
+    if (this.ringObj) {
+      this.ringObj.enabled = on && this.shownDepth > this.floorDepth + 1e-3;
+    }
+  }
+
+  isVisible(): boolean {
+    return this.visible;
+  }
+
+  private tick(): void {
+    if (!this.visible) {
+      return;
+    }
+    if (this.fallT < 1) {
+      this.fallT = Math.min(1, this.fallT + getDeltaTime() / Math.max(0.5, this.fallSeconds));
+      const keys = this.fall;
+      let i = 0;
+      while (i < keys.length - 2 && this.fallT > keys[i + 1].at) i++;
+      const a = keys[i];
+      const b = keys[Math.min(keys.length - 1, i + 1)];
+      const u = b.at > a.at ? Math.max(0, Math.min(1, (this.fallT - a.at) / (b.at - a.at))) : 1;
+      const e = a.key === "stepOff" ? u * u : easeInOut(u);
+      this.shownDepth = a.feetDepth + (b.feetDepth - a.feetDepth) * e;
+      this.out = a.out + (b.out - a.out) * e;
+      if (this.fallT >= 1) {
+        this.shownDepth = this.targetDepth;
+        this.out = 1;
+      }
+      this.redraw();
+      return;
+    }
+    if (this.moveT >= 1) {
+      return;
+    }
+    this.moveT = Math.min(1, this.moveT + getDeltaTime() / Math.max(0.05, this.moveSeconds));
+    this.shownDepth = this.fromDepth + (this.targetDepth - this.fromDepth) * easeInOut(this.moveT);
+    this.redraw();
+  }
+
+  private feetLocal(): vec3 {
+    return deckToLocal(
+      vec2(this.rest.x, this.rest.y - this.outFromEdgeM * this.out),
+      -this.shownDepth,
+    );
+  }
+
+  private drawRope(): void {
+    if (!this.ropeObj || !this.unlitMaterial || !this.parts) {
+      return;
+    }
+    if (!this.ropeSet) {
+      this.ropeSet = new SegmentSet(2);
+      showMesh(
+        this.ropeObj,
+        this.ropeSet.getMesh(),
+        flatMaterial(this.unlitMaterial, COLOR.ice),
+      ).setRenderOrder(ORDER.world);
+    }
+    const dRing = this.feetLocal().add(this.parts.dRing);
+    const eyeWorld = this.cameraObject ? this.cameraObject.getTransform().getWorldPosition() : null;
+    const eye = eyeWorld
+      ? this.getTransform().getInvertedWorldTransform().multiplyPoint(eyeWorld)
+      : null;
+    // Draw the rope only from deck level down: above the deck it would pass right in front of the eyes.
+    let from = this.anchorLocal;
+    if (from.y > 0 && dRing.y < 0) {
+      from = vec3.lerp(from, dRing, from.y / (from.y - dRing.y));
+    }
+    const parts = splitAroundPoint(from, dRing, eye, this.eyeClearanceCm);
+    const none = vec3.zero();
+    this.ropeSet.set(0, none, none, 0);
+    this.ropeSet.set(1, none, none, 0);
+    parts.forEach((p, k) => this.ropeSet!.set(k, p[0], p[1], 0.4));
+    this.ropeSet.commit();
+  }
+
+  private redraw(): void {
+    const feet = this.feetLocal();
+    const through = this.shownDepth > this.floorDepth + 1e-3;
+    if (this.parts) {
+      this.parts.root.getTransform().setLocalPosition(feet);
+      this.parts.body.mainPass.baseColor = through ? COLOR.amber : COLOR.bone;
+    }
+    this.drawRope();
+    if (this.ringObj && this.unlitMaterial) {
+      if (this.ringDepthDrawn !== this.floorDepth) {
+        this.ringDepthDrawn = this.floorDepth;
+        const ring = new LineMesh();
+        ring.addRing(
+          deckToLocal(vec2(this.rest.x, this.rest.y - this.outFromEdgeM), -this.floorDepth + 0.02),
+          vec3.up(),
+          30,
+          2.5,
+        );
+        showMesh(
+          this.ringObj,
+          ring.build(),
+          flatMaterial(this.unlitMaterial, COLOR.amber),
+        ).setRenderOrder(ORDER.world);
+      }
+      this.ringObj.enabled = this.visible && through;
+    }
+  }
 }
