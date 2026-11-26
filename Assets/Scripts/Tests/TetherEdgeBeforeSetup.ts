@@ -12,7 +12,9 @@ import { Tether } from "./TetherLeafHelpers";
  * Nothing picks an option without a pinch: walking forward through where the
  * options are, along the edge and past it leaves the selection empty, and
  * every option accepts pinch only (no finger poke). Past the deck edge, the
- * card says so before any choice is made, and clears on stepping back.
+ * card says so before any choice is made, the cue points back to the deck,
+ * and both clear on returning. Near an edge the caution chip shows during
+ * set-up too.
  */
 @component
 export class TetherEdgeBeforeSetup extends Scenario {
@@ -46,10 +48,12 @@ export class TetherEdgeBeforeSetup extends Scenario {
     expect(t.card.isShowing()).toBe(true);
     expect(t.card.getTitle()).toBe("Past the deck edge");
     expect(t.card.getBody()).toBe("You are 0.20 m past the deck edge");
-    expect(t.card.getThird()).toBe("Step back onto the deck");
+    expect(t.card.getThird()).toBe("Return to the deck");
     expect(t.audio.getLastAnnounced()).toBe("BEYOND_EDGE");
-    // While the edge warning is up the start card steps aside (no text over text).
-    expect(t.rail.isStartGuideShowing()).toBe(false);
+    // Facing away from the deck, the cue points back to it.
+    expect(t.cue.isVisible()).toBe(true);
+    // While the edge warning is up the console steps aside (no text over text).
+    expect(t.rail.isConsoleShowing()).toBe(false);
     expect(t.main.isEdgeWarningUp()).toBe(true);
     // Off the slab's left side and its back: the same warning, with the distance past that edge.
     await t.standAt(-2.8, 1.0, 0, 30);
@@ -63,12 +67,15 @@ export class TetherEdgeBeforeSetup extends Scenario {
     await t.standAt(-2.25, 1.0, 0, 0);
     await sleep(400);
     t.log("edge caution: " + t.rail.getStatusLine() + " card=" + t.card.isShowing());
-    expect(t.rail.getStatusLine().indexOf("Deck edge ") === 0).toBe(true);
+    expect(t.rail.getStatusLine()).toBe("Deck edge 0.25 m away");
+    expect(t.rail.isStatusShowing()).toBe(true);
+    expect(t.rail.isConsoleShowing()).toBe(true);
     expect(t.main.isEdgeWarningUp()).toBe(false);
+    expect(t.cue.isVisible()).toBe(false);
     // Back on the deck: it clears.
     await t.standAt(0, 0.5, 0, 20);
     await sleep(400);
     expect(t.card.isShowing()).toBe(false);
-    expect(t.rail.isStartGuideShowing()).toBe(true);
+    expect(t.rail.isConsoleShowing()).toBe(true);
   }
 }

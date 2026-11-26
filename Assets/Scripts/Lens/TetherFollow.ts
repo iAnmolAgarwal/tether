@@ -1,6 +1,7 @@
 /**
- * TetherFollow: a lazy tag-along for the rail, result card, section model and
- * the "How this is worked out" card. Nothing is stuck to the face.
+ * TetherFollow: a lazy tag-along for the start console, the rail, the result
+ * card, the section model and the "How this is worked out" card. Nothing is
+ * stuck to the face.
  *
  * Owns: a resting place in the world, low in the view (the rail row at
  * `railElevationDeg` below eye level, the card and model just above it), that
@@ -8,9 +9,13 @@
  * have stepped less than `walkAwayCm`, and it is between 0.7 and 1.5 times
  * its distance from the eyes; only after the wearer has turned or walked well away and
  * held it for `dwellSeconds` does it glide (`glideSeconds`) to a new resting
- * place in front of them. Vertically it never rises past the top of the SPECS
- * window: when the wearer looks down, the content is lowered just enough to
- * stay below the top edge (and, for a reading card, above the bottom edge).
+ * place in front of them. Vertically it is as lazy: it rests with the rail row
+ * `railElevationDeg` below eye level (a tablet held at the waist) and never
+ * goes higher; when the wearer looks more than `pitchDeadZoneDeg` below where
+ * the row should sit and holds it, the row glides down to `pitchRestAboveDeg`
+ * above the centre of the view, and back up the same way. Meanwhile it never
+ * rises past the top of the SPECS window: the content is lowered just enough
+ * to stay below the top edge (and, when asked, above the bottom edge).
  * The plane always faces the eyes, level, with no roll.
  * Inputs: the camera object; distance, angles, timings, window size.
  * Setters: setExtents (what part of the plane must stay inside the window), snap.
@@ -18,15 +23,16 @@
  *
  * Round 3 additions (review fixes): `trackPosition` keeps the distance
  * constant (the anchor point eases after the head as the wearer walks, so the
- * plane never comes into the face or drifts off); `clampYaw` keeps the plane's
- * whole width inside the window at every moment (it is pushed along at the
- * window's edge while the wearer turns, and re-centres after a held turn);
+ * plane never comes into the face or drifts off);
  * `keepBottom` keeps the bottom above the window's bottom edge. The plane is
  * scaled by distance / designDistanceCm, so its local units stay "cm at 90 cm"
  * (same angles as before) wherever it sits. `controlLayer`, when set, is a
- * child moved towards the eyes to `controlDistanceCm` and scaled so that every
- * point keeps the same direction from the eyes: controls are within reach while
- * the reading content stays behind them at `distanceCm`.
+ * child moved towards the eyes to `controlDistanceCm` and scaled so that its
+ * rail row keeps the same direction from the eyes, then tilted about that row
+ * to face the eyes there: controls are within reach, tilted back like a held
+ * tablet, while the reading content stays behind them at `distanceCm`.
+ * `controlPointFor` gives the spot on that layer that covers a point of the
+ * reading plane (the Replay icon on the model's corner).
  *
  * The SPECS window in the preview is about 31.5 x 37 degrees (measured from
  * round 3 captures: a 46.8 cm row at 90 cm spans 1475 of the 1604 lit pixels).
@@ -50,7 +56,7 @@ export class TetherFollow extends BaseScriptComponent {
   @input
   @widget(new SliderWidget(-45, 0, 1))
   @hint("Rail row elevation at rest, degrees (negative is below eye level)")
-  railElevationDeg: number = -25;
+  railElevationDeg: number = -22;
 
   @input
   @widget(new SliderWidget(-30, 0, 0.5))
@@ -70,7 +76,7 @@ export class TetherFollow extends BaseScriptComponent {
   @input
   @widget(new SliderWidget(40, 90, 1))
   @hint("Distance from the eyes to the controls, cm (reach: 55 to 65)")
-  controlDistanceCm: number = 60;
+  controlDistanceCm: number = 62;
   @ui.group_end
   @ui.separator
   @ui.group_start("Tag-along")
@@ -108,13 +114,18 @@ export class TetherFollow extends BaseScriptComponent {
   followSeconds: number = 0.35;
 
   @input
-  @hint("Keep the plane's whole width inside the window at every moment")
-  clampYaw: boolean = false;
+  @widget(new SliderWidget(4, 30, 1))
+  @hint(
+    "Look this far below where the rail row should sit (degrees) before it follows the gaze down",
+  )
+  pitchDeadZoneDeg: number = 12;
 
   @input
-  @widget(new SliderWidget(1, 40, 0.5))
-  @hint("Half the plane's width, local cm (for clampYaw)")
-  halfWidthCm: number = 19;
+  @widget(new SliderWidget(0, 12, 0.5))
+  @hint(
+    "Once it has followed the gaze down, the rail row rests this far above the view centre, degrees",
+  )
+  pitchRestAboveDeg: number = 5;
   @ui.group_end
   @ui.separator
   @ui.group_start("Window")
@@ -138,12 +149,17 @@ export class TetherFollow extends BaseScriptComponent {
   private yaw = 0;
   private eye: vec3 = vec3.zero();
   private pitch = 0;
+  private restRail = 0;
+  private rail = 0;
+  private pitchAwayFor = 0;
   private awayFor = 0;
   private gliding = false;
   private ready = false;
   private topY = 18;
   private bottomY = -16;
   private keepBottom = false;
+  /** The control layer's placement in plane units: its scale, tilt (radians about X) and origin. */
+  private control = { near: 1, tilt: 0, y: 0, z: 0 };
 
   onAwake(): void {
     this.createEvent("LateUpdateEvent").bind(() => this.tick(false));
@@ -164,6 +180,21 @@ export class TetherFollow extends BaseScriptComponent {
     this.topY = topY;
     this.bottomY = bottomY;
     this.keepBottom = keepBottom;
+  }
+
+  /**
+   * Where a point of the reading plane (local units) appears on the control
+   * layer, in that layer's local units: the same direction from the eyes.
+   */
+  controlPointFor(x: number, y: number): vec2 {
+    const c = this.control;
+    const eyeZ = this.distanceCm / this.scaleK();
+    const sin = Math.sin(c.tilt);
+    const cos = Math.cos(c.tilt);
+    // The ray from the eye through (x, y, 0) meets the tilted layer at layer-local (qx, qy).
+    const det = c.near * (y * sin + eyeZ * cos);
+    const t = (c.near * (c.y * sin + cos * (eyeZ - c.z))) / det;
+    return new vec2((t * x) / c.near, (y * (eyeZ - c.z) - eyeZ * c.y) / det);
   }
 
   /** Units-per-cm of the plane: distance / design distance. */
@@ -206,6 +237,9 @@ export class TetherFollow extends BaseScriptComponent {
       this.yaw = headYaw;
       this.eye = headEye;
       this.awayFor = 0;
+      this.restRail = this.railRestFor(gazePitch);
+      this.rail = this.restRail;
+      this.pitchAwayFor = 0;
       this.gliding = false;
     } else {
       // Lazy: it moves only when the wearer has turned or walked so that it sits more than
@@ -244,18 +278,20 @@ export class TetherFollow extends BaseScriptComponent {
       } else {
         this.eye = this.eye.add(this.restEye.sub(this.eye).uniformScale(k));
       }
-      if (this.clampYaw) {
-        // Never cut by the window's sides: at the edge it is pushed along with the head.
-        const halfW =
-          TetherFollow.rad(this.windowHalfWidthDeg - this.windowMarginDeg) -
-          Math.atan((this.halfWidthCm * this.scaleK()) / this.distanceCm);
-        const lim = Math.max(0, halfW);
-        const off = TetherFollow.wrap(this.yaw - headYaw);
-        if (off > lim) this.yaw = TetherFollow.wrap(headYaw + lim);
-        if (off < -lim) this.yaw = TetherFollow.wrap(headYaw - lim);
+      // Pitch, as lazy as yaw: the rail row moves only after the gaze has gone well below
+      // (or come back above) where it rests, and held there.
+      const wanted = this.railRestFor(gazePitch);
+      const pitchAway = Math.abs(wanted - this.restRail) > TetherFollow.rad(this.pitchDeadZoneDeg);
+      this.pitchAwayFor = pitchAway ? this.pitchAwayFor + dt : 0;
+      if (this.pitchAwayFor >= this.dwellSeconds) {
+        this.restRail = wanted;
+        this.pitchAwayFor = 0;
+        this.gliding = true;
       }
+      this.rail += (this.restRail - this.rail) * k;
       if (
         Math.abs(TetherFollow.wrap(this.restYaw - this.yaw)) < 0.002 &&
+        Math.abs(this.restRail - this.rail) < 0.002 &&
         this.eye.distance(this.restEye) < 0.3
       ) {
         this.gliding = false;
@@ -264,12 +300,10 @@ export class TetherFollow extends BaseScriptComponent {
     // Keep the eye height current (standing up or crouching should not move it off the view).
     const anchorEye = new vec3(this.eye.x, headEye.y, this.eye.z);
 
-    // Elevation of the plane's origin so the rail row sits at the rest elevation.
+    // Elevation of the plane's origin so the rail row sits at its resting elevation.
     const D = this.distanceCm;
     const sk = this.scaleK();
-    const restPitch =
-      TetherFollow.rad(this.railElevationDeg) - Math.atan((this.railLocalY * sk) / D);
-    let p = restPitch;
+    let p = this.rail - Math.atan((this.railLocalY * sk) / D);
     // Never above the top of the window (and, for reading, never below its bottom).
     const half = TetherFollow.rad(this.windowHalfHeightDeg - this.windowMarginDeg);
     // Solve with the measured slope (the eye may have moved off the plane's anchor point,
@@ -308,12 +342,38 @@ export class TetherFollow extends BaseScriptComponent {
     );
     t.setWorldScale(new vec3(sk, sk, sk));
     if (this.controlLayer) {
-      // Same directions from the eyes, nearer: z towards the eye and scaled about it.
-      const near = Math.min(1, this.controlDistanceCm / D);
-      const ct = this.controlLayer.getTransform();
-      ct.setLocalPosition(new vec3(0, 0, (D / sk) * (1 - near)));
-      ct.setLocalScale(new vec3(near, near, near));
+      this.placeControlLayer();
     }
+  }
+
+  /** Where the rail row rests for a gaze pitch (radians): its home, or lower when looking well down. */
+  private railRestFor(gazePitch: number): number {
+    return Math.min(
+      TetherFollow.rad(this.railElevationDeg),
+      gazePitch + TetherFollow.rad(this.pitchRestAboveDeg),
+    );
+  }
+
+  /**
+   * The control layer: scaled about the eye to the reach distance (the rail row
+   * keeps its direction), then tilted about the rail row so it faces the eyes
+   * there, like a tablet held at the waist.
+   */
+  private placeControlLayer(): void {
+    const eyeZ = this.distanceCm / this.scaleK();
+    const near = Math.min(1, this.controlDistanceCm / this.distanceCm);
+    const tilt = Math.atan2(this.railLocalY, eyeZ);
+    const row = near * this.railLocalY;
+    this.control = {
+      near,
+      tilt,
+      y: row * (1 - Math.cos(tilt)),
+      z: eyeZ * (1 - near) - row * Math.sin(tilt),
+    };
+    const ct = this.controlLayer.getTransform();
+    ct.setLocalPosition(new vec3(0, this.control.y, this.control.z));
+    ct.setLocalRotation(quat.angleAxis(tilt, vec3.right()));
+    ct.setLocalScale(new vec3(near, near, near));
   }
 
   private dir(yaw: number, pitch: number): vec3 {

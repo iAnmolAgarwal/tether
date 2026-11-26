@@ -61,8 +61,6 @@
     site: false
     siteRoot: false
     sources: false
-    startCard: false
-    startFollow: false
     zoneLine: false
   ScriptTypesHidden:
     {}
@@ -84,11 +82,9 @@
       section: !<MappingBased.AssignableType_7> 00000000-0000-0000-0000-000000000000
       audio: !<MappingBased.AssignableType_8> 00000000-0000-0000-0000-000000000000
       cue: !<MappingBased.AssignableType_9> 00000000-0000-0000-0000-000000000000
-      startCard: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
-      startFollow: !<MappingBased.AssignableType_10> 00000000-0000-0000-0000-000000000000
       resultsRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
-      hudFollow: !<MappingBased.AssignableType_11> 00000000-0000-0000-0000-000000000000
-      debugPose: !<MappingBased.AssignableType_12> 00000000-0000-0000-0000-000000000000
+      hudFollow: !<MappingBased.AssignableType_10> 00000000-0000-0000-0000-000000000000
+      debugPose: !<MappingBased.AssignableType_11> 00000000-0000-0000-0000-000000000000
       placeSiteAtStart: true
       eyeHeightM: 1.600000
       homeBackM: 0.500000
@@ -127,11 +123,9 @@
     - '// @input AssignableType_7 section {"hint":"Section / front model"}'
     - '// @input AssignableType_8 audio {"hint":"Chimes and phrases"}'
     - '// @input AssignableType_9 cue {"hint":"Out-of-view cue"}'
-    - '// @input SceneObject startCard {"hint":"StartCard: the start card (built by the rail, carried by its own tag-along)"}'
-    - "// @input AssignableType_10 startFollow {\"hint\":\"The start card's lazy tag-along (constant distance, faces the wearer)\"}"
     - '// @input SceneObject resultsRoot {"hint":"The card + model group; hidden while the sources card is open"}'
-    - '// @input AssignableType_11 hudFollow {"hint":"Interface tag-along (snapped after the site is placed)"}'
-    - '// @input AssignableType_12 debugPose {"hint":"DEBUG ONLY: test pose driver"}'
+    - '// @input AssignableType_10 hudFollow {"hint":"Interface tag-along: carries the console, the rail and the reading layer"}'
+    - '// @input AssignableType_11 debugPose {"hint":"DEBUG ONLY: test pose driver"}'
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Settings"}'
@@ -143,7 +137,7 @@
     - '// @input float lookOverHideDeg = 58 {"hint":"Looking down past this many degrees, the card and model step aside (the drop stays clear)", "widget":"slider", "min":40, "max":80, "step":1}'
     - '// @input float lookOverShowDeg = 52 {"hint":"They come back when the wearer looks up past this many degrees", "widget":"slider", "min":30, "max":80, "step":1}'
     - '// @input float edgeCautionM = 0.3 {"hint":"Show a caution when the wearer is within this distance of any deck edge, metres", "widget":"slider", "min":0.1, "max":1, "step":0.05}'
-    - "// @input float resultsTopCm = 15.5 {\"hint\":\"Top of the card and model in the interface plane, cm (kept below the window's top)\", \"widget\":\"slider\", \"min\":5, \"max\":30, \"step\":0.5}"
+    - "// @input float resultsTopCm = 22.5 {\"hint\":\"Top of the card and model in the interface plane, cm (kept below the window's top)\", \"widget\":\"slider\", \"min\":5, \"max\":30, \"step\":0.5}"
     - '// @input float dropStepM = 0.1 {"hint":"Plus / minus step for the drop height, metres (brief: 0.1)", "widget":"slider", "min":0.01, "max":0.5, "step":0.01}'
     - '// @input float dropMinM = 0.5 {"hint":"Smallest drop height the buttons allow, metres", "widget":"slider", "min":0.5, "max":3, "step":0.1}'
     - '// @input float dropMaxM = 12 {"hint":"Largest drop height the buttons allow, metres", "widget":"slider", "min":3, "max":20, "step":0.5}'
@@ -157,5 +151,5 @@
     - '// @input string debugStartAnchor {"hint":"DEBUG: anchor picked at start (for staging captures); leave none", "widget":"combobox", "values":[{"label":"none", "value":""}, {"label":"Foot", "value":"FOOT"}, {"label":"Post", "value":"POST"}, {"label":"Beam", "value":"BEAM"}]}'
     - '// @input string debugStartRope {"hint":"DEBUG: rope picked at start (for staging captures); leave none", "widget":"combobox", "values":[{"label":"none", "value":""}, {"label":"6 ft rope", "value":"LANYARD"}, {"label":"Lifeline", "value":"LIFELINE"}]}'
     - '// @input float debugStartDropM {"hint":"DEBUG: drop height at start, metres (0 keeps the default)"}'
-    - '// @input float debugStartSourcesPage {"hint":"DEBUG: open How this is worked out at start, on this page (0 = closed, 1..10)"}'
+    - '// @input float debugStartSourcesPage {"hint":"DEBUG: open How this is worked out at start, on this page (0 = closed, 1..4)"}'
     - '// @ui {"widget":"group_end"}'

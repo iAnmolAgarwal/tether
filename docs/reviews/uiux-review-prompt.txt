@@ -27,3 +27,5 @@ Then report, in plain markdown under about 1,000 words:
 4. Scores out of 10, one sentence each, on separate lines in exactly this form: `SCORE minimalism: N`, `SCORE clarity-of-visuals: N`, `SCORE no-overlap: N`, `SCORE layout-and-polish: N`, `SCORE comfort: N`, `SCORE spatial-intuitiveness: N`, `SCORE overall: N`.
 5. The ten most important UI and UX fixes, ranked, each marked BLOCKER, MAJOR or MINOR, with the image or live pose it refers to and the specific change (sizes, positions, what to remove).
 Be blunt, be specific, and do not invent anything you did not see. If an image or a tool call could not be read, say so.
+
+Settled by the owner. Judge how well these are done; do not recommend reversing them: interface panels follow the wearer lazily and tilt to face them (do not ask for them to be world-locked, head-locked or given a hide handle instead); choices are made by pinch only; numbers, heights and units shown on screen are fixed by the underlying calculations; the app's name is fixed; a small label marking the scenery as a stand-in stays.

@@ -29,7 +29,7 @@ export interface CapturePreset {
   then?: { at: number; anchor: "FOOT" | "POST" | "BEAM"; rope: "LANYARD" | "LIFELINE" };
 }
 
-/** DEBUG capture presets for the review walk (docs/progress/v3 and v4). */
+/** DEBUG capture presets for the review walk (docs/progress/v3 to v5). */
 const PRESETS: { [name: string]: CapturePreset } = {
   start: { x: 0, y: 0.5, yaw: 0, pitch: 0 },
   yaw25: { x: 0, y: 0.5, yaw: 25, pitch: 10 },
@@ -59,8 +59,10 @@ const PRESETS: { [name: string]: CapturePreset } = {
     drop: 2.5,
     chip: "DROP",
   },
-  c5p1: { x: 0, y: 0.5, yaw: 0, pitch: 18, page: 1 },
-  c5p7: { x: 0, y: 0.5, yaw: 0, pitch: 18, page: 7 },
+  c5p1: { x: 0, y: 0.5, yaw: 0, pitch: 18, anchor: "POST", rope: "LANYARD", page: 1 },
+  c5p2: { x: 0, y: 0.5, yaw: 0, pitch: 18, anchor: "POST", rope: "LANYARD", page: 2 },
+  c5p3: { x: 0, y: 0.5, yaw: 0, pitch: 18, anchor: "POST", rope: "LANYARD", page: 3 },
+  c5p4: { x: 0, y: 0.5, yaw: 0, pitch: 18, anchor: "POST", rope: "LANYARD", page: 4 },
   zoneInside: { x: 0.3, y: 0.6, yaw: 60, pitch: 62, anchor: "BEAM", rope: "LIFELINE" },
   zoneCross: { x: 1.4, y: 0.4, yaw: -110, pitch: 60, anchor: "BEAM", rope: "LIFELINE" },
   overEdge: { x: 0, y: 0.5, yaw: 0, pitch: 68, anchor: "POST", rope: "LANYARD" },
@@ -68,12 +70,30 @@ const PRESETS: { [name: string]: CapturePreset } = {
   overEdge78: { x: 0, y: 0.5, yaw: 0, pitch: 78, anchor: "POST", rope: "LANYARD" },
   atEdge78: { x: 0, y: 0.08, yaw: 0, pitch: 78, anchor: "POST", rope: "LANYARD" },
   overview: { x: 0, y: 0.5, yaw: 0, pitch: 22, anchor: "POST", rope: "LANYARD", spectator: true },
-  // Round 3 (docs/progress/v4): the reviewers' poses for the start card, held.
-  scFwd40: { x: 0, y: 0.1, yaw: 0, pitch: 0 },
-  scBack40: { x: 0, y: 0.9, yaw: 0, pitch: 0 },
-  scSide50: { x: 0.5, y: 0.5, yaw: 0, pitch: 0 },
+  // Round 4 (docs/progress/v5): one step back from the edge (Clear card), the trays, edges.
+  c3back: { x: 0, y: 0.35, yaw: 0, pitch: 22, anchor: "BEAM", rope: "LIFELINE" },
+  anchorTray: {
+    x: 0,
+    y: 0.5,
+    yaw: 0,
+    pitch: 22,
+    anchor: "POST",
+    rope: "LANYARD",
+    chip: "ANCHOR",
+  },
+  edgeBack: { x: 0, y: 4.25, yaw: 0, pitch: 10 },
+  edgeRight: { x: 3.3, y: 1.0, yaw: 0, pitch: 10 },
+  scYawL45: { x: 0, y: 0.5, yaw: -45, pitch: 20 },
+  // From the start pose: down to the ring at the feet, up to the beam ring, level at the edge.
+  startDown: { x: 0, y: 0.5, yaw: 0, pitch: 66 },
+  startUp: { x: 0, y: 0.5, yaw: 0, pitch: -72 },
+  cautionLevel: { x: 0, y: 0.1, yaw: 0, pitch: 0 },
+  // The reviewers' poses for the start console, held (looking 20 degrees down at it).
+  scFwd40: { x: 0, y: 0.1, yaw: 0, pitch: 20 },
+  scBack40: { x: 0, y: 0.9, yaw: 0, pitch: 20 },
+  scSide50: { x: 0.5, y: 0.5, yaw: 0, pitch: 20 },
   scYaw25: { x: 0, y: 0.5, yaw: 25, pitch: 0 },
-  scYaw45: { x: 0, y: 0.5, yaw: 45, pitch: 0 },
+  scYaw45: { x: 0, y: 0.5, yaw: 45, pitch: 20 },
   scPitch20: { x: 0, y: 0.5, yaw: 0, pitch: 20 },
   scPitch35: { x: 0, y: 0.5, yaw: 0, pitch: 35 },
   scPitch55: { x: 0, y: 0.5, yaw: 0, pitch: 55 },
@@ -120,7 +140,7 @@ const PRESETS: { [name: string]: CapturePreset } = {
   },
   rise1: {
     x: 0,
-    y: 0,
+    y: 0.35,
     yaw: 0,
     pitch: 22,
     anchor: "POST",
@@ -131,7 +151,7 @@ const PRESETS: { [name: string]: CapturePreset } = {
   },
   rise2: {
     x: 0,
-    y: 0,
+    y: 0.35,
     yaw: 0,
     pitch: 22,
     anchor: "POST",
@@ -142,7 +162,7 @@ const PRESETS: { [name: string]: CapturePreset } = {
   },
   rise3: {
     x: 0,
-    y: 0,
+    y: 0.35,
     yaw: 0,
     pitch: 22,
     anchor: "POST",

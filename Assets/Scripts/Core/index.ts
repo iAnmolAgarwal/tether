@@ -17,4 +17,5 @@ export * from "./Messages";
 export * from "./DemoSite";
 export * from "./Evaluate";
 export * from "./Advice";
-export * from "./Presentation";
+export * from "./DeckSlab";
+export * from "./Names";
