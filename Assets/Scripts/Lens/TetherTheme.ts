@@ -133,6 +133,20 @@ export function pinchOnly(button: ButtonLike): void {
 }
 
 /**
+ * Hides a UI Kit Button's own backing. The Ghost style draws a dark
+ * rectangle with small corners behind the button; this project draws its own
+ * rounded pill, so the kit's backing showed as square dark corners poking out
+ * behind the rounded outline. The button keeps its collider and events.
+ */
+export function hideButtonBacking(button: unknown): void {
+  const b = button as { visual?: { renderMeshVisual?: RenderMeshVisual } };
+  const rmv = b.visual ? b.visual.renderMeshVisual : undefined;
+  if (rmv && !isNull(rmv)) {
+    rmv.enabled = false;
+  }
+}
+
+/**
  * Clones the flat (unlit) material and tints it. Translucent colours blend
  * normally; `overlay` draws without depth so world geometry never cuts it.
  */
@@ -203,6 +217,34 @@ export function makeText(host: SceneObject, text: string, opt: TextOptions): Tex
     opt.wrapWidthCm && opt.wrapWidthCm > 0 ? HorizontalOverflow.Wrap : HorizontalOverflow.Overflow;
   t.verticalOverflow = VerticalOverflow.Overflow;
   return t;
+}
+
+/**
+ * Joins words that must not be split across a wrap with no-break spaces: a
+ * number and its unit ("0.81 m"), a sign and its number ("− 1.52 m"), and the
+ * last two words of each paragraph, so no single word wraps onto a line by
+ * itself ("edge", "1.83 m").
+ */
+export function glueLastWords(text: string): string {
+  return text
+    .split("\n")
+    .map((para) => {
+      let p = para
+        .replace(/(\d) (m|ft)\b/g, "$1\u00a0$2")
+        .replace(/([−+=×]) (\d)/g, "$1\u00a0$2")
+        .replace(/(\S) ([−=×])/g, "$1\u00a0$2");
+      const i = p.lastIndexOf(" ");
+      if (i > 0 && p.indexOf(" ") !== i) {
+        p = p.substring(0, i) + "\u00a0" + p.substring(i + 1);
+      }
+      return p;
+    })
+    .join("\n");
+}
+
+/** Text with no-break spaces back to plain spaces (for tests and logs). */
+export function plainSpaces(text: string): string {
+  return text.replace(/\u00a0/g, " ");
 }
 
 /** Sets a Text's colour keeping its alpha scaled by `opacity`. */

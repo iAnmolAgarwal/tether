@@ -22,9 +22,14 @@ export interface CapturePreset {
   page?: number;
   chip?: "ANCHOR" | "ROPE" | "DROP";
   spectator?: boolean;
+  /** Hold this animation at a fraction of its length (frame captures). */
+  freezeAnim?: "fall" | "rise" | "swing";
+  freeze?: number;
+  /** A set-up change this many seconds after start (the fix-rise frames). */
+  then?: { at: number; anchor: "FOOT" | "POST" | "BEAM"; rope: "LANYARD" | "LIFELINE" };
 }
 
-/** DEBUG capture presets for the review walk (docs/progress/v3). */
+/** DEBUG capture presets for the review walk (docs/progress/v3 and v4). */
 const PRESETS: { [name: string]: CapturePreset } = {
   start: { x: 0, y: 0.5, yaw: 0, pitch: 0 },
   yaw25: { x: 0, y: 0.5, yaw: 25, pitch: 10 },
@@ -63,6 +68,132 @@ const PRESETS: { [name: string]: CapturePreset } = {
   overEdge78: { x: 0, y: 0.5, yaw: 0, pitch: 78, anchor: "POST", rope: "LANYARD" },
   atEdge78: { x: 0, y: 0.08, yaw: 0, pitch: 78, anchor: "POST", rope: "LANYARD" },
   overview: { x: 0, y: 0.5, yaw: 0, pitch: 22, anchor: "POST", rope: "LANYARD", spectator: true },
+  // Round 3 (docs/progress/v4): the reviewers' poses for the start card, held.
+  scFwd40: { x: 0, y: 0.1, yaw: 0, pitch: 0 },
+  scBack40: { x: 0, y: 0.9, yaw: 0, pitch: 0 },
+  scSide50: { x: 0.5, y: 0.5, yaw: 0, pitch: 0 },
+  scYaw25: { x: 0, y: 0.5, yaw: 25, pitch: 0 },
+  scYaw45: { x: 0, y: 0.5, yaw: 45, pitch: 0 },
+  scPitch20: { x: 0, y: 0.5, yaw: 0, pitch: 20 },
+  scPitch35: { x: 0, y: 0.5, yaw: 0, pitch: 35 },
+  scPitch55: { x: 0, y: 0.5, yaw: 0, pitch: 55 },
+  // Animation frames, each held at a fraction of its clip.
+  fall1: {
+    x: 0,
+    y: 0.5,
+    yaw: 0,
+    pitch: 22,
+    anchor: "POST",
+    rope: "LANYARD",
+    freezeAnim: "fall",
+    freeze: 0.12,
+  },
+  fall2: {
+    x: 0,
+    y: 0.5,
+    yaw: 0,
+    pitch: 22,
+    anchor: "POST",
+    rope: "LANYARD",
+    freezeAnim: "fall",
+    freeze: 0.42,
+  },
+  fall3: {
+    x: 0,
+    y: 0.5,
+    yaw: 0,
+    pitch: 22,
+    anchor: "POST",
+    rope: "LANYARD",
+    freezeAnim: "fall",
+    freeze: 0.65,
+  },
+  fall4: {
+    x: 0,
+    y: 0.5,
+    yaw: 0,
+    pitch: 22,
+    anchor: "POST",
+    rope: "LANYARD",
+    freezeAnim: "fall",
+    freeze: 1,
+  },
+  rise1: {
+    x: 0,
+    y: 0,
+    yaw: 0,
+    pitch: 22,
+    anchor: "POST",
+    rope: "LANYARD",
+    then: { at: 3.6, anchor: "BEAM", rope: "LIFELINE" },
+    freezeAnim: "rise",
+    freeze: 0.15,
+  },
+  rise2: {
+    x: 0,
+    y: 0,
+    yaw: 0,
+    pitch: 22,
+    anchor: "POST",
+    rope: "LANYARD",
+    then: { at: 3.6, anchor: "BEAM", rope: "LIFELINE" },
+    freezeAnim: "rise",
+    freeze: 0.5,
+  },
+  rise3: {
+    x: 0,
+    y: 0,
+    yaw: 0,
+    pitch: 22,
+    anchor: "POST",
+    rope: "LANYARD",
+    then: { at: 3.6, anchor: "BEAM", rope: "LIFELINE" },
+    freezeAnim: "rise",
+    freeze: 1,
+  },
+  swing1: {
+    x: 0.6,
+    y: 0.85,
+    yaw: 0,
+    pitch: 22,
+    anchor: "BEAM",
+    rope: "LIFELINE",
+    freezeAnim: "swing",
+    freeze: 0.04,
+  },
+  swing2: {
+    x: 0.6,
+    y: 0.85,
+    yaw: 0,
+    pitch: 22,
+    anchor: "BEAM",
+    rope: "LIFELINE",
+    freezeAnim: "swing",
+    freeze: 0.5,
+  },
+  swing3: {
+    x: 0.6,
+    y: 0.85,
+    yaw: 0,
+    pitch: 22,
+    anchor: "BEAM",
+    rope: "LIFELINE",
+    freezeAnim: "swing",
+    freeze: 1,
+  },
+  c4measure: {
+    x: 0,
+    y: 0.5,
+    yaw: 0,
+    pitch: 52,
+    anchor: "BEAM",
+    rope: "LIFELINE",
+    drop: 2.5,
+    chip: "DROP",
+  },
+  edgeLeft: { x: -2.8, y: 1.0, yaw: 0, pitch: 20 },
+  cautionLeft: { x: -2.25, y: 1.0, yaw: 0, pitch: 20 },
+  zoneOutside: { x: 1.4, y: 0.4, yaw: -110, pitch: 62, anchor: "BEAM", rope: "LIFELINE" },
 };
 import { deckToWorld } from "./TetherSiteMap";
 

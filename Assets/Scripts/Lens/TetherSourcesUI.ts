@@ -6,9 +6,12 @@
  * model while open, sized to fit inside the SPECS window at the reading
  * distance: a title and "Page 2 of 10" on top, the page's rows (label left,
  * value right, where it comes from beneath at 70%) or short paragraphs laid
- * out top-down, and three controls along the bottom: Back, Close, Next.
+ * out top-down. The card is as tall as its page (no empty space), growing down
+ * from a fixed top. Its four controls (Back, Next, Close, Start over) sit in
+ * the rail's place in the control layer (`controlsHost`, within reach), while
+ * the rail itself is hidden, so no more than four controls are ever on show.
  * Every word and number comes from Core (readingPages over describeSources).
- * Emits: onBack, onNext, onClose.
+ * Emits: onBack, onNext, onClose, onStartOver.
  * Setters: show(pages, index), hide. Getters for tests: isShowing, getText,
  * getAllText, getPageLabel, getPageIndex, getTopY, getBottomY.
  * Must not: write any number or source of its own.
@@ -24,8 +27,11 @@ import {
   ORDER,
   asInterface,
   child,
+  glueLastWords,
+  hideButtonBacking,
   makeText,
   pinchOnly,
+  plainSpaces,
   setTextColor,
   withAlpha,
 } from "./TetherTheme";
@@ -36,7 +42,26 @@ const LINE_PER_CAP = 1.71;
 export class TetherSourcesUI extends BaseScriptComponent {
   @ui.label('<span style="color: #60A5FA;">TetherSourcesUI – how this is worked out (paged)</span>')
   @ui.separator
+  @ui.group_start("References")
+  @input
+  @allowUndefined
+  @hint(
+    "The control layer (the Rail object): Back, Next, Close and Start over are built there, in the rail's place",
+  )
+  controlsHost: SceneObject;
+  @ui.group_end
+  @ui.separator
   @ui.group_start("Settings")
+  @input
+  @widget(new SliderWidget(-25, 0, 0.5))
+  @hint("Row of controls in the control layer, local units (the rail row's place)")
+  controlsY: number = -13;
+
+  @input
+  @widget(new SliderWidget(8, 12, 0.5))
+  @hint("Control height, local units (9 is 6 cm at the 60 cm reach distance)")
+  controlHeight: number = 9;
+
   @input
   @widget(new SliderWidget(20, 45, 0.5))
   @hint("Card width in the interface plane, cm")
@@ -44,8 +69,8 @@ export class TetherSourcesUI extends BaseScriptComponent {
 
   @input
   @widget(new SliderWidget(15, 34, 0.5))
-  @hint("Card height in the interface plane, cm (must fit the window: about 30 at 90 cm)")
-  heightCm: number = 28;
+  @hint("Tallest the card may be, cm (it shrinks to each page; must fit the window)")
+  heightCm: number = 26;
 
   @input
   @widget(new SliderWidget(0.8, 1.4, 0.05))
@@ -55,8 +80,12 @@ export class TetherSourcesUI extends BaseScriptComponent {
   readonly onBack = new Event<void>();
   readonly onNext = new Event<void>();
   readonly onClose = new Event<void>();
+  readonly onStartOver = new Event<void>();
 
   private root: SceneObject | null = null;
+  private controls: SceneObject | null = null;
+  private plate: RoundedRectangle | null = null;
+  private shownHeight = 26;
   private title: Text | null = null;
   private pageText: Text | null = null;
   private pool: Text[] = [];
@@ -77,12 +106,14 @@ export class TetherSourcesUI extends BaseScriptComponent {
     this.index = Math.max(0, Math.min(pages.length - 1, index));
     this.showing = true;
     if (this.root) this.root.enabled = true;
+    if (this.controls) this.controls.enabled = true;
     this.render();
   }
 
   hide(): void {
     this.showing = false;
     if (this.root) this.root.enabled = false;
+    if (this.controls) this.controls.enabled = false;
   }
 
   isShowing(): boolean {
@@ -104,14 +135,24 @@ export class TetherSourcesUI extends BaseScriptComponent {
   }
 
   getBottomY(): number {
-    return this.getTransform().getLocalPosition().y - this.heightCm / 2;
+    return this.getTransform().getLocalPosition().y + this.heightCm / 2 - this.shownHeight;
+  }
+
+  /** Bottom of the control row (the tag-along keeps it above the window's bottom edge). */
+  getControlsBottomY(): number {
+    return this.controlsY - this.controlHeight / 2 - 0.6;
+  }
+
+  /** Height of the card now showing (it fits its page), cm. */
+  getShownHeight(): number {
+    return this.shownHeight;
   }
 
   /** Text of the page now showing (title, page label and body). */
   getText(): string {
     const head = [this.title ? this.title.text : "", this.getPageLabel()];
     return head
-      .concat(this.pool.filter((t) => t.getSceneObject().enabled).map((t) => t.text))
+      .concat(this.pool.filter((t) => t.getSceneObject().enabled).map((t) => plainSpaces(t.text)))
       .join("\n");
   }
 
@@ -141,12 +182,13 @@ export class TetherSourcesUI extends BaseScriptComponent {
     plate.size = new vec2(W, H);
     plate.cornerRadius = 1.4;
     plate.blendMode = 1;
-    plate.backgroundColor = withAlpha(COLOR.plate, 0.85);
+    plate.backgroundColor = withAlpha(COLOR.plate, 0.97);
     plate.border = true;
     plate.borderSize = 0.12;
     plate.borderColor = withAlpha(COLOR.ice, 0.35);
     plate.initialize();
     asInterface(plate, ORDER.hudPlate);
+    this.plate = plate;
     const left = -W / 2 + 1.4;
     const top = H / 2 - 1.0;
     this.title = makeText(child(this.root, "SourcesTitle"), "", {
@@ -167,16 +209,42 @@ export class TetherSourcesUI extends BaseScriptComponent {
       .getSceneObject()
       .getTransform()
       .setLocalPosition(new vec3(W / 2 - 1.4, top - CAP.sourcesRow, 0));
-    // Controls along the bottom: Back, Close, Next (6.5 cm tall targets).
-    const y = -H / 2 + 4.3;
-    this.backLabel = this.control("SourcesBackButton", "Back", -W / 2 + 6.6, y, 10, () =>
+    // Controls in the rail's place (within reach): Back, Next, Close, then Start over.
+    const host = this.controlsHost ? this.controlsHost : this.sceneObject;
+    this.controls = child(host, "SourcesControls");
+    this.controls.getTransform().setLocalPosition(new vec3(0, this.controlsY, 0));
+    const ws = [9.6, 9.6, 9.6, 10.6];
+    const gap = 0.6;
+    const total = ws.reduce((a, b) => a + b, 0) + gap * 3 + 0.8;
+    const rowPlate = child(this.controls, "ControlsPlate").createComponent(
+      RoundedRectangle.getTypeName(),
+    ) as RoundedRectangle;
+    rowPlate
+      .getSceneObject()
+      .getTransform()
+      .setLocalPosition(new vec3(0, 0, -0.3));
+    rowPlate.size = new vec2(total + 1.2, this.controlHeight + 1.2);
+    rowPlate.cornerRadius = 1.6;
+    rowPlate.blendMode = 1;
+    rowPlate.backgroundColor = withAlpha(COLOR.plate, 0.97);
+    rowPlate.initialize();
+    asInterface(rowPlate, ORDER.hudPlate);
+    let x = -total / 2;
+    const at = (i: number): number => {
+      const c = x + ws[i] / 2;
+      x += ws[i] + gap + (i === 2 ? 0.8 : 0);
+      return c;
+    };
+    this.backLabel = this.control("SourcesBackButton", "Back", at(0), 0, ws[0], () =>
       this.onBack.invoke(),
     );
-    this.control("SourcesCloseButton", "Close", 0, y, 10, () => this.onClose.invoke());
-    this.nextLabel = this.control("SourcesNextButton", "Next", W / 2 - 6.6, y, 10, () =>
+    this.nextLabel = this.control("SourcesNextButton", "Next", at(1), 0, ws[1], () =>
       this.onNext.invoke(),
     );
+    this.control("SourcesCloseButton", "Close", at(2), 0, ws[2], () => this.onClose.invoke());
+    this.control("StartOverButton", "Start over", at(3), 0, ws[3], () => this.onStartOver.invoke());
     this.root.enabled = false;
+    this.controls.enabled = false;
   }
 
   private control(
@@ -187,12 +255,12 @@ export class TetherSourcesUI extends BaseScriptComponent {
     w: number,
     onPress: () => void,
   ): Text {
-    const host = child(this.root!, name);
+    const host = child(this.controls!, name);
     host.getTransform().setLocalPosition(new vec3(x, y, 0));
     const r = child(host, "Pill").createComponent(
       RoundedRectangle.getTypeName(),
     ) as RoundedRectangle;
-    r.size = new vec2(w, 6.5);
+    r.size = new vec2(w, this.controlHeight);
     r.cornerRadius = 1.6;
     r.blendMode = 1;
     r.backgroundColor = withAlpha(COLOR.ice, 0.08);
@@ -207,9 +275,10 @@ export class TetherSourcesUI extends BaseScriptComponent {
       .setLocalPosition(new vec3(0, 0, 0.2));
     const b = host.createComponent(Button.getTypeName()) as Button;
     b.setVariant({ theme: "SnapOS3", shape: "Rectangle", style: "Ghost" });
-    b.size = new vec3(w, 6.5, 1);
+    b.size = new vec3(w, this.controlHeight, 1);
     b.initialize();
     pinchOnly(b);
+    hideButtonBacking(b);
     b.onTriggerUp.add(onPress);
     return t;
   }
@@ -240,7 +309,7 @@ export class TetherSourcesUI extends BaseScriptComponent {
   /** Places one text with its top edge at y; returns its height. */
   private place(
     t: Text,
-    text: string,
+    raw: string,
     cap: number,
     x: number,
     y: number,
@@ -248,6 +317,8 @@ export class TetherSourcesUI extends BaseScriptComponent {
     color: vec4,
     wrapWidth: number,
   ): number {
+    // Glued so no single word, number or "− 1.52 m" wraps onto a line by itself.
+    const text = wrapWidth > 0 ? glueLastWords(raw) : raw;
     t.text = text;
     t.size = Math.round(cap * (100 / 1.66));
     t.textFill.color = color;
@@ -299,6 +370,16 @@ export class TetherSourcesUI extends BaseScriptComponent {
     }
     for (const p of page.paragraphs) {
       y -= this.place(this.text(n++), p, cap, left, y, "left", COLOR.text, width) + 0.7;
+    }
+    // The card ends just below its last line (no dead space), its top fixed.
+    const H = this.heightCm;
+    this.shownHeight = Math.min(H, H / 2 - y + 0.6);
+    if (this.plate) {
+      this.plate.size = new vec2(this.widthCm, this.shownHeight);
+      this.plate
+        .getSceneObject()
+        .getTransform()
+        .setLocalPosition(new vec3(0, H / 2 - this.shownHeight / 2, -0.3));
     }
   }
 }

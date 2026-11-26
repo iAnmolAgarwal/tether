@@ -9,7 +9,7 @@
  * Must not: decide what is a hazard (TetherMain passes the target).
  */
 import { LineMesh, showMesh, tintedMaterial } from "./TetherGeom";
-import { COLOR, child, makeText } from "./TetherTheme";
+import { COLOR, ORDER, child, makeText } from "./TetherTheme";
 
 @component
 export class TetherOffscreenCue extends BaseScriptComponent {
@@ -76,7 +76,13 @@ export class TetherOffscreenCue extends BaseScriptComponent {
       // Chevron pointing along +X: two strokes, no shaft.
       m.addSegment(new vec3(s * 0.5, 0, 0), new vec3(-s * 0.2, s * 0.6, 0), s * 0.22);
       m.addSegment(new vec3(s * 0.5, 0, 0), new vec3(-s * 0.2, -s * 0.6, 0), s * 0.22);
-      showMesh(this.arrow, m.build(), tintedMaterial(this.unlitMaterial, this.color, true));
+      // Drawn with the interface (late, no depth): at render order 0 the site drew over it,
+      // which left the "Column" label without its chevron over the deck.
+      showMesh(
+        this.arrow,
+        m.build(),
+        tintedMaterial(this.unlitMaterial, this.color, true),
+      ).setRenderOrder(ORDER.hudLine);
     }
     this.arrow.enabled = false;
     this.createEvent("LateUpdateEvent").bind(() => this.tick());
