@@ -2,71 +2,79 @@
  * The single entry point: evaluate every check at one wearer position.
  */
 import {
-    ClearanceResult,
-    Evaluation,
-    Failure,
-    FigurePlacement,
-    FreeFallResult,
-    MessageCode,
-    ObstacleHit,
-    Setup,
-    SwingResult,
+  ClearanceResult,
+  Evaluation,
+  Failure,
+  FigurePlacement,
+  FreeFallResult,
+  MessageCode,
+  ObstacleHit,
+  Setup,
+  SwingResult,
 } from "./Types";
 import { Settings, resolveSettings } from "./Constants";
 import { Vec2, distance } from "./Geometry";
 import { checkFreeFall } from "./FreeFallRule";
-import { buildClearance, lanyardRequiredClearance, lifelineRequiredClearance } from "./ClearanceModel";
+import {
+  buildClearance,
+  lanyardRequiredClearance,
+  lifelineRequiredClearance,
+} from "./ClearanceModel";
 import { evaluateSwing, lifelineSwingDrop } from "./SwingModel";
 import {
-    checkLanyardReach,
-    checkOnDeck,
-    checkSetupGuard,
-    checkSetupInputs,
-    checkWearerInput,
-    heightAboveDRing,
+  checkLanyardReach,
+  checkOnDeck,
+  checkSetupGuard,
+  checkSetupInputs,
+  checkWearerInput,
+  heightAboveDRing,
 } from "./Guards";
 import { formatLines, spokenPhrase } from "./Messages";
 
 interface Parts {
-    readonly failures: readonly Failure[];
-    readonly r: number | null;
-    readonly freeFall: FreeFallResult | null;
-    readonly clearance: ClearanceResult | null;
-    readonly swing: SwingResult | null;
-    readonly figure: FigurePlacement | null;
+  readonly failures: readonly Failure[];
+  readonly r: number | null;
+  readonly freeFall: FreeFallResult | null;
+  readonly clearance: ClearanceResult | null;
+  readonly swing: SwingResult | null;
+  readonly figure: FigurePlacement | null;
 }
 
 function finish(p: Parts): Evaluation {
-    const first = p.failures[0];
-    const primary: MessageCode = first === undefined ? "CLEAR" : first.code;
-    const spare = p.clearance === null ? null : p.clearance.spare;
-    const lines = formatLines(p.failures, spare);
-    let hazardObstacle: ObstacleHit | null = null;
-    for (const f of p.failures) {
-        if (f.code === "SWING_HAZARD" && f.obstacle !== null) {
-            hazardObstacle = f.obstacle;
-        }
+  const first = p.failures[0];
+  const primary: MessageCode = first === undefined ? "CLEAR" : first.code;
+  const spare = p.clearance === null ? null : p.clearance.spare;
+  const lines = formatLines(p.failures, spare);
+  let hazardObstacle: ObstacleHit | null = null;
+  for (const f of p.failures) {
+    if (f.code === "SWING_HAZARD" && f.obstacle !== null) {
+      hazardObstacle = f.obstacle;
     }
-    return {
-        status: p.failures.length === 0 ? "clear" : "warning",
-        failures: p.failures,
-        primary,
-        lines,
-        headline: lines[0],
-        spokenKey: primary,
-        spoken: spokenPhrase(primary),
-        r: p.r,
-        freeFall: p.freeFall,
-        clearance: p.clearance,
-        swing: p.swing,
-        spare,
-        figure: p.figure,
-        hazardObstacle,
-    };
+  }
+  return {
+    status: p.failures.length === 0 ? "clear" : "warning",
+    failures: p.failures,
+    primary,
+    lines,
+    headline: lines[0],
+    spokenKey: primary,
+    spoken: spokenPhrase(primary),
+    r: p.r,
+    freeFall: p.freeFall,
+    clearance: p.clearance,
+    swing: p.swing,
+    spare,
+    figure: p.figure,
+    hazardObstacle,
+  };
 }
 
-function stop(failure: Failure, r: number | null, freeFall: FreeFallResult | null = null): Evaluation {
-    return finish({ failures: [failure], r, freeFall, clearance: null, swing: null, figure: null });
+function stop(
+  failure: Failure,
+  r: number | null,
+  freeFall: FreeFallResult | null = null,
+): Evaluation {
+  return finish({ failures: [failure], r, freeFall, clearance: null, swing: null, figure: null });
 }
 
 /**
@@ -90,82 +98,90 @@ function stop(failure: Failure, r: number | null, freeFall: FreeFallResult | nul
  *
  * @param settings optional overrides of deck height, swing limit and allowances (metres)
  */
-export function evaluate(setup: Setup, wearerPosition: Vec2, settings: Partial<Settings> = {}): Evaluation {
-    const s = resolveSettings(settings);
+export function evaluate(
+  setup: Setup,
+  wearerPosition: Vec2,
+  settings: Partial<Settings> = {},
+): Evaluation {
+  const s = resolveSettings(settings);
 
-    const badWearer = checkWearerInput(wearerPosition);
-    if (badWearer !== null) {
-        return stop(badWearer, null);
-    }
-    const badSetup = checkSetupInputs(setup);
-    if (badSetup !== null) {
-        return stop(badSetup, null);
-    }
-    const r = distance(setup.anchor.position, wearerPosition);
-    const guard = checkSetupGuard(setup, s);
-    if (guard !== null) {
-        return stop(guard.code === "ANCHOR_OUT_OF_REACH" ? { ...guard, r } : guard, r);
-    }
+  const badWearer = checkWearerInput(wearerPosition);
+  if (badWearer !== null) {
+    return stop(badWearer, null);
+  }
+  const badSetup = checkSetupInputs(setup);
+  if (badSetup !== null) {
+    return stop(badSetup, null);
+  }
+  const r = distance(setup.anchor.position, wearerPosition);
+  const guard = checkSetupGuard(setup, s);
+  if (guard !== null) {
+    return stop(guard.code === "ANCHOR_OUT_OF_REACH" ? { ...guard, r } : guard, r);
+  }
 
-    const h = heightAboveDRing(setup.anchor.height, s);
-    let freeFall: FreeFallResult | null = null;
-    if (setup.connector === "LANYARD") {
-        freeFall = checkFreeFall(setup.anchor.height, s);
-        if (!freeFall.passes) {
-            return stop({ code: "FREE_FALL_TOO_LONG", freeFall: freeFall.freeFall, limit: freeFall.limit }, r, freeFall);
-        }
-    }
-
-    const offDeck = checkOnDeck(setup.edge, wearerPosition);
-    if (offDeck !== null) {
-        return stop(offDeck, r, freeFall);
-    }
-
-    let clearance: ClearanceResult;
-    if (setup.connector === "LANYARD" && freeFall !== null) {
-        const reach = checkLanyardReach(h, r, s);
-        if (reach !== null) {
-            return stop(reach, r, freeFall);
-        }
-        clearance = buildClearance(lanyardRequiredClearance(freeFall.freeFall, s), 0, s);
-    } else {
-        const drop = lifelineSwingDrop(h, r);
-        clearance = buildClearance(lifelineRequiredClearance(drop, s), drop, s);
-    }
-
-    const failures: Failure[] = [];
-    if (!clearance.passes) {
-        failures.push({
-            code: "CLEARANCE_SHORT",
-            required: clearance.required,
-            deckHeight: clearance.deckHeight,
-            shortBy: clearance.shortBy,
-            swingDrop: clearance.swingDrop,
-        });
-    }
-    const swing = evaluateSwing(setup, r, s);
-    if (swing.hazard) {
-        failures.push({
-            code: "SWING_HAZARD",
-            swingDrop: swing.drop,
-            limit: swing.limit,
-            r: swing.r,
-            reasons: swing.reasons,
-            obstacle: swing.obstacle,
-        });
-    }
-
-    return finish({
-        failures,
+  const h = heightAboveDRing(setup.anchor.height, s);
+  let freeFall: FreeFallResult | null = null;
+  if (setup.connector === "LANYARD") {
+    freeFall = checkFreeFall(setup.anchor.height, s);
+    if (!freeFall.passes) {
+      return stop(
+        { code: "FREE_FALL_TOO_LONG", freeFall: freeFall.freeFall, limit: freeFall.limit },
         r,
         freeFall,
-        clearance,
-        swing,
-        figure: {
-            startPosition: { x: wearerPosition.x, y: wearerPosition.y },
-            restPosition: { x: setup.anchor.position.x, y: setup.anchor.position.y },
-            feetDepthBelowDeck: clearance.feetDepthBelowDeck,
-            feetBelowFloorBy: clearance.feetBelowFloorBy,
-        },
+      );
+    }
+  }
+
+  const offDeck = checkOnDeck(setup.edge, wearerPosition);
+  if (offDeck !== null) {
+    return stop(offDeck, r, freeFall);
+  }
+
+  let clearance: ClearanceResult;
+  if (setup.connector === "LANYARD" && freeFall !== null) {
+    const reach = checkLanyardReach(h, r, s);
+    if (reach !== null) {
+      return stop(reach, r, freeFall);
+    }
+    clearance = buildClearance(lanyardRequiredClearance(freeFall.freeFall, s), 0, s);
+  } else {
+    const drop = lifelineSwingDrop(h, r);
+    clearance = buildClearance(lifelineRequiredClearance(drop, s), drop, s);
+  }
+
+  const failures: Failure[] = [];
+  if (!clearance.passes) {
+    failures.push({
+      code: "CLEARANCE_SHORT",
+      required: clearance.required,
+      deckHeight: clearance.deckHeight,
+      shortBy: clearance.shortBy,
+      swingDrop: clearance.swingDrop,
     });
+  }
+  const swing = evaluateSwing(setup, r, s);
+  if (swing.hazard) {
+    failures.push({
+      code: "SWING_HAZARD",
+      swingDrop: swing.drop,
+      limit: swing.limit,
+      r: swing.r,
+      reasons: swing.reasons,
+      obstacle: swing.obstacle,
+    });
+  }
+
+  return finish({
+    failures,
+    r,
+    freeFall,
+    clearance,
+    swing,
+    figure: {
+      startPosition: { x: wearerPosition.x, y: wearerPosition.y },
+      restPosition: { x: setup.anchor.position.x, y: setup.anchor.position.y },
+      feetDepthBelowDeck: clearance.feetDepthBelowDeck,
+      feetBelowFloorBy: clearance.feetBelowFloorBy,
+    },
+  });
 }

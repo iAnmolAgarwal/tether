@@ -30,12 +30,12 @@ import { heightAboveDRing } from "./Guards";
  * @param r horizontal distance from the point under the anchor, metres
  */
 export function lifelineSwingDrop(h: number, r: number): number {
-    const hh = nonNegative(h);
-    const rr = nonNegative(r);
-    if (rr === 0) {
-        return 0;
-    }
-    return (rr * rr) / (Math.sqrt(hh * hh + rr * rr) + hh);
+  const hh = nonNegative(h);
+  const rr = nonNegative(r);
+  if (rr === 0) {
+    return 0;
+  }
+  return (rr * rr) / (Math.sqrt(hh * hh + rr * rr) + hh);
 }
 
 /**
@@ -53,45 +53,50 @@ export function lifelineSwingDrop(h: number, r: number): number {
  * @param r horizontal distance from the point under the anchor, metres
  */
 export function lanyardSwingDrop(length: number, r: number): number {
-    const len = nonNegative(length);
-    const rr = nonNegative(r);
-    if (rr >= len) {
-        return len;
-    }
-    if (rr === 0) {
-        return 0;
-    }
-    return (rr * rr) / (len + Math.sqrt(len * len - rr * rr));
+  const len = nonNegative(length);
+  const rr = nonNegative(r);
+  if (rr >= len) {
+    return len;
+  }
+  if (rr === 0) {
+    return 0;
+  }
+  return (rr * rr) / (len + Math.sqrt(len * len - rr * rr));
 }
 
 /** Largest r in metres whose lifeline drop is at most `drop`: sqrt((h + drop)^2 - h^2). */
 export function lifelineRadiusForDrop(h: number, drop: number): number {
-    const hh = nonNegative(h);
-    const d = nonNegative(drop);
-    return Math.sqrt(d * (2 * hh + d));
+  const hh = nonNegative(h);
+  const d = nonNegative(drop);
+  return Math.sqrt(d * (2 * hh + d));
 }
 
 /** Largest r in metres whose lanyard drop is at most `drop` (capped at L): sqrt(L^2 - (L - drop)^2). */
 export function lanyardRadiusForDrop(length: number, drop: number): number {
-    const len = nonNegative(length);
-    const d = Math.min(nonNegative(drop), len);
-    return Math.sqrt(d * (2 * len - d));
+  const len = nonNegative(length);
+  const d = Math.min(nonNegative(drop), len);
+  return Math.sqrt(d * (2 * len - d));
 }
 
 /**
  * Swing drop in metres at horizontal distance r for the given connector.
  * Assumes the guards passed (lifeline h > 0; lanyard within reach).
  */
-export function swingDropAt(connector: Connector, anchorHeight: number, r: number, settings: Settings): number {
-    if (connector === "LIFELINE") {
-        return lifelineSwingDrop(heightAboveDRing(anchorHeight, settings), r);
-    }
-    return lanyardSwingDrop(settings.lanyardLength, r);
+export function swingDropAt(
+  connector: Connector,
+  anchorHeight: number,
+  r: number,
+  settings: Settings,
+): number {
+  if (connector === "LIFELINE") {
+    return lifelineSwingDrop(heightAboveDRing(anchorHeight, settings), r);
+  }
+  return lanyardSwingDrop(settings.lanyardLength, r);
 }
 
 /** Swing radius in metres at which a swing first reaches a column (distance - radius, at least 0). */
 export function obstacleReachRadius(distanceToCentre: number, radius: number): number {
-    return Math.max(0, distanceToCentre - nonNegative(radius));
+  return Math.max(0, distanceToCentre - nonNegative(radius));
 }
 
 /**
@@ -101,23 +106,23 @@ export function obstacleReachRadius(distanceToCentre: number, radius: number): n
  * Obstacle positions must be finite (checked by the guards).
  */
 export function findObstacleHit(setup: Setup, r: number): ObstacleHit | null {
-    let best: ObstacleHit | null = null;
-    for (let index = 0; index < setup.obstacles.length; index++) {
-        const o = setup.obstacles[index];
-        const d = distance(setup.anchor.position, o.position);
-        const reached = obstacleReachRadius(d, o.radius);
-        if (nonNegative(r) >= reached && (best === null || reached < best.reachedAtR)) {
-            best = {
-                index,
-                label: o.label,
-                position: { x: o.position.x, y: o.position.y },
-                distance: d,
-                radius: nonNegative(o.radius),
-                reachedAtR: reached,
-            };
-        }
+  let best: ObstacleHit | null = null;
+  for (let index = 0; index < setup.obstacles.length; index++) {
+    const o = setup.obstacles[index];
+    const d = distance(setup.anchor.position, o.position);
+    const reached = obstacleReachRadius(d, o.radius);
+    if (nonNegative(r) >= reached && (best === null || reached < best.reachedAtR)) {
+      best = {
+        index,
+        label: o.label,
+        position: { x: o.position.x, y: o.position.y },
+        distance: d,
+        radius: nonNegative(o.radius),
+        reachedAtR: reached,
+      };
     }
-    return best;
+  }
+  return best;
 }
 
 /**
@@ -125,22 +130,22 @@ export function findObstacleHit(setup: Setup, r: number): ObstacleHit | null {
  * exceeds the swing-drop limit, or when an obstacle is within r.
  */
 export function evaluateSwing(setup: Setup, r: number, settings: Settings): SwingResult {
-    const rr = nonNegative(r);
-    const drop = swingDropAt(setup.connector, setup.anchor.height, rr, settings);
-    const hit = findObstacleHit(setup, rr);
-    const reasons: SwingReason[] = [];
-    if (hit !== null) {
-        reasons.push("OBSTACLE");
-    }
-    if (drop > settings.swingLimit + NUMERIC_TOLERANCE_M) {
-        reasons.push("LIMIT");
-    }
-    return {
-        r: rr,
-        drop,
-        limit: settings.swingLimit,
-        hazard: reasons.length > 0,
-        reasons,
-        obstacle: hit,
-    };
+  const rr = nonNegative(r);
+  const drop = swingDropAt(setup.connector, setup.anchor.height, rr, settings);
+  const hit = findObstacleHit(setup, rr);
+  const reasons: SwingReason[] = [];
+  if (hit !== null) {
+    reasons.push("OBSTACLE");
+  }
+  if (drop > settings.swingLimit + NUMERIC_TOLERANCE_M) {
+    reasons.push("LIMIT");
+  }
+  return {
+    r: rr,
+    drop,
+    limit: settings.swingLimit,
+    hazard: reasons.length > 0,
+    reasons,
+    obstacle: hit,
+  };
 }

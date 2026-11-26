@@ -21,22 +21,22 @@ const ROUNDING_SLACK = 1e-6;
 
 /** Converts metres to centimetres (Lens Studio world units). */
 export function metresToCentimetres(metres: number): number {
-    return metres * CENTIMETRES_PER_METRE;
+  return metres * CENTIMETRES_PER_METRE;
 }
 
 /** Converts centimetres (Lens Studio world units) to metres. */
 export function centimetresToMetres(centimetres: number): number {
-    return centimetres / CENTIMETRES_PER_METRE;
+  return centimetres / CENTIMETRES_PER_METRE;
 }
 
 /** Converts feet to metres. */
 export function feetToMetres(feet: number): number {
-    return feet * METRES_PER_FOOT;
+  return feet * METRES_PER_FOOT;
 }
 
 /** Converts metres to feet. */
 export function metresToFeet(metres: number): number {
-    return metres / METRES_PER_FOOT;
+  return metres / METRES_PER_FOOT;
 }
 
 /**
@@ -44,9 +44,9 @@ export function metresToFeet(metres: number): number {
  * Never returns negative zero.
  */
 export function roundTo(value: number, decimals: number): number {
-    const factor = Math.pow(10, decimals);
-    const rounded = Math.round(value * factor) / factor;
-    return rounded === 0 ? 0 : rounded;
+  const factor = Math.pow(10, decimals);
+  const rounded = Math.round(value * factor) / factor;
+  return rounded === 0 ? 0 : rounded;
 }
 
 /**
@@ -55,9 +55,9 @@ export function roundTo(value: number, decimals: number): number {
  * fall, a swing drop). Never returns negative zero.
  */
 export function roundUpTo(value: number, decimals: number): number {
-    const factor = Math.pow(10, decimals);
-    const rounded = Math.ceil(value * factor - ROUNDING_SLACK) / factor;
-    return rounded === 0 ? 0 : rounded;
+  const factor = Math.pow(10, decimals);
+  const rounded = Math.ceil(value * factor - ROUNDING_SLACK) / factor;
+  return rounded === 0 ? 0 : rounded;
 }
 
 /**
@@ -66,7 +66,7 @@ export function roundUpTo(value: number, decimals: number): number {
  * clearance, a limit). Never returns negative zero.
  */
 export function roundDownTo(value: number, decimals: number): number {
-    const factor = Math.pow(10, decimals);
-    const rounded = Math.floor(value * factor + ROUNDING_SLACK) / factor;
-    return rounded === 0 ? 0 : rounded;
+  const factor = Math.pow(10, decimals);
+  const rounded = Math.floor(value * factor + ROUNDING_SLACK) / factor;
+  return rounded === 0 ? 0 : rounded;
 }
