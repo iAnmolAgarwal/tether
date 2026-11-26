@@ -21,6 +21,8 @@ Do not let a reviewer call `PreviewInteractTool` or `InjectPreviewGesture`: on L
 | 1 | Redesign | v2 | 4 | 4 | not run | 2 + 4 |
 | 2 | Round 1 fixes | v3 | 4.5 | 6 | 4 | 3 + 4 + 4 |
 | 3 | Round 2 fixes | v4 | 4.5 | 6 | 5 | 2 + 2 + 3 |
+| 4 | Start console, round 3 fixes | v5 | not run | 6 | not run | 0 + 2 + 0 |
+| 5 | Rooftop staging (Sunlit Outdoor) | v6 | 5 | 6 | 6 | 2 + 4 + 3 |
 
 In round 1 the cold tester identified the app's purpose from the start view with 9/10 confidence (round 0: about 25%).
 
