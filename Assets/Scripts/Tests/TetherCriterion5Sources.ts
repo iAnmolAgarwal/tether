@@ -61,7 +61,7 @@ export class TetherCriterion5Sources extends Scenario {
     expect(t.sources.getPageLabel()).toBe("Page 4 of 4");
     expect(t.sources.getText().indexOf("17.5 ft") >= 0).toBe(true);
     expect(t.sources.getText().indexOf("OSHA Technical Manual method") >= 0).toBe(true);
-    expect(t.sources.getText().indexOf("5.33 m − 1.52 m = 3.81 m below the deck") >= 0).toBe(true);
+    expect(t.sources.getText().indexOf("5.33 m − 1.52 m = 3.81 m below the roof") >= 0).toBe(true);
     await t.tap("SourcesBackButton");
     expect(t.sources.getPageLabel()).toBe("Page 3 of 4");
     await t.tap("SourcesNextButton");

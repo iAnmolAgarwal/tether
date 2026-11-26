@@ -30,6 +30,7 @@
   ScriptInputsHidden:
     cameraObject: false
     eyeHeightM: false
+    logPose: false
     overridePose: false
     pitchDownDeg: false
     preset: false
@@ -63,6 +64,7 @@
       spectatorPosM: !<Vec3> {x: 6.000000, y: 3.000000, z: 1.500000}
       spectatorYawDeg: !<float> -60.000000
       spectatorPitchDownDeg: !<float> 15.000000
+      logPose: false
   ScriptTypes:
     -
       {}
@@ -86,4 +88,5 @@
     - '// @input vec3 spectatorPosM = {6,3,1.5} {"hint":"Spectator position: deck x, deck y, height above deck (metres)"}'
     - '// @input float spectatorYawDeg = -60 {"hint":"Spectator heading and look-down, degrees"}'
     - // @input float spectatorPitchDownDeg = 15
+    - "// @input bool logPose {\"hint\":\"DEBUG: print the head's world position (cm), heading and look-down (degrees) once a second, for flying the preview camera to a pose\"}"
     - '// @ui {"widget":"group_end"}'
