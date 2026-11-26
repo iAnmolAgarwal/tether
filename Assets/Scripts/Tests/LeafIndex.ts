@@ -8,15 +8,17 @@ import { TetherCriterion2PostAnchor } from "./TetherCriterion2PostAnchor";
 import { TetherCriterion3FixAndSwing } from "./TetherCriterion3FixAndSwing";
 import { TetherCriterion4Measure } from "./TetherCriterion4Measure";
 import { TetherCriterion5Sources } from "./TetherCriterion5Sources";
+import { TetherStartOver } from "./TetherStartOver";
 
 @component
 export class LeafIndex extends BaseScriptComponent {
-    @scenariosIndex
-    static scenariosIndex: ScenarioMetadata[] = [
-        { id: "c1-foot-anchor-free-fall", typename: TetherCriterion1FootAnchor.getTypeName() },
-        { id: "c2-post-anchor-clearance-short", typename: TetherCriterion2PostAnchor.getTypeName() },
-        { id: "c3-fix-and-swing", typename: TetherCriterion3FixAndSwing.getTypeName() },
-        { id: "c4-measure-drop", typename: TetherCriterion4Measure.getTypeName() },
-        { id: "c5-sources", typename: TetherCriterion5Sources.getTypeName() },
-    ];
+  @scenariosIndex
+  static scenariosIndex: ScenarioMetadata[] = [
+    { id: "c1-foot-anchor-free-fall", typename: TetherCriterion1FootAnchor.getTypeName() },
+    { id: "c2-post-anchor-clearance-short", typename: TetherCriterion2PostAnchor.getTypeName() },
+    { id: "c3-fix-and-swing", typename: TetherCriterion3FixAndSwing.getTypeName() },
+    { id: "c4-measure-drop", typename: TetherCriterion4Measure.getTypeName() },
+    { id: "c5-sources", typename: TetherCriterion5Sources.getTypeName() },
+    { id: "start-over", typename: TetherStartOver.getTypeName() },
+  ];
 }
