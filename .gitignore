@@ -27,3 +27,6 @@ Workspaces/**
 
 # Node unit tests (outside the Lens Studio managed blocks)
 node_modules/
+
+# Local build artefacts
+.virtual-scene.json
