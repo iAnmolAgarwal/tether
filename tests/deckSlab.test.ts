@@ -1,12 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  ANCHOR_NAMES,
+  CONNECTOR_NAMES,
   DeckRect,
   createDemoSetup,
   deckRectStatus,
   evaluate,
   formatNearEdge,
   formatWarningChip,
+  nearestDeckPoint,
   vec2,
 } from "../Assets/Scripts/Core";
 
@@ -37,9 +40,30 @@ test("deckRectStatus: a non-finite position never reads as on the deck", () => {
   assert.equal(s.beyondBy, Infinity);
 });
 
-test("formatNearEdge rounds the distance left down", () => {
+test("formatNearEdge rounds the distance left down, and at the edge says to step back", () => {
   assert.equal(formatNearEdge(0.259), "Deck edge 0.25 m away");
-  assert.equal(formatNearEdge(-0.1), "Deck edge 0.00 m away");
+  assert.equal(formatNearEdge(0.05), "Deck edge 0.05 m away");
+  assert.equal(formatNearEdge(0.049), "At deck edge: step back");
+  assert.equal(formatNearEdge(0), "At deck edge: step back");
+});
+
+test("nearestDeckPoint: the closest point of the slab on each side, and the point itself on it", () => {
+  assert.deepEqual(nearestDeckPoint(SLAB, vec2(0, -0.5)), { x: 0, y: 0 });
+  assert.deepEqual(nearestDeckPoint(SLAB, vec2(-3.4, 1)), { x: -3, y: 1 });
+  assert.deepEqual(nearestDeckPoint(SLAB, vec2(4, 4.5)), { x: 3.5, y: 4 });
+  assert.deepEqual(nearestDeckPoint(SLAB, vec2(1, 2)), { x: 1, y: 2 });
+});
+
+test("one name for each anchor and rope", () => {
+  assert.deepEqual(ANCHOR_NAMES, {
+    FOOT: "At your feet",
+    POST: "Shoulder-height post",
+    BEAM: "Overhead beam",
+  });
+  assert.deepEqual(CONNECTOR_NAMES, {
+    LANYARD: "1.8 m rope (6 ft)",
+    LIFELINE: "Retractable lifeline",
+  });
 });
 
 test("formatWarningChip: title and the number that matters", () => {
