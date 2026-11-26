@@ -20,7 +20,10 @@ Do not let a reviewer call `PreviewInteractTool` or `InjectPreviewGesture`: on L
 | 0 | First build | v1 | 1.5 | not run | not run | 3 |
 | 1 | Redesign | v2 | 4 | 4 | not run | 2 + 4 |
 | 2 | Round 1 fixes | v3 | 4.5 | 6 | 4 | 3 + 4 + 4 |
+| 3 | Round 2 fixes | v4 | 4.5 | 6 | 5 | 2 + 2 + 3 |
 
 In round 1 the cold tester identified the app's purpose from the start view with 9/10 confidence (round 0: about 25%).
 
 In round 2 the cold tester identified the purpose within five seconds at about 95% confidence. The remaining problems are spatial layout, overlap and control count. Report files are numbered after the captures folder they judged (v3 for round 2).
+
+After round 3 the loop was stopped for a decision. Two scores were flat, and successive cold reviewers, each fresh, gave opposite instructions about the start card (round 1: do not follow the head; round 2: follow the head; round 3: do not follow the head).
