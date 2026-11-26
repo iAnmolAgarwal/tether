@@ -60,11 +60,11 @@ export function nearestDeckPoint(rect: DeckRect, p: Vec2): Vec2 {
 export const AT_EDGE_M = 0.05;
 
 /**
- * The caution chip near an edge: "Deck edge 0.25 m away" (rounded down), and
- * within {@link AT_EDGE_M} of it "At deck edge: step back".
+ * The caution chip near an edge: "Roof edge 0.25 m away" (rounded down), and
+ * within {@link AT_EDGE_M} of it "At roof edge: move away".
  */
 export function formatNearEdge(toEdge: number): string {
   return toEdge < AT_EDGE_M
-    ? "At deck edge: step back"
-    : "Deck edge " + formatMetresDown(toEdge) + " away";
+    ? "At roof edge: move away"
+    : "Roof edge " + formatMetresDown(toEdge) + " away";
 }

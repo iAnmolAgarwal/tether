@@ -61,7 +61,7 @@ export function formatConsequence(failure: Failure, settings: Partial<Settings> 
         formatMetresDown(failure.limit)
       );
     case "BEYOND_EDGE":
-      return "You are " + formatMetresUp(failure.beyondBy) + " past the deck edge";
+      return "You are " + formatMetresUp(failure.beyondBy) + " past the roof edge";
     case "CLEARANCE_SHORT": {
       // Feet pass the floor when the shortfall is more than the margin (feet = required - margin).
       const feetThrough = failure.shortBy - s.safetyMargin;
@@ -250,7 +250,7 @@ export function formatFix(fix: FixSuggestion): string {
       return "Stay within " + formatMetresDown(fix.radius) + " of the anchor";
     case "RETURN_TO_DECK":
       // Direction-neutral: the wearer may have left by the front, a side or the back.
-      return "Return to the deck";
+      return "Return to the roof";
     case "SWITCH":
       return (
         "Try: " +
@@ -344,13 +344,13 @@ export function workedLink(workedTotalMetres: number, dRingHeight: number): stri
   return (
     "With the anchor at D-ring height, " +
     formatMetresDown(dRingHeight) +
-    " above the deck: " +
+    " above the roof: " +
     formatMetresUp(workedTotalMetres) +
     " − " +
     formatMetresDown(dRingHeight) +
     " = " +
     formatMetresUp(workedTotalMetres - dRingHeight) +
-    " below the deck, the " +
+    " below the roof, the " +
     ANCHOR_NAMES.POST.toLowerCase() +
     "'s Need."
   );
