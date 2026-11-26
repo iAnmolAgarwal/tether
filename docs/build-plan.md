@@ -7,7 +7,7 @@ A Lens for Snap SPECS, entered in Devpost's "Learn AR with SPECS" Round 2.
 - Live project review: 3 Dec, 22:30 IST. Work in progress posted to Discord by 2 Dec.
 - Judging: design, technical implementation, innovation, presentation, equally weighted. Judged from a video under 3 minutes of the Lens Studio preview.
 
-Revision 2 (26 Nov): corrected after an independent critique and a review by Gemini 4 Neon. Changes: clearance and free-fall formulas, a consistent demo scenario, the cut order, input within reach, and added risks.
+Revision 3 (26 Nov): corrected after an independent critique and two reviews by Gemini 4 Neon. Revision 2 fixed the cut order, input within reach and the risks. Revision 3 narrows the model to two connectors with standard clearance methods and replaces the demo scenario.
 
 ## 1. What we are building
 
@@ -16,54 +16,58 @@ Revision 2 (26 Nov): corrected after an independent critique and a review by Gem
 **What the Lens does.** The wearer picks the anchor and the connector. The Lens then shows:
 
 1. **Safe work zone** on the deck at the wearer's feet: a line around the anchor. Inside it all checks pass. Outside it the line turns amber and a short reason appears.
-2. **Ghost figure**: a life-size figure at the position a fall would leave the wearer, with a label such as "short by 0.8 m". Because that position is below the edge and beyond the comfortable viewing range, the same result is also shown close up, as a small 3D section model at about 1 m. Which of the two is primary is decided in the design brief.
+2. **Section model**: a small 3D model of the edge, the drop and a figure at the position a fall would leave the wearer, about 40 cm across and 1 m in front of the wearer, with a label such as "short by 0.8 m". This is the main view, so nobody has to approach the edge to read a result. A life-size figure at the real position below the edge is also drawn, as a secondary view.
+4. **Out-of-view cue**: when the cause of a warning is outside the view (the column), a chime and a small arrow at the edge of the view point to it.
 3. **Confirmation** when everything passes: "Clear", with the spare distance shown, then the display fades.
+
+### Scope of the model (revision 3)
+
+Two connectors only, each with a standard published clearance method: a 6 ft shock-absorbing lanyard, and an overhead self-retracting lifeline. Deck-level leading-edge lifelines are out of scope: their clearance depends on manufacturer tables and edge behaviour that a simple formula does not capture.
 
 ### Symbols (metres; Lens Studio works in centimetres, converted at the scene boundary only)
 
 | Symbol | Meaning | Working value | Source to confirm in `docs/domain.md` |
 |---|---|---|---|
-| H | Deck height above the lower level | 4.5 | Scene choice; entered, not measured |
+| H | Deck height above the lower level | 3.0 | Scene choice; measured by a look-and-pinch ray onto the stand-in floor, adjustable by hand |
 | h_D | Dorsal D-ring height above the deck | 1.52 (5 ft) | OSHA Technical Manual example |
 | h_A | Anchor height above the deck | per anchor | |
+| h | Overhead anchor height above the D-ring, h_A − h_D | 1.98 for the beam | Scene choice |
+| r | Horizontal distance from the point under the anchor to the wearer | live | |
 | L | Lanyard length | 1.83 (6 ft) | |
-| DD | Deceleration distance, shock-absorbing lanyard | 1.07 (3.5 ft) | OSHA 1926.502(d)(16); ANSI Z359.13 allows up to 1.22 |
-| AD | Arrest distance, self-retracting lifeline | 1.07, to confirm by class | ANSI Z359.14 |
+| DD | Deceleration distance, lanyard rated for 6 ft free fall | 1.07 (3.5 ft) | OSHA 1926.502(d)(16); ANSI Z359.13 allows up to 1.22 |
+| AD | Arrest distance, overhead self-retracting lifeline | 1.07, to confirm by class | ANSI Z359.14 |
 | S | Harness stretch and D-ring shift | 0.30 (1 ft) | OSHA Technical Manual example |
 | M | Safety margin | 0.61 (2 ft) | OSHA Technical Manual example; some states use 3 ft |
-| s | Anchor setback from the edge | per anchor | |
-| x | Wearer's sideways offset along the edge from the point nearest the anchor | live | |
 
 ### Three checks
 
-**1. Free fall.** For a lanyard with the wearer at the edge nearest the anchor: FF = L + h_D − h_A. The check fails when FF exceeds the connector's rating (1.83 m for a standard 6 ft lanyard). A lanyard that cannot reach the edge (L less than the taut distance to the edge) is fall restraint: no fall, shown as clear.
+**1. Free fall (lanyard).** With the anchor at the edge beside the wearer: FF = L + h_D − h_A, never less than zero. The check fails when FF exceeds the lanyard's rating (1.83 m). When it fails, the Lens reports the free fall and the limit and does not compute a clearance figure, because the deceleration distance is only rated up to that limit.
 
 **2. Clearance.** Required distance below the deck:
-- Lanyard: C = FF + DD + S + Δz + M
-- Self-retracting lifeline overhead: C = AD + S + Δz + M
-- Self-retracting lifeline anchored at deck level (leading-edge type): C = h_D + AD + S + Δz + M
+- Lanyard, free fall within rating: C = FF + DD + S + M. No swing term is added: a fixed lanyard pays out no extra line when the wearer is off to one side.
+- Overhead lifeline: C = AD + S + Δz + M, with Δz from check 3.
 
-where Δz is the swing drop from check 3. The check fails when C exceeds H. Spare = H − C. The ghost's feet are at C − M below the deck.
+The check fails when C exceeds H. Spare = H − C. The figure's feet are at C − M below the deck.
 
-Fixed test case: anchor at D-ring height, 6 ft lanyard, no swing. Below the anchor this is L + DD + S + h_D + M = 6 + 3.5 + 1 + 5 + 2 = 17.5 ft (5.33 m), the OSHA Technical Manual example.
+Fixed test case: anchor at D-ring height, 6 ft lanyard. Below the anchor this is L + DD + S + h_D + M = 6 + 3.5 + 1 + 5 + 2 = 17.5 ft (5.33 m), the OSHA Technical Manual example. Below the deck it is 3.81 m.
 
 **3. Swing.**
-- Deck anchor with a lifeline long enough to reach: the line bends over the edge and slides to the point nearest the anchor. Δz = sqrt(s² + x²) − s.
-- Overhead lifeline whose anchor is r horizontally from the wearer and h above the D-ring: Δz = sqrt(h² + r²) − h.
-- Fixed lanyard swinging from an overhead or side anchor: Δz = L − sqrt(L² − r²), for r less than L.
+- Overhead lifeline: Δz = sqrt(h² + r²) − h.
+- Lanyard from an anchor at or above D-ring height: Δz = L − sqrt(L² − r²), for r less than L.
 
-The check fails when Δz exceeds the swing limit (a setting, default 1.2 m, shown with its source: Nova Scotia's rules), or when an obstacle lies on the path between the fall point and the rest point. The plain-language line is computed from Δz: "like falling 2.0 m sideways". The point where the line crosses the edge is marked, since edge contact needs a leading-edge-rated lifeline.
+The check fails when Δz exceeds the swing limit (a setting, default 1.2 m, shown with its source: Nova Scotia's rules), or, for the lifeline, when Δz exceeds the spare clearance at r = 0, or when an obstacle stands within distance r of the point under the anchor on either side, since a swing carries through to the far side. The safe zone is the set of positions where every check passes. The plain-language line is computed from Δz.
 
 ### Demo scenario (to be confirmed by unit tests before the brief is approved)
 
-Scene: a 4.5 m mezzanine, a concrete floor, a steel column 2 m along the edge, a deck anchor 3 m back from the edge, a beam anchor overhead above the work area.
+Scene: a 3.0 m mezzanine, a concrete floor, a steel column standing 1.5 m along the edge from the work spot and rising past deck level, and three anchors at the work spot: A, a ring on the deck at the edge (h_A = 0); B, a ring on a post at D-ring height (h_A = 1.52); C, a beam overhead (h_A = 3.5, so h = 1.98).
 
 | Beat | Set-up | Expected readout |
 |---|---|---|
-| 1 | 6 ft lanyard clipped to the deck anchor moved to the edge (h_A = 0) | Free fall 3.35 m, over the 1.83 m rating. C = 3.35 + 1.07 + 0.30 + 0.61 = 5.33 m against 4.5 m: "short by 0.8 m". Ghost's legs pass through the floor. |
-| 2 | 6 m leading-edge lifeline on the deck anchor, s = 3 m | At x = 0: C = 1.52 + 1.07 + 0.30 + 0.61 = 3.50 m, spare 1.0 m. Walking sideways uses the spare: the zone ends where Δz = 1.0 m, at x = sqrt(4.0² − 3²) = 2.65 m. The column at 2 m is flagged as a strike before that. |
-| 3 | Overhead lifeline on the beam anchor | C = 1.07 + 0.30 + 0.61 = 1.98 m, spare 2.5 m near the anchor. Zone widens, ghost rises, "Clear". |
-| 4 | Sources card | The 17.5 ft figure shown beside its OSHA source. |
+| 1 | Lanyard on anchor A | FF = 1.83 + 1.52 − 0 = 3.35 m, over the 1.83 m rating: "Free fall too long". |
+| 2 | Lanyard on anchor B | FF = 1.83 m, within rating. C = 1.83 + 1.07 + 0.30 + 0.61 = 3.81 m against 3.0 m: "short by 0.8 m". Feet at 3.20 m, so 0.2 m below the floor. This is the OSHA 17.5 ft example. |
+| 3 | Overhead lifeline on anchor C, standing under it | C = 1.07 + 0.30 + 0.61 = 1.98 m, spare 1.02 m: "Clear, 1.0 m spare". The figure rises. |
+| 4 | Same, walking sideways | The column is 1.5 m away, so the zone ends there on both sides: "Swing hazard". With no column the zone would end where Δz = 1.02 m, at r = sqrt(3.0² − 1.98²) = 2.25 m. |
+| 5 | Sources card | The 17.5 ft figure shown beside its OSHA source. |
 
 **Stated limits, shown in the Lens and the video.** Planning aid, not a certified device. The lower level's height is entered, not measured. The staged deck, floor, column and anchors stand in for a real site and for recognition. Anchor strength, rescue and suspension are out of scope. Allowances are shown read-only with their sources; the deck height and the swing limit are adjustable.
 
@@ -95,7 +99,7 @@ First-day check before any design work depends on it: the agent can see the `len
 ## 4. Architecture
 
 - `Assets/Scripts/Core/` holds plain TypeScript with no Lens Studio imports: `FreeFallRule`, `ClearanceModel`, `SwingModel`, `WorkZone` (samples the deck and returns the zone boundary), `Connectors` (named allowances and sources), `Units` (metre to centimetre). The same files run in the Lens and in Node unit tests. The design brief names this folder, and CLAD is told to call it and not rewrite it.
-- `Assets/Scripts/Lens/` holds the scene glue: anchor and connector selection, zone line renderer, ghost and section model, reason cards, audio.
+- `Assets/Scripts/Lens/` holds the scene glue: anchor and connector selection, zone line renderer, section model and life-size figure, reason cards, out-of-view cue, audio.
 - `Assets/Scripts/Tests/` holds LEAF scenarios.
 - `tests/` holds Node unit tests for the core, with the OSHA 17.5 ft example and each demo beat as fixed cases.
 - `docs/` holds this plan, the domain fact sheet with sources, and the video script. `devpost/` holds the planning documents.
@@ -112,18 +116,18 @@ First-day check before any design work depends on it: the agent can see the `len
 |---|---|---|---|---|
 | 0 | Setup | Done except the first-day check | Orchestrator | 26 to 27 Nov |
 | 1 | Domain fact sheet | `docs/domain.md`: every formula and allowance with its source; the demo scenario worked by hand | Sonnet drafts, Opus checks | 27 Nov |
-| 2 | Design brief | `devpost/design-brief.md`, approved, with 3 to 5 done criteria that Interaction Kit and LEAF can exercise | Entrant decides in `plan-lens`; orchestrator drafts suggested answers | 27 Nov |
+| 2 | Design brief | `devpost/design-brief.md`, approved, with 3 to 5 done criteria that Interaction Kit and LEAF can exercise | Entrant decides in `plan-lens` | 27 Nov |
 | 3 | Core maths | Core modules with unit tests passing for every demo beat | Sonnet writes, Opus reviews | 28 Nov |
-| 4 | First CLAD build | Staged scene, anchor and connector selection, the three checks live, zone line, ghost. LEAF scenarios written alongside. | Opus, through CLAD | 28 to 30 Nov |
-| 5 | Feedback and proof | Amber reasons, confirmation, edge-contact mark, section model, sources card, audio states; LEAF passing; work in progress posted | Opus builds, Sonnet writes scenarios | 1 to 2 Dec |
+| 4 | First CLAD build | Staged scene, anchor and connector selection, the three checks live, zone line, section model, drop-height measure. LEAF scenarios written alongside. | Opus, through CLAD | 28 to 30 Nov |
+| 5 | Feedback and proof | Amber reasons, confirmation, out-of-view cue, life-size figure, sources card, audio states; LEAF passing; work in progress posted | Opus builds, Sonnet writes scenarios | 1 to 2 Dec |
 | 6 | Polish | Fixes from the live review; legibility in the narrow display; performance | Opus | 4 to 5 Dec |
 | 7 | Submission | Video, description, repo visibility or sharing, form submitted | Sonnet drafts text; entrant records and submits | 6 to 7 Dec |
 
 Only one agent drives Lens Studio at a time. Core maths, tests and documents run in parallel with it.
 
-**Must ship:** staged scene, anchor and connector selection, the three checks computed live, zone line, ghost, the sources card, LEAF scenarios for the done criteria.
+**Must ship:** staged scene, anchor and connector selection, the three checks computed live, zone line, the section model, drop height by look-and-pinch with manual correction, the sources card, LEAF scenarios for the done criteria.
 
-**Cut first, in this order, if the 2 Dec post is at risk:** voice input, spoken numbers, a settings panel beyond deck height and swing limit, the section model (if the full-size ghost reads well enough), the edge-contact mark.
+**Cut first, in this order, if the 2 Dec post is at risk:** voice input, spoken numbers, a settings panel beyond deck height and swing limit, the life-size figure.
 
 ## 6. Git practice
 
