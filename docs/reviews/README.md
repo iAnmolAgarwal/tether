@@ -9,7 +9,7 @@ Each round, Gemini 4 Neon (highest setting, through the Antigravity CLI) reviews
 
 Every run is a new conversation in a new empty folder with the CLI's `--new-project` option and no continue flag, and is told nothing about earlier rounds.
 
-Reports are saved here as `gemini-cold-test-vN.md`, `gemini-states-review-vN.md` and `gemini-uiux-review-vN.md`. The target is an overall score above 8 in all three, with no finding marked BLOCKER.
+Reports are saved here as `gemini-cold-test-vN.md`, `gemini-states-review-vN.md` and `gemini-uiux-review-vN.md`. The target, revised by the owner after round 3, is an overall score of 7 or above in all three with no finding marked BLOCKER, followed by the owner's own hands-on test. Each prompt ends with a short list of design decisions the owner has settled, so that fresh reviewers judge execution and do not reverse earlier decisions.
 
 Do not let a reviewer call `PreviewInteractTool` or `InjectPreviewGesture`: on Lens Studio 5.23.2 they install a package that breaks compilation.
 
