@@ -104,8 +104,8 @@ const ROPE_GLYPHS: { [K in Connector]: OptionGlyph } = { LANYARD: "zigzag", LIFE
 
 /** The console's instruction for each set-up step. */
 const STEP_LINES: { [K in StepKey]: string } = {
-  ANCHOR: "1  Pinch the anchor you will use.",
-  ROPE: "2  Pinch the rope you will use.",
+  ANCHOR: "Step 1 of 2: Pinch the anchor you will use.",
+  ROPE: "Step 2 of 2: Pinch the rope you will use.",
 };
 const DROP_HINT = "Look at the floor below, then pinch Measure";
 
@@ -125,6 +125,8 @@ const CHIP_WIDTH: { [K in ChipKey]: number } = {
 const CONTROL_BORDER = 0.25;
 /** Gap between controls in a row, and the plate's margin around a row. */
 const GAP = 0.6;
+/** Extra room before "Start over" in the Anchor tray, where its dividing rule stands. */
+const START_OVER_SPLIT = 1.2;
 const ROW_MARGIN = 0.6;
 /** The status chip and the drop hint: their height, and their centre above the top of what is showing. */
 const STATUS_HEIGHT = 2.6;
@@ -210,6 +212,8 @@ export class TetherRailUI extends BaseScriptComponent {
   };
   private chipValue: Map<ChipKey, Text> = new Map();
   private editGlyph: Material | null = null;
+  /** The thin rule that sets "Start over" apart from the anchor choices. */
+  private startOverDivider: SceneObject | null = null;
   private console: SceneObject | null = null;
   private consoleRect: RailRect = { left: 0, right: 0, top: 0, bottom: 0 };
   private stepText: Text | null = null;
@@ -347,7 +351,7 @@ export class TetherRailUI extends BaseScriptComponent {
     if (!c || !c.host.isEnabledInHierarchy) {
       return null;
     }
-    const below = new vec3(0, -this.targetHeightCm / 2 - ROW_MARGIN - 0.5, 0);
+    const below = new vec3(0, -this.targetHeightCm / 2 - ROW_MARGIN - 1.5, 0);
     return c.host.getTransform().getWorldTransform().multiplyPoint(below);
   }
 
@@ -505,7 +509,7 @@ export class TetherRailUI extends BaseScriptComponent {
       this.disclaimerText,
       0.84,
       this.railY - h / 2 - 1.5,
-      withAlpha(COLOR.text, 0.55),
+      withAlpha(COLOR.text, 0.85),
     );
   }
 
@@ -579,6 +583,20 @@ export class TetherRailUI extends BaseScriptComponent {
     }
     this.makeAction(this.rows.ANCHOR, "StartOverButton", "Start\nover", 6.6, () =>
       this.onStartOver.invoke(),
+    );
+    // "Start over" is not a choice: a neutral outline, no fill, behind a thin rule.
+    const startOver = this.controls.get("StartOverButton")!;
+    startOver.plate.borderColor = withAlpha(COLOR.text, 0.8);
+    startOver.plate.backgroundColor = withAlpha(COLOR.text, 0);
+    this.startOverDivider = child(this.rows.ANCHOR, "StartOverDivider");
+    this.rounded(
+      this.startOverDivider,
+      new vec2(0.16, this.targetHeightCm * 0.7),
+      0.08,
+      withAlpha(COLOR.steel, 0.85),
+      withAlpha(COLOR.steel, 0.85),
+      0,
+      1,
     );
     this.arrangeAnchorRow(false);
     const ropeW = Math.max(...ROPES.map((r) => this.optionWidth(CONNECTOR_NAMES[r])));
@@ -678,14 +696,23 @@ export class TetherRailUI extends BaseScriptComponent {
    * Lays the named controls of a row out left to right, centred on x = 0 (after
    * `lead` units kept free at the left), and sizes the tray plate to them.
    */
-  private arrange(key: RowKey, names: string[], lead: number = 0): void {
+  private arrange(
+    key: RowKey,
+    names: string[],
+    lead: number = 0,
+    splitBeforeLast: number = 0,
+  ): void {
     const items = names.map((n) => this.controls.get(n)!);
-    const total = lead + items.reduce((a, c) => a + c.width, 0) + GAP * (items.length - 1);
+    const total =
+      lead + splitBeforeLast + items.reduce((a, c) => a + c.width, 0) + GAP * (items.length - 1);
     let x = -total / 2 + lead;
-    for (const c of items) {
+    items.forEach((c, i) => {
+      if (i === items.length - 1) {
+        x += splitBeforeLast;
+      }
       c.host.getTransform().setLocalPosition(new vec3(x + c.width / 2, 0, 0));
       x += c.width + GAP;
-    }
+    });
     this.rowWidth[key] = total;
     const plate = this.rowPlate[key];
     if (plate) {
@@ -700,7 +727,19 @@ export class TetherRailUI extends BaseScriptComponent {
     if (startOver) {
       startOver.host.enabled = withStartOver;
     }
-    this.arrange("ANCHOR", withStartOver ? names.concat("StartOverButton") : names);
+    if (!withStartOver || !startOver) {
+      this.arrange("ANCHOR", names);
+      if (this.startOverDivider) this.startOverDivider.enabled = false;
+      return;
+    }
+    this.arrange("ANCHOR", names.concat("StartOverButton"), 0, START_OVER_SPLIT);
+    if (this.startOverDivider) {
+      const left = startOver.host.getTransform().getLocalPosition().x - startOver.width / 2;
+      this.startOverDivider.enabled = true;
+      this.startOverDivider
+        .getTransform()
+        .setLocalPosition(new vec3(left - (GAP + START_OVER_SPLIT) / 2, 0, 0));
+    }
   }
 
   /** A dark backing plate with its thin border, behind a row or a line of text. */
@@ -1028,7 +1067,8 @@ export class TetherRailUI extends BaseScriptComponent {
     c.plate.backgroundColor = withAlpha(tint, open ? 0.3 : 0);
     setTextColor(t, warn ? COLOR.amber : COLOR.text);
     if (key === "DROP" && this.editGlyph) {
-      this.editGlyph.mainPass.baseColor = withAlpha(tint, open ? 1 : 0.8);
+      // The pencil hides while its tray is open (the tray is the editing).
+      this.editGlyph.mainPass.baseColor = withAlpha(tint, open ? 0 : 0.8);
     }
   }
 
@@ -1037,8 +1077,11 @@ export class TetherRailUI extends BaseScriptComponent {
     if (!c) {
       return;
     }
-    // Options on show are the thing to press: bright outlines; the picked one filled.
-    c.plate.backgroundColor = withAlpha(COLOR.ice, selected ? 0.25 : 0.06);
+    // Options on show are the thing to press: outlined; the picked one filled, with a full
+    // bright border twice as heavy, so it cannot be mistaken for the others.
+    c.plate.backgroundColor = withAlpha(COLOR.ice, selected ? 0.45 : 0.06);
+    c.plate.borderColor = withAlpha(COLOR.ice, selected ? 1 : 0.55);
+    c.plate.borderSize = selected ? CONTROL_BORDER * 2 : CONTROL_BORDER;
     if (c.glyph && c.glyphMat && c.glyphKind) {
       showMesh(c.glyph, optionGlyph(c.glyphKind, selected), c.glyphMat).setRenderOrder(
         ORDER.hudText,
