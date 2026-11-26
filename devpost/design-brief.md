@@ -17,7 +17,7 @@ I'm the person on a warehouse maintenance crew who decides where everyone clips 
 - Type: overlay. The line, the small model, the figure and the warnings are the product, and they sit on a real platform.
 - What the real version would sense: the platform edge, the anchor points, obstacles beside the edge, and how far down the lower floor is.
 - Stand-in for the preview:
-  - The Lens draws its own stand-in site: a platform edge, the floor 3 metres below, one steel column beside the edge, and three anchor points at the work spot (one at foot level on the deck, one at chest height on a post, one on a beam overhead). The site is solid and looks like a real place, a small warehouse mezzanine with a drop, so the demo shows the situation the tool is for. It stays clearly separate from the tool: the place is solid and muted, the tool is thin bright lines, and a small caption on the deck says it is a stand-in site.
+  - The Lens draws its own stand-in site: a platform edge, the floor 3 metres below, one steel column beside the edge, and three anchor points at the work spot (one at foot level on the deck, one at shoulder height on a post, one on a beam overhead). The site is solid and looks like a real place, a small warehouse mezzanine with a drop, so the demo shows the situation the tool is for. It stays clearly separate from the tool: the place is solid and muted, the tool is thin bright lines, and a small caption on the deck says it is a stand-in site.
   - I don't want to pretend the glasses found the anchor by themselves. Each anchor has a big marker and I pinch the one I'm using. That's my "found it" step.
   - The rope type is picked from two big buttons: 6-foot shock-absorbing rope, or overhead retractable lifeline.
   - For the height of the drop, I look at the floor below and pinch Measure, and the Lens works out the height from where my look lands. In the preview the measurement lands on the stand-in floor. Plus and minus buttons next to the number let me correct it by hand, because I don't trust any sensor completely at that distance.
@@ -54,7 +54,7 @@ I'm the person on a warehouse maintenance crew who decides where everyone clips 
 ## Done criteria
 Each one can be checked in Lens Studio's preview.
 1. Clipped at my feet. I pinch the foot-level anchor and the 6-foot rope. The line turns amber and the card says the free fall is too long for this rope: 3.35 m against a 1.83 m limit.
-2. Clipped at chest height. I pinch the post anchor with the same rope. I hear "Clearance short", the card says short by 0.81 m, and in the small model the figure's legs go through the floor.
+2. Clipped at shoulder height. I pinch the post anchor with the same rope. I hear "Clearance short", the card says short by 0.81 m, and in the small model the figure's legs go through the floor.
 3. The fix, and the swing. I pinch the overhead anchor and the retractable lifeline. I get "Clear" with 0.41 m spare and the figure rises. I walk sideways, and at about 1.0 m the line turns amber with "Swing hazard" and an arrow to the column. I walk back and it clears.
 4. Measuring the drop. I look at the floor below and pinch Measure, and it reads 3.0 m. With the overhead lifeline picked, I press minus to 2.5 m and the 0.41 m of spare becomes short by 0.09 m.
 5. Showing the working. I press the sources button and see the assumptions and where each number comes from, including the 17.5 ft total worked with the official manual's method. I press it again and it's gone.
