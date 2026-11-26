@@ -29,13 +29,11 @@
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
     cameraObject: false
-    deadZoneDeg: false
     distanceCm: false
-    followPitch: false
     followSpeed: false
-    heightCm: false
+    maxLagDeg: false
     maxPitchDownDeg: false
-    sideCm: false
+    maxPitchUpDeg: false
   ScriptTypesHidden:
     {}
   ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
@@ -47,28 +45,24 @@
   DefaultScriptInputs:
     - cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       distanceCm: !<float> 60.000000
-      heightCm: !<float> -30.000000
-      sideCm: !<float> 0.000000
+      maxLagDeg: 2.500000
       followSpeed: !<float> 4.000000
-      deadZoneDeg: !<float> 20.000000
-      followPitch: false
       maxPitchDownDeg: !<float> 45.000000
+      maxPitchUpDeg: !<float> 20.000000
   ScriptTypes:
     -
       {}
   InputLines:
-    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">TetherFollow – keeps this panel in front of the wearer</span>"}'
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">TetherFollow – keeps the HUD inside the narrow view</span>"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"References"}'
     - '// @input SceneObject cameraObject {"hint":"The camera (head) object to follow"}'
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Settings"}'
-    - '// @input float distanceCm = 60 {"hint":"Distance in front of the eyes, cm", "widget":"slider", "min":30, "max":200, "step":1}'
-    - '// @input float heightCm = -30 {"hint":"Height relative to eye level, cm (negative is below)", "widget":"slider", "min":-80, "max":40, "step":1}'
-    - '// @input float sideCm {"hint":"Sideways offset, cm (positive is to the right)", "widget":"slider", "min":-60, "max":60, "step":1}'
-    - '// @input float followSpeed = 4 {"hint":"Follow speed (higher is snappier; 0 snaps)", "widget":"slider", "min":0, "max":20, "step":0.5}'
-    - '// @input float deadZoneDeg = 20 {"hint":"Wearer must turn this many degrees before the panel re-centres", "widget":"slider", "min":0, "max":90, "step":1}'
-    - '// @input bool followPitch {"hint":"Also follow looking up and down (keeps a card in view); off keeps a fixed height, like a chest-height panel"}'
-    - '// @input float maxPitchDownDeg = 45 {"hint":"With followPitch: the most the panel goes below eye level, degrees", "widget":"slider", "min":0, "max":80, "step":1}'
+    - '// @input float distanceCm = 80 {"hint":"Distance from the eyes to the HUD plane, cm", "widget":"slider", "min":40, "max":150, "step":1}'
+    - '// @input float maxLagDeg = 2.5 {"hint":"Largest angle the HUD may trail the head, degrees (keeps it inside the view)", "widget":"slider", "min":0, "max":10, "step":0.5}'
+    - '// @input float followSpeed = 5 {"hint":"Follow speed (higher is snappier)", "widget":"slider", "min":0, "max":20, "step":0.5}'
+    - '// @input float maxPitchDownDeg = 45 {"hint":"Follows looking down to this pitch, degrees; below it the HUD waits above", "widget":"slider", "min":0, "max":80, "step":1}'
+    - '// @input float maxPitchUpDeg = 20 {"hint":"Follows looking up to this pitch, degrees", "widget":"slider", "min":0, "max":40, "step":1}'
     - '// @ui {"widget":"group_end"}'

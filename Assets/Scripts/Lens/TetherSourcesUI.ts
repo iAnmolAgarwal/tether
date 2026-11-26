@@ -1,183 +1,200 @@
 /**
- * TetherSourcesUI: the sources and assumptions card. A passive view.
+ * TetherSourcesUI: "How this is worked out", the sources and assumptions card,
+ * in short pages (docs/visual-direction.md section 9). A passive view.
  *
- * Owns: one card (UIKit RoundedRectangle backing + one wrapped text block)
- * that shows exactly what Core/describeSources returns: the disclaimer, each
- * constant with its current value and source, the worked 17.5 ft figure and
- * the stated assumptions.
- * Setters: show(card), hide. Getters for tests: isShowing, getText.
+ * Owns: one card in the HUD plane that replaces the status card and model
+ * while open: a page title with "n/5", then rows (label left, value right,
+ * where it comes from beneath at 65%) or short paragraphs. Every word and
+ * number comes from Core: describeSources split by sourcesPages.
+ * Setters: show(pages, index), hide. Getters for tests: isShowing, getText, getAllText, getPageLabel.
  * Must not: write any number or source of its own.
  */
 import { RoundedRectangle } from "SpectaclesUIKit.lspkg/Scripts/Visuals/RoundedRectangle/RoundedRectangle";
-import { SourcesCard } from "../Core/index";
+import { SourcesPage } from "../Core/index";
+import { CAP, CHAR_WIDTH_PER_CAP, COLOR, ORDER, child, makeText, withAlpha } from "./TetherTheme";
 
 @component
 export class TetherSourcesUI extends BaseScriptComponent {
-    @ui.label('<span style="color: #60A5FA;">TetherSourcesUI – sources and assumptions card</span>')
-    @ui.separator
-    @ui.group_start("References")
-    @input
-    @hint("Host for the card backing (RoundedRectangle)")
-    backingHost: SceneObject;
+  @ui.label('<span style="color: #60A5FA;">TetherSourcesUI – how this is worked out (paged)</span>')
+  @ui.separator
+  @ui.group_start("Settings")
+  @input
+  @widget(new SliderWidget(20, 45, 0.5))
+  @hint("Card width in the HUD plane, cm")
+  widthCm: number = 38;
 
-    @input
-    @hint("Host for the text block")
-    textHost: SceneObject;
-    @ui.group_end
+  @input
+  @widget(new SliderWidget(10, 30, 0.5))
+  @hint("Card height in the HUD plane, cm")
+  heightCm: number = 21;
+  @ui.group_end
+  private root: SceneObject | null = null;
+  private pool: Text[] = [];
+  private pages: SourcesPage[] = [];
+  private index = 0;
+  private showing = false;
+  private built = false;
 
-    @ui.separator
-    @ui.group_start("Settings")
-    @input
-    @widget(new SliderWidget(30, 80, 1))
-    @hint("Card width, cm")
-    widthCm: number = 40;
+  onAwake(): void {
+    this.createEvent("OnStartEvent").bind(() => this.build());
+  }
 
-    @input
-    @widget(new SliderWidget(20, 70, 1))
-    @hint("Card height, cm")
-    heightCm: number = 46;
+  show(pages: SourcesPage[], index: number): void {
+    this.build();
+    this.pages = pages;
+    this.index = Math.max(0, Math.min(pages.length - 1, index));
+    this.render();
+    this.showing = true;
+    if (this.root) this.root.enabled = true;
+  }
 
-    @input
-    @widget(new SliderWidget(10, 80, 1))
-    @hint("Text size")
-    textSize: number = 40;
+  hide(): void {
+    this.showing = false;
+    if (this.root) this.root.enabled = false;
+  }
 
-    @input
-    @widget(new SliderWidget(30, 140, 1))
-    @hint("Characters per line before wrapping")
-    wrapChars: number = 78;
+  isShowing(): boolean {
+    return this.showing;
+  }
 
-    @input("vec4", "{0.06, 0.08, 0.12, 0.85}")
-    @widget(new ColorWidget())
-    @hint("Card backing colour")
-    backingColor: vec4 = new vec4(0.06, 0.08, 0.12, 0.85);
-    @ui.group_end
+  /** "2/5". */
+  getPageLabel(): string {
+    return this.pages.length > 0 ? this.index + 1 + "/" + this.pages.length : "";
+  }
 
-    private text: Text | null = null;
-    private alignFrames = 0;
-    private showing = false;
-    private built = false;
+  getPageIndex(): number {
+    return this.index;
+  }
 
-    onAwake(): void {
-        this.createEvent("OnStartEvent").bind(() => this.build());
-        this.createEvent("UpdateEvent").bind(() => this.alignText());
+  /** Text of the page now showing. */
+  getText(): string {
+    return this.pool
+      .filter((t) => t.getSceneObject().enabled)
+      .map((t) => t.text)
+      .join("\n");
+  }
+
+  /** Text of every page (tests check the whole card). */
+  getAllText(): string {
+    return this.pages
+      .map((p) =>
+        [p.title]
+          .concat(p.rows.map((r) => r.label + ": " + r.value + "\n" + r.source))
+          .concat(p.paragraphs)
+          .join("\n"),
+      )
+      .join("\n");
+  }
+
+  private build(): void {
+    if (this.built) {
+      return;
     }
+    this.built = true;
+    this.root = child(this.sceneObject, "SourcesRoot");
+    const plateObj = child(this.root, "SourcesPlate");
+    plateObj.getTransform().setLocalPosition(new vec3(0, 0, -0.3));
+    const plate = plateObj.createComponent(RoundedRectangle.getTypeName()) as RoundedRectangle;
+    plate.size = new vec2(this.widthCm, this.heightCm);
+    plate.cornerRadius = 1.4;
+    plate.blendMode = 1;
+    plate.backgroundColor = withAlpha(COLOR.plate, 0.62);
+    plate.border = true;
+    plate.borderSize = 0.12;
+    plate.borderColor = withAlpha(COLOR.ice, 0.35);
+    plate.renderOrder = ORDER.hudPlate;
+    plate.initialize();
+    plate.renderMeshVisual.mainMaterial.mainPass.depthTest = false;
+    this.root.enabled = false;
+  }
 
-    /** Centres the rendered text block on the card once it has been laid out. */
-    private alignText(): void {
-        if (this.alignFrames <= 0 || !this.text || !this.textHost) {
-            return;
-        }
-        this.alignFrames--;
-        if (this.alignFrames > 0) {
-            return;
-        }
-        const r = this.text.getBoundingBox();
-        const t = this.textHost.getTransform();
-        const p = t.getLocalPosition();
-        const cx = (r.left + r.right) / 2;
-        const cy = (r.bottom + r.top) / 2;
-        t.setLocalPosition(new vec3(p.x - cx, p.y - cy, p.z));
+  private text(i: number): Text {
+    while (this.pool.length <= i) {
+      const t = makeText(child(this.root!, "Line" + this.pool.length), "", {
+        capCm: CAP.sourcesSource,
+        align: "left",
+      });
+      this.pool.push(t);
     }
+    const t = this.pool[i];
+    t.getSceneObject().enabled = true;
+    return t;
+  }
 
-    show(card: SourcesCard): void {
-        this.build();
-        const lines: string[] = [];
-        const add = (t: string, indent: string = ""): void => {
-            this.wrap(t, this.wrapChars, indent).forEach((l) => lines.push(l));
-        };
-        lines.push("SOURCES AND ASSUMPTIONS");
-        add(card.disclaimer);
-        lines.push("");
-        for (const e of card.entries) {
-            add(e.text + (e.adjustable ? " (adjustable)" : "") + ". " + e.source, "   ");
-        }
-        lines.push("");
-        add(card.worked);
-        lines.push("");
-        for (const a of card.assumptions) {
-            add("- " + a, "   ");
-        }
-        if (this.text) {
-            this.text.text = lines.join("\n");
-        }
-        this.setShown(true);
-        this.alignFrames = 2;
+  private lines(text: string, cap: number, width: number): number {
+    const perLine = Math.max(10, Math.floor(width / (cap * CHAR_WIDTH_PER_CAP)));
+    return Math.max(1, Math.ceil(text.length / perLine));
+  }
+
+  private place(
+    t: Text,
+    text: string,
+    cap: number,
+    x: number,
+    y: number,
+    align: "left" | "right",
+    color: vec4,
+    wrapWidth: number,
+  ): void {
+    t.text = text;
+    t.size = Math.round(cap * (100 / 1.66));
+    t.textFill.color = color;
+    t.horizontalAlignment =
+      align === "right" ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+    t.verticalAlignment = VerticalAlignment.Bottom;
+    const w = wrapWidth > 0 ? wrapWidth : 0.01;
+    const x0 = align === "right" ? -w : 0;
+    t.worldSpaceRect = Rect.create(x0, x0 + w, -0.01, 0);
+    t.horizontalOverflow = wrapWidth > 0 ? HorizontalOverflow.Wrap : HorizontalOverflow.Overflow;
+    t.verticalOverflow = VerticalOverflow.Overflow;
+    t.getSceneObject()
+      .getTransform()
+      .setLocalPosition(new vec3(x, y, 0));
+  }
+
+  private render(): void {
+    if (!this.root || this.pages.length === 0) {
+      return;
     }
-
-    hide(): void {
-        this.setShown(false);
+    this.pool.forEach((t) => (t.getSceneObject().enabled = false));
+    const page = this.pages[this.index];
+    const left = -this.widthCm / 2 + 1.4;
+    const right = this.widthCm / 2 - 1.4;
+    const width = right - left;
+    let y = this.heightCm / 2 - 1.2;
+    let n = 0;
+    const head = this.text(n++);
+    this.place(
+      head,
+      page.title + "   " + this.getPageLabel(),
+      CAP.sourcesRow,
+      left,
+      y,
+      "left",
+      COLOR.ice,
+      0,
+    );
+    y -= CAP.sourcesRow * 2.2;
+    const rowGap = CAP.sourcesRow * 0.55;
+    for (const r of page.rows) {
+      this.place(this.text(n++), r.label, CAP.sourcesRow, left, y, "left", COLOR.text, 0);
+      this.place(this.text(n++), r.value, CAP.sourcesRow, right, y, "right", COLOR.text, 0);
+      y -= CAP.sourcesRow * 1.7;
+      this.place(
+        this.text(n++),
+        r.source,
+        CAP.sourcesSource,
+        left,
+        y,
+        "left",
+        withAlpha(COLOR.text, 0.65),
+        width,
+      );
+      y -= this.lines(r.source, CAP.sourcesSource, width) * CAP.sourcesSource * 1.75 + rowGap;
     }
-
-    /** Greedy word wrap; continuation lines get `indent`. */
-    private wrap(text: string, width: number, indent: string): string[] {
-        const words = text.split(" ");
-        const out: string[] = [];
-        let line = "";
-        for (const w of words) {
-            const next = line.length === 0 ? w : line + " " + w;
-            if (next.length > width && line.length > 0) {
-                out.push(line);
-                line = indent + w;
-            } else {
-                line = next;
-            }
-        }
-        if (line.length > 0) {
-            out.push(line);
-        }
-        return out;
+    for (const p of page.paragraphs) {
+      this.place(this.text(n++), p, CAP.sourcesSource, left, y, "left", COLOR.text, width);
+      y -= this.lines(p, CAP.sourcesSource, width) * CAP.sourcesSource * 1.75 + rowGap;
     }
-
-    isShowing(): boolean {
-        return this.showing;
-    }
-
-    getText(): string {
-        return this.text ? this.text.text : "";
-    }
-
-    private build(): void {
-        if (this.built) {
-            return;
-        }
-        this.built = true;
-        if (!this.backingHost || !this.textHost) {
-            print("TetherSourcesUI: backingHost or textHost not wired. Card not built.");
-            return;
-        }
-        const back = this.backingHost.createComponent(RoundedRectangle.getTypeName()) as RoundedRectangle;
-        back.size = new vec2(this.widthCm, this.heightCm);
-        back.cornerRadius = 1.5;
-        back.backgroundColor = this.backingColor;
-        back.renderOrder = 220;
-        back.initialize();
-        // Overlay: stand-in geometry near the wearer must not cut through the card.
-        back.renderMeshVisual.mainMaterial.mainPass.depthTest = false;
-
-        // The block is centred on the card after layout (alignText).
-        this.textHost.getTransform().setLocalPosition(new vec3(0, 0, 0.5));
-        const t = this.textHost.createComponent("Component.Text") as Text;
-        t.size = this.textSize;
-        t.depthTest = false;
-        t.setRenderOrder(221);
-        t.horizontalAlignment = HorizontalAlignment.Left;
-        // Lines are wrapped in code (see wrap); the block is centred on the card.
-        t.horizontalOverflow = HorizontalOverflow.Overflow;
-        t.verticalOverflow = VerticalOverflow.Overflow;
-        t.verticalAlignment = VerticalAlignment.Center;
-        t.textFill.color = new vec4(0.93, 0.95, 0.97, 1);
-        this.text = t;
-        this.setShown(false);
-    }
-
-    private setShown(on: boolean): void {
-        this.showing = on;
-        if (this.backingHost) {
-            this.backingHost.enabled = on;
-        }
-        if (this.textHost) {
-            this.textHost.enabled = on;
-        }
-    }
+  }
 }

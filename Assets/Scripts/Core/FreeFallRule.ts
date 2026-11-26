@@ -13,8 +13,8 @@ import { Settings, NUMERIC_TOLERANCE_M } from "./Constants";
  * @param anchorHeight anchor height above the deck, metres (finite)
  */
 export function computeFreeFall(anchorHeight: number, settings: Settings): number {
-    const raw = settings.lanyardLength + settings.dRingHeight - anchorHeight;
-    return raw > 0 ? raw : 0;
+  const raw = settings.lanyardLength + settings.dRingHeight - anchorHeight;
+  return raw > 0 ? raw : 0;
 }
 
 /**
@@ -24,8 +24,8 @@ export function computeFreeFall(anchorHeight: number, settings: Settings): numbe
  * @param anchorHeight anchor height above the deck, metres (finite)
  */
 export function checkFreeFall(anchorHeight: number, settings: Settings): FreeFallResult {
-    const freeFall = computeFreeFall(anchorHeight, settings);
-    const limit = settings.freeFallRating;
-    const passes = freeFall <= limit + NUMERIC_TOLERANCE_M;
-    return { freeFall, limit, excess: passes ? 0 : freeFall - limit, passes };
+  const freeFall = computeFreeFall(anchorHeight, settings);
+  const limit = settings.freeFallRating;
+  const passes = freeFall <= limit + NUMERIC_TOLERANCE_M;
+  return { freeFall, limit, excess: passes ? 0 : freeFall - limit, passes };
 }

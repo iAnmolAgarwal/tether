@@ -28,19 +28,17 @@
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
-    anchorColor: false
     anchorsHost: false
     deckDepthM: false
     deckLeftM: false
     deckRightM: false
-    edgeColor: false
-    floorDepthM: false
     floorHost: false
-    hazardColor: false
-    lineWidthCm: false
-    structureColor: false
+    floorOutM: false
+    litMaterial: false
+    showProps: false
     structureHost: false
     unlitMaterial: false
+    worldBrightness: false
   ScriptTypesHidden:
     {}
   ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
@@ -51,45 +49,35 @@
     []
   DefaultScriptInputs:
     - unlitMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      litMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       structureHost: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       anchorsHost: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       floorHost: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
-      structureColor: !<Vec4> {x: 0.720000, y: 0.740000, z: 0.780000, w: 1.000000}
-      edgeColor: !<Vec4> {x: 0.950000, y: 0.950000, z: 0.950000, w: 1.000000}
-      anchorColor: !<Vec4> {x: 0.750000, y: 0.850000, z: 0.950000, w: 1.000000}
-      lineWidthCm: 1.200000
       deckLeftM: 2.500000
       deckRightM: !<float> 3.000000
       deckDepthM: !<float> 4.000000
-      floorDepthM: !<float> 4.000000
-      hazardColor: !<Vec4> {x: 1.000000, y: 0.620000, z: 0.100000, w: 1.000000}
+      floorOutM: !<float> 8.000000
+      worldBrightness: 0.850000
+      showProps: true
   ScriptTypes:
     -
       {}
   InputLines:
-    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">TetherSite – stand-in deck, floor, column, anchors</span>"}'
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">TetherSite – stand-in mezzanine, drop, column, anchors</span>"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"References"}'
-    - '// @input Asset.Material unlitMaterial {"hint":"Unlit material cloned and tinted for every stand-in line"}'
-    - '// @input SceneObject structureHost {"hint":"Child host for the deck, edge, column, post and beam outlines"}'
-    - '// @input SceneObject anchorsHost {"hint":"Child host for the three anchor rings"}'
-    - '// @input SceneObject floorHost {"hint":"Child host for the lower floor outline and its collider (Measure ray target)"}'
-    - '// @ui {"widget":"group_end"}'
-    - '// @ui {"widget":"separator"}'
-    - '// @ui {"widget":"group_start", "label":"Look"}'
-    - '// @input vec4 structureColor = "{0.72, 0.74, 0.78, 1}" {"hint":"Stand-in outline colour (light grey: the display is additive)", "widget":"color"}'
-    - '// @input vec4 edgeColor = "{0.95, 0.95, 0.95, 1}" {"hint":"Deck edge colour (brightest line in the stand-in)", "widget":"color"}'
-    - '// @input vec4 anchorColor = "{0.75, 0.85, 0.95, 1}" {"hint":"Anchor ring colour", "widget":"color"}'
-    - '// @input float lineWidthCm = 1.2 {"hint":"Outline width, cm", "widget":"slider", "min":0.3, "max":4, "step":0.1}'
+    - '// @input Asset.Material unlitMaterial {"hint":"Flat (unlit) material for tool graphics on the site (anchor rings, hazard shell)"}'
+    - '// @input Asset.Material litMaterial {"hint":"Lit material cloned and tinted for the solid stand-in surfaces"}'
+    - '// @input SceneObject structureHost {"hint":"StandInSite: root of all stand-in geometry (switch off for a real device)"}'
+    - '// @input SceneObject anchorsHost {"hint":"Child host for the three anchor rings (tool graphics, not stand-in)"}'
+    - '// @input SceneObject floorHost {"hint":"Child host (under StandInSite) for the lower floor and its collider"}'
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Drawn extents (display only, metres)"}'
-    - '// @input float deckLeftM = 2.5 {"hint":"Deck drawn to the left of the work spot, metres", "widget":"slider", "min":1, "max":6, "step":0.5}'
-    - '// @input float deckRightM = 3 {"hint":"Deck drawn to the right of the work spot, metres", "widget":"slider", "min":1, "max":6, "step":0.5}'
-    - '// @input float deckDepthM = 4 {"hint":"Deck drawn back from the edge, metres", "widget":"slider", "min":1, "max":8, "step":0.5}'
-    - '// @input float floorDepthM = 4 {"hint":"Lower floor drawn out from the deck face, metres", "widget":"slider", "min":1, "max":8, "step":0.5}'
-    - '// @ui {"widget":"group_end"}'
-    - '// @ui {"widget":"separator"}'
-    - '// @ui {"widget":"group_start", "label":"Hazard highlight"}'
-    - '// @input vec4 hazardColor = "{1.0, 0.62, 0.1, 1}" {"hint":"Column outline colour while it is the swing hazard", "widget":"color"}'
+    - '// @input float deckLeftM = 3 {"hint":"Deck to the left of the work spot, metres", "widget":"slider", "min":1, "max":6, "step":0.5}'
+    - '// @input float deckRightM = 3.5 {"hint":"Deck to the right of the work spot, metres", "widget":"slider", "min":1, "max":6, "step":0.5}'
+    - '// @input float deckDepthM = 4 {"hint":"Deck back from the edge, metres", "widget":"slider", "min":1, "max":8, "step":0.5}'
+    - '// @input float floorOutM = 8 {"hint":"Lower floor out from the deck edge, metres", "widget":"slider", "min":2, "max":12, "step":0.5}'
+    - '// @input float worldBrightness = 0.85 {"hint":"Brightness of the solid stand-in surfaces (lower it rather than brightening the tool)", "widget":"slider", "min":0.3, "max":1.2, "step":0.05}'
+    - '// @input bool showProps = true {"hint":"Show the props that give scale (pallet, shelving, guardrail)"}'
     - '// @ui {"widget":"group_end"}'
