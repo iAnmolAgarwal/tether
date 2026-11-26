@@ -607,6 +607,12 @@ export class TetherMain extends BaseScriptComponent {
       ((this.card !== undefined && this.card !== null && this.card.isShowing()) ||
         (this.section !== undefined && this.section !== null && this.section.isVisible()));
     const top = resultsUp ? this.resultsTopCm : this.rail ? this.rail.getTopY() : 0;
+    // "Past the roof edge" stays wholly in view, like a reading card, even looking up.
+    if (resultsUp && this.card && this.card.getTitle() === FIXED_LINES.BEYOND_EDGE) {
+      const cardTop = this.card.getTransform().getLocalPosition().y;
+      this.hudFollow.setExtents(top, cardTop - this.card.getHeight(), true);
+      return;
+    }
     if (this.rail && this.cautionShown && this.rail.isStatusShowing()) {
       this.hudFollow.setExtents(top, this.rail.getStatusBottomY(), true);
     } else {
@@ -649,6 +655,7 @@ export class TetherMain extends BaseScriptComponent {
       this.titleFor(ev.primary),
       formatConsequence(ev.failures[0], settings),
       fix ? formatFix(fix) : "",
+      fix !== null && fix.kind === "NONE",
     );
   }
 
@@ -1178,8 +1185,9 @@ export class TetherMain extends BaseScriptComponent {
 
   /**
    * The out-of-view cue: off the slab it points back to the nearest point of
-   * the deck (whichever side the wearer left by); otherwise at the column
-   * while it is the swing hazard. The column's amber shell follows the hazard.
+   * the deck (whichever side the wearer left by); near an edge it points into
+   * the roof (the caution's words stay direction-neutral); otherwise at the
+   * column while it is the swing hazard. The column's amber shell follows the hazard.
    */
   private updateCue(off: BeyondEdgeFailure | null, ev: Evaluation | null): void {
     const obstacle = ev ? ev.hazardObstacle : null;
@@ -1194,7 +1202,11 @@ export class TetherMain extends BaseScriptComponent {
     const headHeight = localToHeight(worldToLocal(this.siteRoot, eye));
     if (off && this.site) {
       const deck = nearestDeckPoint(this.site.getDeckRect(), this.wearer);
-      this.cue.setTarget(deckToWorld(this.siteRoot, deck, headHeight), "Roof");
+      this.cue.setTarget(deckToWorld(this.siteRoot, deck, headHeight), "Back to roof");
+    } else if (this.nearEdge() && this.site) {
+      const r = this.site.getDeckRect();
+      const middle = vec2((r.minX + r.maxX) / 2, (r.minY + r.maxY) / 2);
+      this.cue.setTarget(deckToWorld(this.siteRoot, middle, headHeight), "Away from edge");
     } else if (obstacle) {
       this.cue.setTarget(
         deckToWorld(this.siteRoot, obstacle.position, headHeight),
@@ -1287,7 +1299,7 @@ export class TetherMain extends BaseScriptComponent {
   /**
    * While the Drop tray is open: a thin ray from just below the tray (under
    * the Measure button) to where the head ray lands, and a floor reticle
-   * there (ice on the lower floor, steel on the deck).
+   * there (amber on the lower floor, so it holds on the terrace; steel on the deck).
    */
   private updateMeasureViz(): void {
     const on =
@@ -1312,7 +1324,7 @@ export class TetherMain extends BaseScriptComponent {
       const rayObj = global.scene.createSceneObject("MeasureRay");
       rayObj.setParent(this.sceneObject);
       this.measureRay = new SegmentSet(1);
-      const rayMat = flatMaterial(base, withAlpha(COLOR.ice, 0.85), true);
+      const rayMat = flatMaterial(base, COLOR.ice, true);
       showMesh(rayObj, this.measureRay.getMesh(), rayMat).setRenderOrder(ORDER.world + 6);
       this.measureRing = global.scene.createSceneObject("MeasureReticle");
       this.measureRing.setParent(this.sceneObject);
@@ -1339,7 +1351,7 @@ export class TetherMain extends BaseScriptComponent {
       this.measureRing
         .getTransform()
         .setWorldRotation(this.siteRoot.getTransform().getWorldRotation());
-      this.measureRingMat.mainPass.baseColor = hit.kind === "floor" ? COLOR.ice : COLOR.steel;
+      this.measureRingMat.mainPass.baseColor = hit.kind === "floor" ? COLOR.amber : COLOR.steel;
     }
   }
 

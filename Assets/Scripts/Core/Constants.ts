@@ -253,7 +253,7 @@ export const DISCLAIMER =
 export const ASSUMPTIONS: readonly string[] = [
   "Two ropes only: the 1.8 m rope (a 6 ft shock-absorbing lanyard) and the retractable lifeline (overhead, self-retracting).",
   "Clearance follows the OSHA Technical Manual method for both ropes. Your equipment's label and manual override these values.",
-  "Swing drop for the lifeline is sqrt(h^2 + r^2) - h, as tabulated in a 3M/Capital Safety manual. The 1.8 m rope adds no drop below its straight-down fall.",
+  "Swing drop for the lifeline is sqrt(h^2 + r^2) - h (h: anchor height above the D-ring; r: your distance from the point under the anchor), as tabulated in a 3M/Capital Safety manual. The 1.8 m rope adds no drop below its straight-down fall.",
   "Obstacle rule (this tool's own conservative assumption, no published source): any obstacle within r of the point under the anchor, on either side, is a strike. Obstacles are treated as lying in the swing plane at fall height, the wearer as a point, and an undamped swing as carrying through to the far side.",
   "Ignores worker weight, anchor strength, rescue, suspension, and the size of the worker and obstacles.",
   "The drop below the roof is measured by sight and can be wrong. Check it by hand.",
