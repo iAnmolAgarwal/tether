@@ -56,7 +56,10 @@ export class TetherCriterion4Measure extends Scenario {
     expect(t.main.getSelection().deckHeightM).toBeCloseTo(2.5, 3);
     expect(t.rail.getDropReadout()).toBe("Drop below: 2.50 m");
     expect(t.primary()).toBe("CLEARANCE_SHORT");
-    expect(t.card.getBody()).toBe("Short by 0.09 m");
+    // Feet stay above the floor: the fall ends inside the safety margin, and nothing passes at 2.50 m.
+    expect(t.card.getBody()).toBe("You stop inside the 0.61 m safety margin: 0.09 m short");
+    expect(t.card.getThird()).toBe("No safe set-up at this drop height");
+    expect(t.model.getFeetBelowFloorM() < 0).toBe(true);
     expect(t.audio.getLastAnnounced()).toBe("CLEARANCE_SHORT");
     expect(t.model.getDifferenceLabel()).toBe("0.09 m short");
 

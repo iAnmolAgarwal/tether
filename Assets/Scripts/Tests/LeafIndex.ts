@@ -9,6 +9,7 @@ import { TetherCriterion3FixAndSwing } from "./TetherCriterion3FixAndSwing";
 import { TetherCriterion4Measure } from "./TetherCriterion4Measure";
 import { TetherCriterion5Sources } from "./TetherCriterion5Sources";
 import { TetherStartOver } from "./TetherStartOver";
+import { TetherEdgeBeforeSetup } from "./TetherEdgeBeforeSetup";
 
 @component
 export class LeafIndex extends BaseScriptComponent {
@@ -19,6 +20,7 @@ export class LeafIndex extends BaseScriptComponent {
     { id: "c3-fix-and-swing", typename: TetherCriterion3FixAndSwing.getTypeName() },
     { id: "c4-measure-drop", typename: TetherCriterion4Measure.getTypeName() },
     { id: "c5-sources", typename: TetherCriterion5Sources.getTypeName() },
+    { id: "edge-before-setup", typename: TetherEdgeBeforeSetup.getTypeName() },
     { id: "start-over", typename: TetherStartOver.getTypeName() },
   ];
 }

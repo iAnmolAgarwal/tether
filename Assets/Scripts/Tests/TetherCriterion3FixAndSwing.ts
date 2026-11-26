@@ -43,6 +43,7 @@ export class TetherCriterion3FixAndSwing extends Scenario {
     expect(t.card.isShowing()).toBe(true);
     expect(t.card.getTitle()).toBe("Clear");
     expect(t.card.getBody()).toBe("0.41 m spare");
+    expect(t.rail.getStatusLine()).toBe("Clear: 0.41 m spare");
     expect(t.model.isVisible()).toBe(true);
     expect(before).toBeCloseTo(3.2, 2);
     expect(during).toBeGreaterThan(1.99); // rising, not jumped
@@ -56,6 +57,10 @@ export class TetherCriterion3FixAndSwing extends Scenario {
     await t.standAt(0.5, 0);
     expect(t.main.isInsideZone()).toBe(true);
     expect(t.zone.isAmber()).toBe(false);
+    // The status chip stays and updates as the wearer moves (the swing uses some spare).
+    t.log("c3 at 0.5: status=" + t.rail.getStatusLine());
+    expect(t.rail.getStatusLine().indexOf("Clear: ") === 0).toBe(true);
+    expect(t.rail.getStatusLine() !== "Clear: 0.41 m spare").toBe(true);
     await t.standAt(0.95, 0);
     t.log("c3 at 0.95: primary=" + t.primary() + " " + t.headline());
     expect(t.primary()).toBe("CLEAR");
@@ -77,7 +82,10 @@ export class TetherCriterion3FixAndSwing extends Scenario {
     expect(t.primary()).toBe("SWING_HAZARD");
     expect(t.zone.isAmber()).toBe(true);
     expect(t.card.getTitle()).toBe("Swing hazard");
-    expect(t.card.getBody()).toBe("Column in the swing path");
+    expect(t.card.getBody()).toBe("A fall here swings you into the column");
+    expect(t.card.getThird()).toBe("Stay within 1.00 m of the anchor");
+    expect(t.model.getLabel("column")).toBe("Column\n1.00 m from the anchor");
+    expect(t.rail.getStatusLine()).toBe("");
     expect(t.audio.getLastAnnounced()).toBe("SWING_HAZARD");
     expect(ev !== null && ev.hazardObstacle !== null && ev.hazardObstacle.label === "column").toBe(
       true,

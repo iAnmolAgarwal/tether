@@ -3,17 +3,22 @@
  */
 import { Scenario } from "Leaf.lspkg/Scenarios/scenario/Scenario";
 import { expect } from "Leaf.lspkg/Utils/common/Expect";
-import { sleep } from "Leaf.lspkg/Utils/common/Utils";
+import { findSceneObjectByName, sleep } from "Leaf.lspkg/Utils/common/Utils";
 import { Tether } from "./TetherLeafHelpers";
 
-/** 5. Showing the working: "How this is worked out" opens, pages through to the 17.5 ft figure, and closes. */
+/**
+ * 5. Showing the working: "How this is worked out" opens over the rail with
+ * the tray and result card hidden, shows "Page 1 of 10", pages with Next and
+ * Back to the worked example (17.5 ft tied to 3.81 m below the deck), and
+ * closes with its own Close control.
+ */
 @component
 export class TetherCriterion5Sources extends Scenario {
   async run(): Promise<void> {
     const t = new Tether();
     await sleep(1000);
     await t.reset();
-    await t.standAt(0, 0.5, 0, 0);
+    await t.standAt(0, 0.5, 0, 20);
     await t.tap("SourcesButton");
     await sleep(300);
     const all = t.sources.getAllText();
@@ -26,19 +31,30 @@ export class TetherCriterion5Sources extends Scenario {
         all.length,
     );
     expect(t.sources.isShowing()).toBe(true);
-    expect(t.sources.getPageLabel()).toBe("1/5");
+    expect(t.sources.getPageLabel()).toBe("Page 1 of 10");
     expect(t.sources.getText().indexOf("Not a certified safety device") >= 0).toBe(true);
     expect(all.indexOf("Safety margin: 0.61 m") >= 0).toBe(true);
     expect(all.indexOf("Swing-drop limit: 1.20 m (adjustable)") >= 0).toBe(true);
-    // Page to the worked example (page 4).
-    await t.tap("SourcesNextButton");
-    await t.tap("SourcesNextButton");
-    await t.tap("SourcesNextButton");
-    t.log("c5 page " + t.sources.getPageLabel() + ": " + t.sources.getText().substring(0, 80));
-    expect(t.sources.getPageLabel()).toBe("4/5");
+    expect(all.indexOf("sqrt(") < 0).toBe(true);
+    expect(all.indexOf("√(h² + r²) − h") >= 0).toBe(true);
+    // The tray and the result card are hidden while it is open.
+    expect(t.rail.isTrayOpen()).toBe(false);
+    const results = findSceneObjectByName("Results");
+    expect(results !== null && !results.enabled).toBe(true);
+    // Page to the worked example (page 7), back one, forward again.
+    for (let i = 0; i < 6; i++) {
+      await t.tap("SourcesNextButton");
+    }
+    t.log("c5 page " + t.sources.getPageLabel() + ": " + t.sources.getText().substring(0, 120));
+    expect(t.sources.getPageLabel()).toBe("Page 7 of 10");
     expect(t.sources.getText().indexOf("17.5 ft") >= 0).toBe(true);
     expect(t.sources.getText().indexOf("OSHA Technical Manual method") >= 0).toBe(true);
-    await t.tap("SourcesButton");
+    expect(t.sources.getText().indexOf("5.33 m − 1.52 m = 3.81 m below the deck") >= 0).toBe(true);
+    await t.tap("SourcesBackButton");
+    expect(t.sources.getPageLabel()).toBe("Page 6 of 10");
+    await t.tap("SourcesNextButton");
+    expect(t.sources.getPageLabel()).toBe("Page 7 of 10");
+    await t.tap("SourcesCloseButton");
     await sleep(300);
     t.log("c5 closed: showing=" + t.sources.isShowing());
     expect(t.sources.isShowing()).toBe(false);
