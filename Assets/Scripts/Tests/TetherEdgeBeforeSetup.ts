@@ -71,7 +71,8 @@ export class TetherEdgeBeforeSetup extends Scenario {
     expect(t.rail.isStatusShowing()).toBe(true);
     expect(t.rail.isConsoleShowing()).toBe(true);
     expect(t.main.isEdgeWarningUp()).toBe(false);
-    expect(t.cue.isVisible()).toBe(false);
+    // The caution's words name no direction; the cue's arrow points into the roof.
+    expect(t.cue.isVisible()).toBe(true);
     // Back on the deck: it clears.
     await t.standAt(0, 0.5, 0, 20);
     await sleep(400);

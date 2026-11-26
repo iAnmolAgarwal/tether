@@ -29,11 +29,14 @@ import {
   child,
   easeOut,
   glueLastWords,
+  mix,
   setTextColor,
 } from "./TetherTheme";
 
 /** Line box height as a multiple of cap height (measured: 2.84 / 1.66). */
 const LINE_PER_CAP = 1.71;
+/** The fix line: ice lifted towards white, so it holds against a bright backdrop. */
+const FIX_LINE = mix(COLOR.ice, COLOR.text, 0.45);
 
 @component
 export class TetherCardUI extends BaseScriptComponent {
@@ -62,6 +65,7 @@ export class TetherCardUI extends BaseScriptComponent {
   private body: Text | null = null;
   private third: Text | null = null;
   private color: vec4 = COLOR.amber;
+  private thirdColor: vec4 = FIX_LINE;
   private showing = false;
   private clear = false;
   private t = 0;
@@ -74,8 +78,9 @@ export class TetherCardUI extends BaseScriptComponent {
     this.createEvent("UpdateEvent").bind(() => this.tick());
   }
 
-  /** Warning: title, the plain consequence with its number, and the fix. */
-  showWarning(title: string, consequence: string, fix: string = ""): void {
+  /** Warning: title, the plain consequence with its number, and the fix (amber when there is none). */
+  showWarning(title: string, consequence: string, fix: string = "", noFix: boolean = false): void {
+    this.thirdColor = noFix ? COLOR.amber : FIX_LINE;
     this.show(title, consequence, fix, COLOR.amber, false);
   }
 
@@ -267,7 +272,7 @@ export class TetherCardUI extends BaseScriptComponent {
     }
     if (this.title) setTextColor(this.title, this.color, a);
     if (this.body) setTextColor(this.body, COLOR.text, a);
-    if (this.third) setTextColor(this.third, COLOR.ice, a);
+    if (this.third) setTextColor(this.third, this.thirdColor, a);
   }
 
   private tick(): void {

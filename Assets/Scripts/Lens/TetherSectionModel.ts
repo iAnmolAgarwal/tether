@@ -62,6 +62,9 @@ const STACK_CAP = CAP.modelLabel * 0.95;
 const STACK_LABEL_GAP = 1.45;
 /** Stack labels start this far right of the stack's centre line, local units (clear of its end ticks). */
 const STACK_LABEL_OUT = 1.3;
+/** The left "Margin" label: its right end this far (m) left of the Drop stem, and its lift above the dashed line (caps). */
+const MARGIN_LABEL_INSET_M = 0.45;
+const MARGIN_LABEL_LIFT = 1.3;
 /** Half the width of the clearance stack's bar, metres. */
 const STACK_HALF_M = 0.14;
 /** Colour of the difference while the figure is still rising: no verdict yet. */
@@ -79,6 +82,8 @@ export const REPLAY_ICON = 2.8;
 
 /** Half the miniature figure's width, metres (its body never overlaps the column in the swing view). */
 const FIGURE_HALF_WIDTH_M = 0.2;
+/** Clear gap between the figure and the column in the swing's first frame, metres (drawing only). */
+const SWING_START_CLEAR_M = 0.12;
 
 /** A plate rectangle, local units. */
 export interface PlateRect {
@@ -696,7 +701,8 @@ export class TetherSectionModel extends BaseScriptComponent {
       ...r.segments.map((g) => labelWidth(g.text, STACK_CAP)),
     );
     const leftLabels = Math.max(labelWidth("3.00 m", LABEL_CAP), labelWidth("Margin", LABEL_CAP));
-    const left = Math.min(-1.5 * s, (SIDE_DROP_X - 0.2) * s - leftLabels) - PLATE_MARGIN;
+    const left =
+      Math.min(-1.5 * s, (SIDE_DROP_X - MARGIN_LABEL_INSET_M) * s - leftLabels) - PLATE_MARGIN;
     const right = this.stackOutM * s + STACK_LABEL_OUT + lw + PLATE_MARGIN;
     const drawingTop = Math.max(
       (Math.max(r.anchorH, 0) + 0.14) * s + 0.8,
@@ -754,7 +760,11 @@ export class TetherSectionModel extends BaseScriptComponent {
       P,
       "band",
       "Margin",
-      new vec3((dx - 0.2) * this.s, marginY * this.s + LABEL_CAP * 0.9, 0),
+      new vec3(
+        (dx - MARGIN_LABEL_INSET_M) * this.s,
+        marginY * this.s + LABEL_CAP * MARGIN_LABEL_LIFT,
+        0,
+      ),
       "right",
       COLOR.steel,
     );
@@ -832,9 +842,21 @@ export class TetherSectionModel extends BaseScriptComponent {
     const k = r.required > 0 ? this.shownNeed / r.required : 1;
     const stack = new LineMesh();
     const stackAlt = new LineMesh();
+    const lx = x * this.s + STACK_LABEL_OUT;
+    const lay = this.stackLayout(r, this.s, this.shownNeed);
+    // A short leader from each bar's midpoint to its label (labels are pushed apart, bars are not).
+    const leaders = new LineMesh();
+    const leader = (fromY: number, toY: number): void => {
+      leaders.addSegment(
+        new vec3((x + STACK_HALF_M) * this.s + 0.15, fromY, 0),
+        new vec3(lx - 0.25, toY, 0),
+        0.08,
+      );
+    };
     let y = 0;
     r.segments.forEach((seg, i) => {
       const h = seg.metres * k;
+      leader(-(y + h / 2) * this.s, lay.ys[i]);
       (i % 2 === 0 ? stack : stackAlt).addQuad(
         this.m(x - STACK_HALF_M, -y),
         this.m(x + STACK_HALF_M, -y),
@@ -872,10 +894,11 @@ export class TetherSectionModel extends BaseScriptComponent {
       new vec3(bx - 0.4, hi, 0),
     );
     this.mesh(P, "DifferenceBlock", block, "block", verdict, ORDER.hudLine + 5);
+    // The spare (or short) bar is named by the result line below, on its own leader.
+    leader((lo + hi) / 2, lay.diffY);
+    this.mesh(P, "StackLeaders", leaders, "divider", withAlpha(COLOR.steel, 0.9), ORDER.hudLine);
 
     // Labels right of the stack (nothing else is drawn there), kept apart.
-    const lx = x * this.s + STACK_LABEL_OUT;
-    const lay = this.stackLayout(r, this.s, this.shownNeed);
     r.segments.forEach((seg, i) => {
       while (this.stackTexts.length <= i) {
         this.stackTexts.push(
@@ -1030,9 +1053,9 @@ export class TetherSectionModel extends BaseScriptComponent {
 
   // ---- front elevation (swing) ----
 
-  /** Where the swing starts in the drawing: the wearer's r, but never inside the column. */
+  /** Where the swing starts in the drawing: the wearer's r, but always clear of the column. */
   private swingStartR(w: SwingResult): number {
-    return Math.min(w.r, w.nearFace - FIGURE_HALF_WIDTH_M);
+    return Math.min(w.r, w.nearFace - FIGURE_HALF_WIDTH_M - SWING_START_CLEAR_M);
   }
 
   private frontRect(w: SwingResult, s: number): PlateRect {
@@ -1106,14 +1129,15 @@ export class TetherSectionModel extends BaseScriptComponent {
     dim.addSegment(this.m(0, dy - 0.13), this.m(0, dy + 0.13), 0.12);
     dim.addSegment(this.m(w.nearFace, dy - 0.13), this.m(w.nearFace, dy + 0.13), 0.12);
     this.mesh(F, "ColumnDim", dim, "amberDim", COLOR.amber, ORDER.hudLine + 3);
-    // Strike mark: on the column's centre line at the height the body meets it; shown only at the strike.
+    // Strike mark: on the column's centre line at the height the body meets it; shown only at the
+    // strike, drawn under the figure so it never hides the arm.
     const sy = this.strikeHeight(w);
     const strike = new LineMesh();
     const c = this.m(w.nearFace + w.obstacleWidth / 2, sy);
     const k = Math.min(0.55, (w.obstacleWidth * this.s) / 2 + 0.25);
     strike.addSegment(c.add(new vec3(-k, -k, 0)), c.add(new vec3(k, k, 0)), 0.26);
     strike.addSegment(c.add(new vec3(-k, k, 0)), c.add(new vec3(k, -k, 0)), 0.26);
-    this.mesh(F, "Strike", strike, "amber", COLOR.amber, ORDER.hudLine + 7);
+    this.mesh(F, "Strike", strike, "amber", COLOR.amber, ORDER.hudLine + 5);
     this.label(
       F,
       "column",

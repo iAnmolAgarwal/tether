@@ -8,13 +8,13 @@
  * hits), the painted steel mast (amber shell while it is the swing hazard),
  * the post, the gantry frame whose front rail is the overhead beam, a few
  * props for scale (pallet with boxes on the terrace, a short guardrail away
- * from the work spot), a "Stand-in site" sign on a pole at the terrace's outer
- * edge in front of the home pose, and the three anchor rings (tool graphics,
- * 8 cm, facing the wearer, the chosen one lit and larger) each with a small
+ * from the work spot), a low "Stand-in site" plaque on the right-hand kerb,
+ * and the three anchor rings (tool graphics, 8 cm, the chosen one lit and
+ * larger, the others faint once one is chosen) each with a small
  * world label on a dark plate (the anchor's name from Core) that shows while
- * that ring is in view, square on to the eyes beside the ring. The gantry, the
- * post and the mast dim while any part of them stands behind the interface,
- * so nothing bright pokes out beside a card.
+ * that ring is in view, square on to the eyes beside the ring. Every upright
+ * part (gantry, post, mast, kerb, guardrail, props) dims while any part of it
+ * stands behind the interface, so nothing bright pokes out beside a card.
  *
  * In the editor the site stands on the preview scene's own building
  * (`EDITOR_ROOF` in TetherSiteMap): the roof lies on that building's flat
@@ -22,10 +22,10 @@
  * is far below beyond the terrace. No walls are drawn.
  *
  * Separation rule: the WORLD is solid, matte and muted painted steel and
- * concrete (the post is a 5 cm tube; nothing in the world is in the tool's
+ * concrete (the post is a 6 cm tube; nothing in the world is in the tool's
  * colours); the TOOL is thin bright lines in ice, amber and mint. The preview
  * adds the Lens to its scene, so the terrace, which is seen over the lit
- * street, is near white to read as solid. Solid surfaces write depth, so tool
+ * street, is a mid tone that reads as solid without washing out the tool. Solid surfaces write depth, so tool
  * graphics genuinely behind them (the life-size figure below the roof) are
  * hidden; the HUD draws as an overlay and is never hidden.
  *
@@ -68,22 +68,25 @@ const WORLD = {
   seam: rgb(118, 124, 130),
   stripe: rgb(214, 182, 64),
   concrete: rgb(152, 148, 140),
-  /** The terrace: near white, so over the preview's lit street it reads as solid. */
-  terrace: rgb(228, 226, 220),
-  terraceSeam: rgb(150, 148, 142),
-  paint: rgb(118, 128, 142),
+  /** The terrace: a mid tone, solid over the lit street, that the Measure reticle and the hat read against. */
+  terrace: rgb(132, 136, 142),
+  terraceSeam: rgb(100, 104, 110),
+  /** A pale lip round the terrace's three open edges, so its outline is crisp over the street. */
+  terraceEdge: rgb(200, 202, 206),
+  /** The gantry and the guardrail: light enough that the additive display draws them solid. */
+  paint: rgb(158, 168, 182),
   steel: rgb(132, 128, 122),
   /** The column and the post: lighter, so on the additive display they read as solid, still muted. */
   columnPaint: rgb(172, 180, 192),
   postSteel: rgb(178, 174, 166),
-  rail: rgb(186, 156, 64),
+  rail: rgb(224, 190, 84),
   wood: rgb(140, 116, 86),
   cardboard: rgb(158, 132, 96),
 };
 
-/** The "Stand-in site" sign: its text cap height and half its plate's width and height, cm. */
+/** The "Stand-in site" plaque: its text cap height and half its plate's width and height, cm. */
 const SIGN_TEXT = "Stand-in site";
-const SIGN_CAP = 7;
+const SIGN_CAP = 5;
 const SIGN_HALF_W = (SIGN_TEXT.length * SIGN_CAP * 0.73) / 2 + 6;
 const SIGN_HALF_H = SIGN_CAP * 1.2;
 
@@ -92,7 +95,13 @@ const LABEL_CAP = 2;
 /** Half the height of a label's plate at scale 1, cm. */
 const LABEL_PLATE_HALF = LABEL_CAP * 1.1;
 /** Brightness of a stand-in piece while part of it is behind the interface. */
-const DIMMED = 0.3;
+const DIMMED = 0.15;
+/** Anchor ring alpha: every option during set-up, the chosen one, the others once one is chosen. */
+const RING_OPTION = 0.6;
+const RING_CHOSEN = 1;
+const RING_UNCHOSEN = 0.15;
+/** The post's ring: this far towards the wearer from the anchor point, on the bracket's line, m. */
+const POST_RING_Y = 0.03;
 
 /** A stand-in piece that dims behind the interface: where to test it, and its materials. */
 interface Dimmable {
@@ -192,12 +201,12 @@ export class TetherSite extends BaseScriptComponent {
     }
   }
 
-  /** Lights the chosen anchor ring at 100% and a third larger; the others stay at 55%. */
+  /** Lights the chosen anchor ring fully and a little larger; the others dim right down. */
   setChosenAnchor(which: DemoAnchor | null): void {
     this.build();
     this.chosen = which;
     this.rings.forEach((m, a) => {
-      m.mainPass.baseColor = withAlpha(COLOR.ice, a === which ? 1 : 0.4);
+      m.mainPass.baseColor = withAlpha(COLOR.ice, this.ringAlpha(a));
       const o = this.ringObjs.get(a);
       if (o) {
         const k = a === which ? 1.15 : 1;
@@ -237,7 +246,7 @@ export class TetherSite extends BaseScriptComponent {
       const side = vec3.up().cross(world.sub(eye)).normalize().uniformScale(4.5);
       const behind =
         blocked && (blocked(world) || blocked(world.add(side)) || blocked(world.sub(side))) ? 0 : 1;
-      m.mainPass.baseColor = withAlpha(COLOR.ice, (a === this.chosen ? 1 : 0.3) * near * behind);
+      m.mainPass.baseColor = withAlpha(COLOR.ice, this.ringAlpha(a) * near * behind);
     });
     this.ringLabels.forEach((t, a) => {
       const centre = this.ringCentres.get(a);
@@ -257,8 +266,9 @@ export class TetherSite extends BaseScriptComponent {
       if (!inView) {
         return;
       }
-      // Beside the ring, facing the head: to its right; to its left when that spot is blocked
-      // (behind the interface, or cut by the window's edge); else centred above or below it.
+      // Beside the ring, facing the head: to its right; else starting at the ring's centre just
+      // above or below it (so it runs away from the post's bracket on the left); else to its left.
+      // A spot is blocked when behind the interface or cut by the window's edge.
       const toEye = eye.sub(world).normalize();
       const flat = new vec3(toEye.x, 0, toEye.z);
       const facing = flat.length > 1e-3 ? flat.normalize() : vec3.forward();
@@ -271,9 +281,9 @@ export class TetherSite extends BaseScriptComponent {
       const above = new vec3(0, LABEL_PLATE_HALF * scale + 5, 0);
       const starts = [
         world.add(rightOf.uniformScale(gap)),
+        world.add(above),
+        world.sub(above),
         world.add(rightOf.uniformScale(-gap - width)),
-        world.add(rightOf.uniformScale(-width / 2)).add(above),
-        world.add(rightOf.uniformScale(-width / 2)).sub(above),
       ];
       const at = starts.find(
         (p) => !blocked || !(blocked(p) || blocked(p.add(rightOf.uniformScale(width)))),
@@ -342,6 +352,14 @@ export class TetherSite extends BaseScriptComponent {
   /** The drawn deck slab on the core's deck plane, metres (the scene's edge test uses it). */
   getDeckRect(): { minX: number; maxX: number; minY: number; maxY: number } {
     return { minX: -this.deckLeftM, maxX: this.deckRightM, minY: 0, maxY: this.deckDepthM };
+  }
+
+  /** A ring's alpha: options while none is chosen; then the chosen one bright, the rest faint. */
+  private ringAlpha(a: DemoAnchor): number {
+    if (this.chosen === null) {
+      return RING_OPTION;
+    }
+    return a === this.chosen ? RING_CHOSEN : RING_UNCHOSEN;
   }
 
   /** A ring's world label: the anchor's name, left-aligned from the object's origin, on a dark plate. */
@@ -511,6 +529,12 @@ export class TetherSite extends BaseScriptComponent {
     this.box(kerb, P(R, 0, 0), P(R + 0.2, D + 0.2, 0.3));
     this.box(kerb, P(L, D, 0), P(R, D + 0.2, 0.3));
     this.solid(S, "RoofKerb", kerb, "concrete", WORLD.concrete);
+    this.dimmable(
+      "concrete",
+      this.along(P(L - 0.1, 0, 0.3), P(L - 0.1, D + 0.1, 0.3))
+        .concat(this.along(P(R + 0.1, 0, 0.3), P(R + 0.1, D + 0.1, 0.3)))
+        .concat(this.along(P(L, D + 0.1, 0.3), P(R, D + 0.1, 0.3))),
+    );
 
     // Terrace: a setback roof 3.0 m down, projecting out under the fall edge.
     const TL = L - 0.4;
@@ -526,6 +550,11 @@ export class TetherSite extends BaseScriptComponent {
       joints.addFlatRibbon([P(TL, y, -drop + 0.003), P(TR, y, -drop + 0.003)], 1, up, false);
     }
     this.solid(this.floorHost, "TerraceJoints", joints, "terraceSeam", WORLD.terraceSeam);
+    const lip = new LineMesh();
+    this.box(lip, P(TL, F, -drop - 0.25), P(TR, F + 0.05, -drop + 0.01));
+    this.box(lip, P(TL, F, -drop - 0.25), P(TL + 0.05, 0, -drop + 0.01));
+    this.box(lip, P(TR - 0.05, F, -drop - 0.25), P(TR, 0, -drop + 0.01));
+    this.solid(this.floorHost, "TerraceEdge", lip, "terraceEdge", WORLD.terraceEdge);
 
     // Column: a painted steel mast, 30 cm across, from the terrace up to carry the gantry.
     const c = DEMO_COLUMN_CENTRE;
@@ -535,7 +564,13 @@ export class TetherSite extends BaseScriptComponent {
     const col = new LineMesh();
     col.addCylinder(cc.x, cc.z, -drop * 100, colTop * 100, r * 100, 20);
     this.solid(S, "Column", col, "columnPaint", WORLD.columnPaint);
-    this.dimmable("columnPaint", this.along(P(c, 0, -drop), P(c, 0, colTop)));
+    // Tested down its middle and both sides: it is 30 cm across.
+    this.dimmable(
+      "columnPaint",
+      this.along(P(c, 0, -drop), P(c, 0, colTop))
+        .concat(this.along(P(c - r, 0, -drop), P(c - r, 0, colTop)))
+        .concat(this.along(P(c + r, 0, -drop), P(c + r, 0, colTop))),
+    );
     this.columnHighlight = child(S, "ColumnHazardHighlight");
     const hiFill = new LineMesh();
     hiFill.addCylinder(cc.x, cc.z, -drop * 100, colTop * 100, r * 100 + 1, 20);
@@ -560,25 +595,24 @@ export class TetherSite extends BaseScriptComponent {
     ).setRenderOrder(ORDER.world + 1);
     this.columnHighlight.enabled = false;
 
-    // Post for the shoulder-height anchor: a slender 5 cm tube 0.35 m along the edge (out of
-    // the wearer's face), with a thin bracket arm carrying the ring to the anchor point.
+    // Post for the shoulder-height anchor: a 6 cm tube 0.35 m along the edge (out of the
+    // wearer's face), capped just above the ring, with a square arm on the ring's own line that
+    // runs into the ring's rim, so post, arm and ring read as one fitting.
     const postX = -0.35;
-    const pc = P(postX, 0.08);
+    const ringH = DEMO_ANCHOR_HEIGHTS.POST + 0.03;
+    const pc = P(postX, POST_RING_Y);
     const post = new LineMesh();
-    post.addCylinder(pc.x, pc.z, 0, (DEMO_ANCHOR_HEIGHTS.POST + 0.08) * 100, 2.5, 12);
+    post.addCylinder(pc.x, pc.z, 0, (ringH + 0.04) * 100, 3, 16);
     this.box(
       post,
-      P(postX, 0.065, DEMO_ANCHOR_HEIGHTS.POST + 0.035),
-      P(-0.04, 0.095, DEMO_ANCHOR_HEIGHTS.POST + 0.065),
+      P(postX, POST_RING_Y - 0.015, ringH - 0.015),
+      P(-0.035, POST_RING_Y + 0.015, ringH + 0.015),
     );
     this.solid(S, "Post", post, "postSteel", WORLD.postSteel);
     this.dimmable(
       "postSteel",
-      this.along(P(postX, 0.08, 0), P(postX, 0.08, DEMO_ANCHOR_HEIGHTS.POST)).concat(
-        this.along(
-          P(postX, 0.08, DEMO_ANCHOR_HEIGHTS.POST),
-          P(-0.04, 0.08, DEMO_ANCHOR_HEIGHTS.POST),
-        ),
+      this.along(P(postX, POST_RING_Y, 0), P(postX, POST_RING_Y, ringH)).concat(
+        this.along(P(postX, POST_RING_Y, ringH), P(-0.04, POST_RING_Y, ringH)),
       ),
     );
 
@@ -623,6 +657,9 @@ export class TetherSite extends BaseScriptComponent {
       this.box(boxes, P(-2.3, -2.5, -drop + 0.14), P(-1.7, -2.75, -drop + 0.45));
       this.box(boxes, P(-2.25, -2.1, -drop + 0.6), P(-1.85, -2.4, -drop + 0.92));
       this.solid(props, "Boxes", boxes, "cardboard", WORLD.cardboard);
+      const stack = this.along(P(-2.4, -2.0, -drop + 0.9), P(-1.2, -2.8, -drop));
+      this.dimmable("wood", stack);
+      this.dimmable("cardboard", stack);
       // Short guardrail at the far left of the edge (top rail 1.07 m, mid rail, kickplate).
       const rail = new LineMesh();
       const ra = L + 0.05;
@@ -634,14 +671,20 @@ export class TetherSite extends BaseScriptComponent {
       this.box(rail, P(ra, 0.05, 0.52), P(rb, 0.1, 0.55));
       this.box(rail, P(ra, 0.05, 0), P(rb, 0.07, 0.1));
       this.solid(props, "Guardrail", rail, "rail", WORLD.rail);
+      this.dimmable(
+        "rail",
+        this.along(P(ra, 0.075, 1.05), P(rb, 0.075, 1.05)).concat(
+          this.along(P(ra, 0.075, 0), P(ra, 0.075, 1.05)),
+          this.along(P(rb, 0.075, 0), P(rb, 0.075, 1.05)),
+        ),
+      );
     }
 
-    // An honest caption: a small upright sign on a pole at the terrace's outer edge, straight
-    // ahead of the home pose and facing it, so it reads (not at a grazing angle) from the start.
+    // An honest caption: a low plaque standing on the right-hand kerb near the edge, turned to
+    // face the home pose. It is off to the side, so it never stands behind the console.
     const badge = child(S, "StandInBadge");
     this.badge = badge;
-    const signUp = 0.65;
-    const badgeAt = P(0.55, F + 0.15, signUp);
+    const badgeAt = P(R + 0.1, 0.9, 0.3 + SIGN_HALF_H / 100);
     badge.getTransform().setLocalPosition(badgeAt);
     const toHome = P(0, 0.5, 1.6).sub(badgeAt);
     const flatTo = new vec3(toHome.x, 0, toHome.z).normalize();
@@ -665,21 +708,14 @@ export class TetherSite extends BaseScriptComponent {
       plateMesh.build(),
       this.lit("badge", rgb(70, 76, 84)),
     ).setRenderOrder(ORDER.site + 2);
-    const stand = new LineMesh();
-    stand.addCylinder(0, -2, -(signUp + drop) * 100, -SIGN_HALF_H, 2, 8);
-    showMesh(
-      child(badge, "BadgeStand"),
-      stand.build(),
-      this.lit("steel", WORLD.steel),
-    ).setRenderOrder(ORDER.site);
 
-    // Anchor rings (tool graphics): ice, 8 cm across, lying flat like a D-ring on its bracket
-    // (so from the work spot a ring reads as a small ellipse, not a disc in the face); the
-    // chosen one 100% and larger. Each has a world label shown while in view.
+    // Anchor rings (tool graphics): ice, 8 cm across. The deck and beam rings lie flat; the
+    // post's ring stands on its arm leaning back 30 degrees, so from eye level it reads as a
+    // ring, not a line. The chosen one is bright and larger. Each has a world label in set-up.
     const ring = (which: DemoAnchor, center: vec3, axis: vec3): void => {
       const m = new LineMesh();
       m.addRing(vec3.zero(), axis, 4, 0.9, 24);
-      const mat = flatMaterial(this.unlitMaterial, withAlpha(COLOR.ice, 0.4));
+      const mat = flatMaterial(this.unlitMaterial, withAlpha(COLOR.ice, RING_OPTION));
       const o = child(this.anchorsHost, "Ring" + which);
       o.getTransform().setLocalPosition(center);
       showMesh(o, m.build(), mat).setRenderOrder(ORDER.world);
@@ -689,7 +725,11 @@ export class TetherSite extends BaseScriptComponent {
       this.ringLabels.set(which, this.ringLabel(which));
     };
     ring("FOOT", this.getAnchorLocal("FOOT").add(new vec3(0, 1.5, 6)), up);
-    ring("POST", this.getAnchorLocal("POST").add(new vec3(0, 0, 3)), up);
+    ring(
+      "POST",
+      this.getAnchorLocal("POST").add(new vec3(0, 3, POST_RING_Y * 100)),
+      new vec3(0, 0.5, 0.87),
+    );
     ring("BEAM", this.getAnchorLocal("BEAM").add(new vec3(0, -5, 0)), up);
 
     // Colliders: Measure must hit the terrace beyond the edge; a hit on the roof is a miss.

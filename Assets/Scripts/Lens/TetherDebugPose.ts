@@ -46,6 +46,8 @@ const PRESETS: { [name: string]: CapturePreset } = {
   c1: { x: 0, y: 0.5, yaw: 0, pitch: 22, anchor: "FOOT", rope: "LANYARD" },
   c2: { x: 0, y: 0.5, yaw: 0, pitch: 22, anchor: "POST", rope: "LANYARD" },
   c2pitch55: { x: 0, y: 0.5, yaw: 0, pitch: 55, anchor: "POST", rope: "LANYARD" },
+  c2pitch35: { x: 0, y: 0.5, yaw: 0, pitch: 35, anchor: "POST", rope: "LANYARD" },
+  atEdge60: { x: 0, y: 0.08, yaw: 0, pitch: 60, anchor: "POST", rope: "LANYARD" },
   c3: { x: 0, y: 0, yaw: 0, pitch: 22, anchor: "BEAM", rope: "LIFELINE" },
   c3swing: { x: 0.6, y: 0.85, yaw: 0, pitch: 22, anchor: "BEAM", rope: "LIFELINE" },
   c4: { x: 0, y: 0, yaw: 0, pitch: 22, anchor: "BEAM", rope: "LIFELINE", drop: 2.5 },
