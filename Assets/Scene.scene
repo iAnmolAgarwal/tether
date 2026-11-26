@@ -4,6 +4,10 @@
     - !<own> 00000000-0000-0065-0000-000000000064
     - !<own> 0005641c-028d-459a-0000-000000014b4d
     - !<own> f5d74682-203a-4970-81ea-9fa7b88c96bb
+    - !<own> a26a5d84-656c-4a80-9a1e-07f065768210
+    - !<own> d6c68ce4-624f-4209-8a55-a431c4cf2ce9
+    - !<own> 63239800-8cf3-4133-b101-1ce1eeb2e13e
+    - !<own> 703575d0-1165-4230-8aea-cbe8aedcc18e
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       - id: 1
@@ -29,7 +33,7 @@
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
   Children:
-    []
+    - !<own> cf729d08-5a02-46ba-b34d-4120305e0052
   Components:
     - !<own> 00000000-0000-0065-0000-000000000065
     - !<own> e5553c8a-0b7e-4ef4-92d9-3e1318fb82c1
@@ -234,6 +238,24 @@
     []
   Components:
     []
+- !<SceneObject/05996e38-802c-42ef-8afe-97275e32a436>
+  PrefabRemaps:
+    []
+  Name: DropRow
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 0bb3b53b-4ef2-4ea7-93db-26dd5631ac31
+    - !<own> b5c2b40b-c611-4e02-841f-5d485035f12c
+    - !<own> 1375015d-4c2a-4861-bf8d-4a0ccdb41015
+    - !<own> 22ea66d3-380a-495e-abfd-0002e33b8955
+  Components:
+    []
 - !<ScriptComponent/0847d2bb-a13f-4c4a-a404-169f67308f6f>
   PrefabRemaps:
     []
@@ -319,6 +341,21 @@
   ScriptTypes:
     "":
       {}
+- !<SceneObject/08a7ef11-2c9b-4a90-b0b8-85c363c8ae6b>
+  PrefabRemaps:
+    []
+  Name: RopeLifelineButton
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
 - !<SceneObject/08e3cc22-f2e1-49fb-9ddc-145fe6547ce3>
   PrefabRemaps:
     []
@@ -362,6 +399,21 @@
     HasSegmentScaleCompensation: false
   Children:
     - !<own> 05147ea1-cb6b-4629-9484-199a4aa4d92a
+  Components:
+    []
+- !<SceneObject/0bb3b53b-4ef2-4ea7-93db-26dd5631ac31>
+  PrefabRemaps:
+    []
+  Name: DropReadout
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
   Components:
     []
 - !<SceneObject/0c355300-e635-47c1-a8c3-5ddef30b8824>
@@ -424,6 +476,31 @@
     - !<own> 9e373d68-993f-4c8f-83a0-6644f1d9fefd
   Components:
     []
+- !<ScriptComponent/0fb12079-fe80-4ecf-848c-81a256c71073>
+  PrefabRemaps:
+    []
+  Name: TetherZoneLine
+  Enabled: true
+  ScriptAsset: !<reference> 0ee986d2-f247-4d7e-9946-280ad3d73675
+  ScriptInputsDefault:
+    widthCm: true
+    insideColor: true
+    amberColor: true
+    emptyRingRadiusM: true
+    liftCm: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      unlitMaterial: !<reference.Material> a11298e6-539b-48f0-aaf8-63f0dde49d06
+      widthCm: !<float> 3.000000
+      insideColor: !<Vec4> {x: 0.450000, y: 0.750000, z: 0.850000, w: 0.550000}
+      amberColor: !<Vec4> {x: 1.000000, y: 0.620000, z: 0.100000, w: 1.000000}
+      emptyRingRadiusM: !<float> 1.000000
+      liftCm: 1.500000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/10f60da2-2196-40ad-9e72-8a6bc7e86f35>
   PrefabRemaps:
     []
@@ -496,6 +573,38 @@
     - !<own> a6af4948-9adc-4052-ae22-db902dd2764e
   Components:
     []
+- !<SceneObject/1375015d-4c2a-4861-bf8d-4a0ccdb41015>
+  PrefabRemaps:
+    []
+  Name: DropMinusButton
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
+- !<SceneObject/16120fbe-0e9f-442a-ba69-22ea1ba87bfc>
+  PrefabRemaps:
+    []
+  Name: HudRoot
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: -15.000000, z: -73.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 7433758d-5cf5-4359-9ecc-e30c826df7b8
+    - !<own> 45476417-35f8-4c64-85ae-43e72dfddc78
+    - !<own> c25bbf49-3d01-47c5-b669-b270193c00e2
+  Components:
+    - !<own> a107e498-9b07-4029-94ed-bcc0b5125dcc
 - !<SceneObject/181c239f-175e-4912-94fc-d37a2599b2d6>
   PrefabRemaps:
     []
@@ -511,6 +620,40 @@
     []
   Components:
     []
+- !<ScriptComponent/19bd1d04-bd35-4bf6-8ccd-840ccf7f9505>
+  PrefabRemaps:
+    []
+  Name: TetherControlPanelUI
+  Enabled: true
+  ScriptAsset: !<reference> 749b4003-f878-4960-a6d3-c87f3b40cc52
+  ScriptInputsDefault:
+    footLabel: true
+    postLabel: true
+    beamLabel: true
+    lanyardLabel: true
+    lifelineLabel: true
+    buttonTextSize: true
+    backingColor: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      backingHost: !<reference.SceneObject> 746afa2b-4605-415e-b095-83227c73983f
+      contentHost: !<reference.SceneObject> 2410c53d-a177-482a-a2d8-f0ff6f21b486
+      footLabel: Foot ring
+      postLabel: Post ring
+      beamLabel: Beam
+      lanyardLabel: 6 ft rope
+      lifelineLabel: Lifeline
+      panelWidthCm: !<float> 31.000000
+      panelHeightCm: !<float> 23.000000
+      buttonHeightCm: !<float> 6.000000
+      gapCm: 0.700000
+      buttonTextSize: !<float> 30.000000
+      backingColor: !<Vec4> {x: 0.100000, y: 0.120000, z: 0.160000, w: 0.550000}
+  ScriptTypes:
+    "":
+      {}
 - !<RenderMeshVisual/1f969daa-5809-4500-b314-98d91ccba131>
   PrefabRemaps:
     []
@@ -546,6 +689,38 @@
     []
   Components:
     - !<own> e1031f7e-3474-489f-a529-282f7192f812
+- !<SceneObject/20524f10-5c21-4dda-ad6e-661ed7244e90>
+  PrefabRemaps:
+    []
+  Name: ControlPanel
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: -30.000000, z: -33.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 746afa2b-4605-415e-b095-83227c73983f
+    - !<own> 2410c53d-a177-482a-a2d8-f0ff6f21b486
+  Components:
+    - !<own> b6989ff8-855b-4614-a5cc-7849705d1c25
+    - !<own> 19bd1d04-bd35-4bf6-8ccd-840ccf7f9505
+- !<SceneObject/22ea66d3-380a-495e-abfd-0002e33b8955>
+  PrefabRemaps:
+    []
+  Name: DropPlusButton
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
 - !<SceneObject/23018601-1041-4785-a20e-9ad5ab722f95>
   PrefabRemaps:
     []
@@ -574,6 +749,23 @@
     HasSegmentScaleCompensation: false
   Children:
     - !<own> 33c3b818-8a2f-4298-8659-2ea691615666
+  Components:
+    []
+- !<SceneObject/2410c53d-a177-482a-a2d8-f0ff6f21b486>
+  PrefabRemaps:
+    []
+  Name: PanelContent
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 7d3a8677-bb5b-468a-847f-f3b4fc167f37
+    - !<own> c9d72665-4294-4b3d-990f-b325fb8831c4
+    - !<own> 05996e38-802c-42ef-8afe-97275e32a436
   Components:
     []
 - !<SceneObject/241be3d8-6f45-47d7-8b71-53778e375dc2>
@@ -606,6 +798,39 @@
     - !<own> d9071294-12e8-425f-98f1-bf308a02639e
   Components:
     []
+- !<ScriptComponent/2714e977-8138-4e32-b8b3-ef291e84645e>
+  PrefabRemaps:
+    []
+  Name: TetherDebugPose
+  Enabled: true
+  ScriptAsset: !<reference> 57b871af-ab46-4ebe-aafe-c1d77fd1846e
+  ScriptInputsDefault:
+    overridePose: true
+    wearerXM: true
+    wearerYM: true
+    eyeHeightM: true
+    yawDeg: true
+    pitchDownDeg: true
+    spectator: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      cameraObject: !<reference.SceneObject> 00000000-0000-0065-0000-000000000064
+      siteRoot: !<reference.SceneObject> 7119d3ff-806e-42fe-a09e-8451cfbcb74e
+      overridePose: false
+      wearerXM: !<float> 0.000000
+      wearerYM: 2.170000
+      eyeHeightM: 1.600000
+      yawDeg: !<float> 0.000000
+      pitchDownDeg: !<float> 0.000000
+      spectator: false
+      spectatorPosM: !<Vec3> {x: 14.000000, y: -0.500000, z: 0.200000}
+      spectatorYawDeg: !<float> -90.000000
+      spectatorPitchDownDeg: !<float> 2.000000
+  ScriptTypes:
+    "":
+      {}
 - !<ScriptComponent/275aeb4d-77ac-4b1b-811e-907652542110>
   PrefabRemaps:
     []
@@ -693,6 +918,64 @@
     ring-3_end_end_end: !<reference> b93dfa60-41bd-4999-ac0f-4b2f1df2bdaf
     thumb-3_end_end_end_end: !<reference> 08e3cc22-f2e1-49fb-9ddc-145fe6547ce3
     pinky-3_end_end: !<reference> d08269e3-acd4-4156-b5b9-477ca259611d
+- !<ScriptComponent/2aaf2727-e70b-4d7c-a6be-ba1fe7932b4d>
+  PrefabRemaps:
+    []
+  Name: TetherOffscreenCue
+  Enabled: true
+  ScriptAsset: !<reference> 93d895db-0d97-4c47-80d8-74084836c8c2
+  ScriptInputsDefault:
+    inViewHalfAngleDeg: true
+    distanceCm: true
+    edgeOffsetCm: true
+    sizeCm: true
+    color: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      cameraObject: !<reference.SceneObject> 00000000-0000-0065-0000-000000000064
+      unlitMaterial: !<reference.Material> a11298e6-539b-48f0-aaf8-63f0dde49d06
+      inViewHalfAngleDeg: !<float> 16.000000
+      distanceCm: !<float> 90.000000
+      edgeOffsetCm: !<float> 20.000000
+      sizeCm: !<float> 4.000000
+      color: !<Vec4> {x: 1.000000, y: 0.620000, z: 0.100000, w: 1.000000}
+  ScriptTypes:
+    "":
+      {}
+- !<ScriptComponent/2d24d524-d98c-42f4-9e49-5adc2188b0f6>
+  PrefabRemaps:
+    []
+  Name: TetherCardUI
+  Enabled: true
+  ScriptAsset: !<reference> 51cd1bbe-fb10-407d-bfaa-0dc28b52772a
+  ScriptInputsDefault:
+    clearSeconds: true
+    warningColor: true
+    clearColor: true
+    modelPlateHeightCm: true
+    backingColor: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      backingHost: !<reference.SceneObject> ae3fd82e-4bd5-4ee9-9a89-d2b16760dbd7
+      contentHost: !<reference.SceneObject> 3102c6f1-943f-4fd7-8f7c-46f169f3a86a
+      modelPlateHost: !<reference.SceneObject> c25bbf49-3d01-47c5-b669-b270193c00e2
+      widthCm: !<float> 27.000000
+      heightCm: !<float> 12.000000
+      clearSeconds: !<float> 4.000000
+      titleSize: !<float> 80.000000
+      bodySize: !<float> 66.000000
+      warningColor: !<Vec4> {x: 1.000000, y: 0.700000, z: 0.200000, w: 1.000000}
+      clearColor: !<Vec4> {x: 0.550000, y: 1.000000, z: 0.650000, w: 1.000000}
+      modelPlateWidthCm: !<float> 28.000000
+      modelPlateHeightCm: !<float> 46.000000
+      backingColor: !<Vec4> {x: 0.120000, y: 0.100000, z: 0.060000, w: 0.700000}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/2dae2a27-8ce6-466a-8bff-622195c1b3a8>
   PrefabRemaps:
     []
@@ -706,6 +989,22 @@
     HasSegmentScaleCompensation: false
   Children:
     - !<own> a7da4af4-3d84-4acd-a31e-920a56b4c5c8
+  Components:
+    []
+- !<SceneObject/3102c6f1-943f-4fd7-8f7c-46f169f3a86a>
+  PrefabRemaps:
+    []
+  Name: CardContent
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 729387ad-8cfe-4c88-93cd-ff82c66e73ef
+    - !<own> 80d6a2b1-7f08-427c-8f91-657680942146
   Components:
     []
 - !<RenderMeshVisual/335c5f8b-2917-49e8-8af5-220696e9bc09>
@@ -794,6 +1093,38 @@
     - !<own> 4051028a-c608-4a97-b3d5-1a3912a7c007
   Components:
     []
+- !<ScriptComponent/38a58ec1-74c4-4162-a4cb-c0bbb6e50243>
+  PrefabRemaps:
+    []
+  Name: TetherSectionModel
+  Enabled: true
+  ScriptAsset: !<reference> 08ea831a-186a-43d7-a2be-bdcbfc8f6edd
+  ScriptInputsDefault:
+    floorShownM: true
+    outFromEdgeM: true
+    moveSpeedMps: true
+    siteColor: true
+    ropeColor: true
+    shortColor: true
+    okColor: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      figurePrefab: !<reference.ObjectPrefab> d9de4762-c325-4363-b0d2-c8dff74abb8a
+      unlitMaterial: !<reference.Material> a11298e6-539b-48f0-aaf8-63f0dde49d06
+      cmPerMetre: !<float> 6.000000
+      deckShownM: !<float> 1.000000
+      floorShownM: 2.800000
+      outFromEdgeM: 0.350000
+      moveSpeedMps: 1.200000
+      siteColor: !<Vec4> {x: 0.800000, y: 0.820000, z: 0.860000, w: 1.000000}
+      ropeColor: !<Vec4> {x: 0.750000, y: 0.850000, z: 0.950000, w: 1.000000}
+      shortColor: !<Vec4> {x: 1.000000, y: 0.620000, z: 0.100000, w: 1.000000}
+      okColor: !<Vec4> {x: 0.550000, y: 1.000000, z: 0.650000, w: 1.000000}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/3a794764-c758-4d72-9d89-bf3ed978113f>
   PrefabRemaps:
     []
@@ -839,6 +1170,21 @@
     - !<own> 988c408a-99dc-47e6-b7c4-efbf4bf8dc3c
   Components:
     []
+- !<SceneObject/3f281a6d-5742-4da0-8957-752b585877cc>
+  PrefabRemaps:
+    []
+  Name: AnchorLinks
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 5c270243-4b6c-4fae-8a91-c6d4a7c3e8c6
 - !<SceneObject/4051028a-c608-4a97-b3d5-1a3912a7c007>
   PrefabRemaps:
     []
@@ -854,6 +1200,37 @@
     - !<own> 7aa85bd8-d423-42cd-b190-473711e94929
   Components:
     []
+- !<SceneObject/4059cd5c-cd5b-40fc-8eae-1a3b35d3db89>
+  PrefabRemaps:
+    []
+  Name: LifeFigureRoot
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 5a28697c-0ef6-4f47-b649-a13f27eb5432
+- !<ScriptComponent/4149946a-bfb2-4a1c-ac2f-ac3a390b6048>
+  PrefabRemaps:
+    []
+  Name: AgentInspectScript
+  Enabled: true
+  ScriptAsset: !<reference> 0b25079c-f5bf-4c6d-96c4-f43b89dfa213
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/421c3378-3246-429d-bd2f-4ee81f6751a7>
   PrefabRemaps:
     []
@@ -877,6 +1254,36 @@
   Layers: 1
   LocalTransform: !<TransformEntity>
     Position: {x: 0.000000, y: 2.218170, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
+- !<SceneObject/45476417-35f8-4c64-85ae-43e72dfddc78>
+  PrefabRemaps:
+    []
+  Name: SectionModel
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 5.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 38a58ec1-74c4-4162-a4cb-c0bbb6e50243
+- !<SceneObject/45e18c4d-1898-451f-8beb-d75e5d2e8363>
+  PrefabRemaps:
+    []
+  Name: AnchorPostButton
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
@@ -912,6 +1319,21 @@
     HasSegmentScaleCompensation: false
   Children:
     - !<own> 8fe2a532-9bf3-4cde-b598-04ce5470718d
+  Components:
+    []
+- !<SceneObject/49eac9e3-ec84-4e7a-a271-9c02a26b0cba>
+  PrefabRemaps:
+    []
+  Name: SourcesBacking
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
   Components:
     []
 - !<SceneObject/4c195c04-c397-454e-bd08-3485f37d84fe>
@@ -974,6 +1396,21 @@
     - !<own> 46b79537-a269-46f1-9483-500d7a4170d6
   Components:
     []
+- !<SceneObject/54f52828-d070-45d7-a5b1-329324422f06>
+  PrefabRemaps:
+    []
+  Name: Audio
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> f4a238ac-6971-4009-99fc-c6a97fb69acd
 - !<SceneObject/58ef319f-850e-40dd-8295-e6dc36ab4854>
   PrefabRemaps:
     []
@@ -989,6 +1426,74 @@
     - !<own> bf2095b6-c6f8-48c8-b840-e0a6cec0dc99
   Components:
     []
+- !<ScriptComponent/5a28697c-0ef6-4f47-b649-a13f27eb5432>
+  PrefabRemaps:
+    []
+  Name: TetherLifeFigure
+  Enabled: true
+  ScriptAsset: !<reference> 48a1fb94-78aa-4906-9b7b-8bade7b91363
+  ScriptInputsDefault:
+    outFromEdgeM: true
+    moveSpeedMps: true
+    eyeClearanceCm: true
+    ropeColor: true
+    strikeColor: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      figurePrefab: !<reference.ObjectPrefab> d9de4762-c325-4363-b0d2-c8dff74abb8a
+      unlitMaterial: !<reference.Material> a11298e6-539b-48f0-aaf8-63f0dde49d06
+      cameraObject: !<reference.SceneObject> 00000000-0000-0065-0000-000000000064
+      outFromEdgeM: 0.350000
+      moveSpeedMps: 1.500000
+      eyeClearanceCm: !<float> 40.000000
+      ropeColor: !<Vec4> {x: 0.850000, y: 0.850000, z: 0.800000, w: 1.000000}
+      strikeColor: !<Vec4> {x: 1.000000, y: 0.620000, z: 0.100000, w: 1.000000}
+  ScriptTypes:
+    "":
+      {}
+- !<ScriptComponent/5c270243-4b6c-4fae-8a91-c6d4a7c3e8c6>
+  PrefabRemaps:
+    []
+  Name: TetherAnchorLinks
+  Enabled: true
+  ScriptAsset: !<reference> e857be9c-8ae6-48d0-ab09-eb5023f37f57
+  ScriptInputsDefault:
+    eyeClearanceCm: true
+    color: true
+    pickedColor: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      panel: !<MappingBased.AssignableType_1> 19bd1d04-bd35-4bf6-8ccd-840ccf7f9505
+      site: !<MappingBased.AssignableType_2> c76ca759-64be-4663-ba92-315aff0c382f
+      unlitMaterial: !<reference.Material> a11298e6-539b-48f0-aaf8-63f0dde49d06
+      widthCm: 0.200000
+      eyeClearanceCm: !<float> 35.000000
+      cameraObject: !<reference.SceneObject> 00000000-0000-0065-0000-000000000064
+      color: !<Vec4> {x: 0.600000, y: 0.700000, z: 0.800000, w: 0.800000}
+      pickedColor: !<Vec4> {x: 0.850000, y: 0.950000, z: 1.000000, w: 1.000000}
+  ScriptTypes:
+    "":
+      {}
+- !<ScriptComponent/5d098434-84ed-42a7-b025-241dd3af5c8f>
+  PrefabRemaps:
+    []
+  Name: TetherLeafRunner
+  Enabled: true
+  ScriptAsset: !<reference> 4e28f85e-5302-48c3-a0f3-7c4fe89270a3
+  ScriptInputsDefault:
+    runOnStart: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      runOnStart: false
+  ScriptTypes:
+    "":
+      {}
 - !<ScriptComponent/5f153ad7-2baa-4fd9-a298-0dcfad86da3b>
   PrefabRemaps:
     []
@@ -1037,6 +1542,21 @@
   ScriptTypes:
     "":
       {}
+- !<SceneObject/63239800-8cf3-4133-b101-1ce1eeb2e13e>
+  PrefabRemaps:
+    []
+  Name: AiPreviewAgent Handler
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 4149946a-bfb2-4a1c-ac2f-ac3a390b6048
 - !<ScriptComponent/64f27597-c99d-4c59-8a08-05459cc2258d>
   PrefabRemaps:
     []
@@ -1139,6 +1659,21 @@
     - !<own> 80574bd1-697b-4bb5-b9ce-13b340146d82
   Components:
     - !<own> ccf4d3bc-d3c2-4580-b9c5-62f164ef7eef
+- !<SceneObject/669dfa70-ebb6-4ed5-8b29-af4366bfb68d>
+  PrefabRemaps:
+    []
+  Name: AnchorFootButton
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
 - !<SceneObject/6a7a67db-5675-49bb-8f31-ba0588e3cffc>
   PrefabRemaps:
     []
@@ -1214,6 +1749,22 @@
     - !<own> 4c195c04-c397-454e-bd08-3485f37d84fe
   Components:
     []
+- !<SceneObject/703575d0-1165-4230-8aea-cbe8aedcc18e>
+  PrefabRemaps:
+    []
+  Name: LeafIndex
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> d82b9348-0d98-4a04-8a63-08f9256f3b3e
+    - !<own> 5d098434-84ed-42a7-b025-241dd3af5c8f
 - !<SceneObject/7037a633-4899-4f2e-bc97-2e3f35395687>
   PrefabRemaps:
     []
@@ -1229,6 +1780,25 @@
     - !<own> 6dbaab8f-d98a-4f36-b836-1d7c8a0cca87
   Components:
     []
+- !<SceneObject/7119d3ff-806e-42fe-a09e-8451cfbcb74e>
+  PrefabRemaps:
+    []
+  Name: SiteRoot
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: -160.000000, z: -190.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> f7274b16-3eab-4451-9ee0-7b053e55bdae
+    - !<own> b3e70384-893c-4f7a-8d0d-b785c2ce05c2
+    - !<own> 7c28ffcb-f8a5-4b31-93fd-c9194e844844
+    - !<own> cc07c580-fbcc-4b5e-915f-ced802d1f1f7
+    - !<own> 4059cd5c-cd5b-40fc-8eae-1a3b35d3db89
+  Components:
+    - !<own> c76ca759-64be-4663-ba92-315aff0c382f
 - !<SceneObject/71e47ae8-e7da-438c-be22-b495f0fbd4fe>
   PrefabRemaps:
     []
@@ -1244,6 +1814,52 @@
     - !<own> 879ce45b-bd5e-40ff-a3fe-d821523427e4
   Components:
     - !<own> 64f27597-c99d-4c59-8a08-05459cc2258d
+- !<SceneObject/729387ad-8cfe-4c88-93cd-ff82c66e73ef>
+  PrefabRemaps:
+    []
+  Name: CardTitle
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
+- !<SceneObject/7433758d-5cf5-4359-9ecc-e30c826df7b8>
+  PrefabRemaps:
+    []
+  Name: Card
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -12.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> ae3fd82e-4bd5-4ee9-9a89-d2b16760dbd7
+    - !<own> 3102c6f1-943f-4fd7-8f7c-46f169f3a86a
+  Components:
+    - !<own> 2d24d524-d98c-42f4-9e49-5adc2188b0f6
+- !<SceneObject/746afa2b-4605-415e-b095-83227c73983f>
+  PrefabRemaps:
+    []
+  Name: PanelBacking
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
 - !<SceneObject/74d13517-1dbf-42e6-b536-27afc4909c65>
   PrefabRemaps:
     []
@@ -1338,6 +1954,38 @@
     - !<own> 3b4f5057-b516-4d3b-9c8d-14c81af2f505
   Components:
     []
+- !<SceneObject/7c28ffcb-f8a5-4b31-93fd-c9194e844844>
+  PrefabRemaps:
+    []
+  Name: StandInFloor
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
+- !<SceneObject/7d3a8677-bb5b-468a-847f-f3b4fc167f37>
+  PrefabRemaps:
+    []
+  Name: AnchorRow
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 669dfa70-ebb6-4ed5-8b29-af4366bfb68d
+    - !<own> 45e18c4d-1898-451f-8beb-d75e5d2e8363
+    - !<own> bd0d004c-1dfc-421f-8e78-96919e367860
+  Components:
+    []
 - !<SceneObject/7e2075c6-0882-4275-8365-16a03da73298>
   PrefabRemaps:
     []
@@ -1398,6 +2046,21 @@
     []
   Components:
     - !<own> 335c5f8b-2917-49e8-8af5-220696e9bc09
+- !<SceneObject/80d6a2b1-7f08-427c-8f91-657680942146>
+  PrefabRemaps:
+    []
+  Name: CardBody
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
 - !<SceneObject/82a4b4e8-283b-441c-8b94-9fdc50c958f2>
   PrefabRemaps:
     []
@@ -1529,6 +2192,28 @@
     - !<own> b859e31c-4c76-46bd-bd6a-042228e52728
   Components:
     []
+- !<ScriptComponent/8f508ca2-1d8d-4ecf-ad04-0bfe19cd116e>
+  PrefabRemaps:
+    []
+  Name: TetherSourcesUI
+  Enabled: true
+  ScriptAsset: !<reference> 877f48a9-6f41-4def-aa8f-68a16ae6ed2a
+  ScriptInputsDefault:
+    backingColor: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      backingHost: !<reference.SceneObject> 49eac9e3-ec84-4e7a-a271-9c02a26b0cba
+      textHost: !<reference.SceneObject> ac63ec79-2f9f-40ba-b6e4-8c57fdb4aae9
+      widthCm: !<float> 36.000000
+      heightCm: !<float> 46.000000
+      textSize: !<float> 30.000000
+      wrapChars: !<float> 76.000000
+      backingColor: !<Vec4> {x: 0.060000, y: 0.080000, z: 0.120000, w: 0.850000}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/8fe2a532-9bf3-4cde-b598-04ce5470718d>
   PrefabRemaps:
     []
@@ -1636,6 +2321,66 @@
     - !<own> 46ea93d6-d161-4453-9064-6ac11e1d6523
   Components:
     []
+- !<ScriptComponent/a107e498-9b07-4029-94ed-bcc0b5125dcc>
+  PrefabRemaps:
+    []
+  Name: TetherFollow
+  Enabled: true
+  ScriptAsset: !<reference> 8e7724e7-2e8f-4564-8d46-695bd810f8aa
+  ScriptInputsDefault:
+    sideCm: true
+    followSpeed: true
+    maxPitchDownDeg: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      cameraObject: !<reference.SceneObject> 00000000-0000-0065-0000-000000000064
+      distanceCm: !<float> 100.000000
+      heightCm: !<float> -9.000000
+      sideCm: !<float> 0.000000
+      followSpeed: !<float> 4.000000
+      deadZoneDeg: !<float> 16.000000
+      followPitch: true
+      maxPitchDownDeg: !<float> 45.000000
+  ScriptTypes:
+    "":
+      {}
+- !<SceneObject/a26a5d84-656c-4a80-9a1e-07f065768210>
+  PrefabRemaps:
+    []
+  Name: TetherApp
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 7119d3ff-806e-42fe-a09e-8451cfbcb74e
+    - !<own> 20524f10-5c21-4dda-ad6e-661ed7244e90
+    - !<own> 16120fbe-0e9f-442a-ba69-22ea1ba87bfc
+    - !<own> a73489a4-7515-4b1a-a6d9-073dd0540d03
+    - !<own> 3f281a6d-5742-4da0-8957-752b585877cc
+    - !<own> 54f52828-d070-45d7-a5b1-329324422f06
+  Components:
+    - !<own> a51e58bc-7a14-4ce4-b089-f06d8d73088f
+- !<SceneObject/a3f5b253-2694-429e-9151-c499e381a5a3>
+  PrefabRemaps:
+    []
+  Name: RopeLanyardButton
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
 - !<SceneObject/a4b1ce71-4840-4493-bc52-58f3c13933e1>
   PrefabRemaps:
     []
@@ -1670,6 +2415,56 @@
     - !<own> b93dfa60-41bd-4999-ac0f-4b2f1df2bdaf
   Components:
     []
+- !<ScriptComponent/a51e58bc-7a14-4ce4-b089-f06d8d73088f>
+  PrefabRemaps:
+    []
+  Name: TetherMain
+  Enabled: true
+  ScriptAsset: !<reference> f30a86ef-e095-4d71-a88a-c078ec999e2e
+  ScriptInputsDefault:
+    dropStepM: true
+    dropMinM: true
+    dropMaxM: true
+    measureRangeM: true
+    cueAtHeadHeight: true
+    cueHeightM: true
+    debugLog: true
+    debugStartAnchor: true
+    debugStartRope: true
+    debugStartDropM: true
+    debugStartSources: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      cameraObject: !<reference.SceneObject> 00000000-0000-0065-0000-000000000064
+      siteRoot: !<reference.SceneObject> 7119d3ff-806e-42fe-a09e-8451cfbcb74e
+      site: !<MappingBased.AssignableType_1> c76ca759-64be-4663-ba92-315aff0c382f
+      panel: !<MappingBased.AssignableType_2> 19bd1d04-bd35-4bf6-8ccd-840ccf7f9505
+      card: !<MappingBased.AssignableType_3> 2d24d524-d98c-42f4-9e49-5adc2188b0f6
+      sources: !<MappingBased.AssignableType_4> 8f508ca2-1d8d-4ecf-ad04-0bfe19cd116e
+      zoneLine: !<MappingBased.AssignableType_5> 0fb12079-fe80-4ecf-848c-81a256c71073
+      lifeFigure: !<MappingBased.AssignableType_6> 5a28697c-0ef6-4f47-b649-a13f27eb5432
+      section: !<MappingBased.AssignableType_7> 38a58ec1-74c4-4162-a4cb-c0bbb6e50243
+      audio: !<MappingBased.AssignableType_8> f4a238ac-6971-4009-99fc-c6a97fb69acd
+      cue: !<MappingBased.AssignableType_9> 2aaf2727-e70b-4d7c-a6be-ba1fe7932b4d
+      links: !<MappingBased.AssignableType_10> 5c270243-4b6c-4fae-8a91-c6d4a7c3e8c6
+      hudRoot: !<reference.SceneObject> 16120fbe-0e9f-442a-ba69-22ea1ba87bfc
+      debugPose: !<MappingBased.AssignableType_11> 2714e977-8138-4e32-b8b3-ef291e84645e
+      dropStepM: 0.100000
+      dropMinM: 0.500000
+      dropMaxM: !<float> 12.000000
+      measureRangeM: !<float> 25.000000
+      cueAtHeadHeight: true
+      cueHeightM: !<float> 1.000000
+      debugLog: true
+      debugStartAnchor: ""
+      debugStartRope: ""
+      debugStartDropM: !<float> 0.000000
+      debugStartSources: false
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/a6305e2f-5379-4729-800a-d5ecae615edc>
   PrefabRemaps:
     []
@@ -1700,6 +2495,21 @@
     - !<own> d5f63266-b1ce-419f-847b-3c9f347b3ee2
   Components:
     []
+- !<SceneObject/a73489a4-7515-4b1a-a6d9-073dd0540d03>
+  PrefabRemaps:
+    []
+  Name: SourcesRoot
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: -5.000000, z: -53.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> e097a209-17f2-4983-8b34-56c8a683bf0f
+  Components:
+    - !<own> be99fbff-0a1b-4149-aaeb-eb971b564639
 - !<SceneObject/a7526b33-fca3-4f28-8e32-b0e9aa13c4b4>
   PrefabRemaps:
     []
@@ -1775,6 +2585,36 @@
     - !<own> f6687ab7-52ac-408d-a892-8a9559125450
   Components:
     []
+- !<SceneObject/ac63ec79-2f9f-40ba-b6e4-8c57fdb4aae9>
+  PrefabRemaps:
+    []
+  Name: SourcesText
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
+- !<SceneObject/ae3fd82e-4bd5-4ee9-9a89-d2b16760dbd7>
+  PrefabRemaps:
+    []
+  Name: CardBacking
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
 - !<SceneObject/b22d97e6-4c06-4135-af29-d26adb2b9d86>
   PrefabRemaps:
     []
@@ -1788,6 +2628,21 @@
     HasSegmentScaleCompensation: false
   Children:
     - !<own> 3de2c7ea-1525-465a-9056-68565a4014a7
+  Components:
+    []
+- !<SceneObject/b3e70384-893c-4f7a-8d0d-b785c2ce05c2>
+  PrefabRemaps:
+    []
+  Name: StandInAnchors
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
   Components:
     []
 - !<SceneObject/b463be13-dddb-4b36-a3dd-c344bd3d8ef5>
@@ -1835,6 +2690,47 @@
     - !<own> fcc185fc-4e88-4e9e-9c71-40bd83b1b0ed
   Components:
     []
+- !<SceneObject/b5c2b40b-c611-4e02-841f-5d485035f12c>
+  PrefabRemaps:
+    []
+  Name: MeasureButton
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
+- !<ScriptComponent/b6989ff8-855b-4614-a5cc-7849705d1c25>
+  PrefabRemaps:
+    []
+  Name: TetherFollow
+  Enabled: true
+  ScriptAsset: !<reference> 8e7724e7-2e8f-4564-8d46-695bd810f8aa
+  ScriptInputsDefault:
+    followSpeed: true
+    deadZoneDeg: true
+    followPitch: true
+    maxPitchDownDeg: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      cameraObject: !<reference.SceneObject> 00000000-0000-0065-0000-000000000064
+      distanceCm: !<float> 55.000000
+      heightCm: !<float> -36.000000
+      sideCm: !<float> -30.000000
+      followSpeed: !<float> 4.000000
+      deadZoneDeg: !<float> 20.000000
+      followPitch: false
+      maxPitchDownDeg: !<float> 45.000000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/b786dabc-29e4-4cfa-8a84-f39604ffcbdd>
   PrefabRemaps:
     []
@@ -1940,6 +2836,46 @@
     - !<own> fe93d992-1114-4f1f-8bef-0a0bbd75747d
   Components:
     []
+- !<SceneObject/bd0d004c-1dfc-421f-8e78-96919e367860>
+  PrefabRemaps:
+    []
+  Name: AnchorBeamButton
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
+- !<ScriptComponent/be99fbff-0a1b-4149-aaeb-eb971b564639>
+  PrefabRemaps:
+    []
+  Name: TetherFollow
+  Enabled: true
+  ScriptAsset: !<reference> 8e7724e7-2e8f-4564-8d46-695bd810f8aa
+  ScriptInputsDefault:
+    sideCm: true
+    followSpeed: true
+    maxPitchDownDeg: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      cameraObject: !<reference.SceneObject> 00000000-0000-0065-0000-000000000064
+      distanceCm: !<float> 90.000000
+      heightCm: !<float> 0.000000
+      sideCm: !<float> 0.000000
+      followSpeed: !<float> 4.000000
+      deadZoneDeg: !<float> 16.000000
+      followPitch: true
+      maxPitchDownDeg: !<float> 45.000000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/bf2095b6-c6f8-48c8-b840-e0a6cec0dc99>
   PrefabRemaps:
     []
@@ -1955,6 +2891,57 @@
     []
   Components:
     []
+- !<SceneObject/c25bbf49-3d01-47c5-b669-b270193c00e2>
+  PrefabRemaps:
+    []
+  Name: ModelPlate
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 10.500000, y: 0.500000, z: -0.600000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
+- !<ScriptComponent/c76ca759-64be-4663-ba92-315aff0c382f>
+  PrefabRemaps:
+    []
+  Name: TetherSite
+  Enabled: true
+  ScriptAsset: !<reference> 45c9c6d2-c210-44c7-aeb1-fa16fcaad123
+  ScriptInputsDefault:
+    structureColor: true
+    edgeColor: true
+    anchorColor: true
+    lineWidthCm: true
+    deckLeftM: true
+    deckRightM: true
+    deckDepthM: true
+    floorDepthM: true
+    hazardColor: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      unlitMaterial: !<reference.Material> a11298e6-539b-48f0-aaf8-63f0dde49d06
+      structureHost: !<reference.SceneObject> f7274b16-3eab-4451-9ee0-7b053e55bdae
+      anchorsHost: !<reference.SceneObject> b3e70384-893c-4f7a-8d0d-b785c2ce05c2
+      floorHost: !<reference.SceneObject> 7c28ffcb-f8a5-4b31-93fd-c9194e844844
+      structureColor: !<Vec4> {x: 0.720000, y: 0.740000, z: 0.780000, w: 1.000000}
+      edgeColor: !<Vec4> {x: 0.950000, y: 0.950000, z: 0.950000, w: 1.000000}
+      anchorColor: !<Vec4> {x: 0.750000, y: 0.850000, z: 0.950000, w: 1.000000}
+      lineWidthCm: 1.200000
+      deckLeftM: 2.500000
+      deckRightM: !<float> 3.000000
+      deckDepthM: !<float> 4.000000
+      floorDepthM: !<float> 4.000000
+      hazardColor: !<Vec4> {x: 1.000000, y: 0.620000, z: 0.100000, w: 1.000000}
+  ScriptTypes:
+    "":
+      {}
 - !<ScriptComponent/c8e031d3-a8a1-468a-a419-427f8556de4c>
   PrefabRemaps:
     []
@@ -1983,6 +2970,23 @@
   ScriptTypes:
     "":
       {}
+- !<SceneObject/c9d72665-4294-4b3d-990f-b325fb8831c4>
+  PrefabRemaps:
+    []
+  Name: RopeRow
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> a3f5b253-2694-429e-9151-c499e381a5a3
+    - !<own> 08a7ef11-2c9b-4a90-b0b8-85c363c8ae6b
+    - !<own> f77eddff-8e3e-4df8-b768-1145db7ac892
+  Components:
+    []
 - !<SceneObject/ca40734c-262f-48d3-affa-9f99cd2940f7>
   PrefabRemaps:
     []
@@ -1998,6 +3002,21 @@
     - !<own> 0a0e1d78-8246-4f5b-ab1a-fdc51837956d
   Components:
     []
+- !<SceneObject/cc07c580-fbcc-4b5e-915f-ced802d1f1f7>
+  PrefabRemaps:
+    []
+  Name: ZoneLine
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 0fb12079-fe80-4ecf-848c-81a256c71073
 - !<Skin/ccf4d3bc-d3c2-4580-b9c5-62f164ef7eef>
   PrefabRemaps:
     []
@@ -2083,6 +3102,21 @@
     - !<own> 650dc0b4-8d22-4aab-87b4-d8e56fb59a67
   Components:
     - !<own> 0847d2bb-a13f-4c4a-a404-169f67308f6f
+- !<SceneObject/cf729d08-5a02-46ba-b34d-4120305e0052>
+  PrefabRemaps:
+    []
+  Name: OffscreenCue
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 2aaf2727-e70b-4d7c-a6be-ba1fe7932b4d
 - !<SceneObject/d08269e3-acd4-4156-b5b9-477ca259611d>
   PrefabRemaps:
     []
@@ -2148,6 +3182,37 @@
     - !<own> bbcbfc17-8d65-4333-bce1-6f7239f690b8
   Components:
     []
+- !<SceneObject/d6c68ce4-624f-4209-8a55-a431c4cf2ce9>
+  PrefabRemaps:
+    []
+  Name: TetherDebugPose
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 2714e977-8138-4e32-b8b3-ef291e84645e
+- !<ScriptComponent/d82b9348-0d98-4a04-8a63-08f9256f3b3e>
+  PrefabRemaps:
+    []
+  Name: LeafIndex
+  Enabled: true
+  ScriptAsset: !<reference> a4a9c878-c160-496b-baff-71ee597a7568
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/d9071294-12e8-425f-98f1-bf308a02639e>
   PrefabRemaps:
     []
@@ -2238,6 +3303,22 @@
     - !<own> d4a9c5e3-fe96-4824-9b20-59f5ad39eabd
   Components:
     []
+- !<SceneObject/e097a209-17f2-4983-8b34-56c8a683bf0f>
+  PrefabRemaps:
+    []
+  Name: SourcesCard
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 49eac9e3-ec84-4e7a-a271-9c02a26b0cba
+    - !<own> ac63ec79-2f9f-40ba-b6e4-8c57fdb4aae9
+  Components:
+    - !<own> 8f508ca2-1d8d-4ecf-ad04-0bfe19cd116e
 - !<RenderMeshVisual/e1031f7e-3474-489f-a529-282f7192f812>
   PrefabRemaps:
     []
@@ -2382,6 +3463,35 @@
   Components:
     - !<own> d3e2fbc5-8795-4913-9af6-c8626f8e6d9c
     - !<own> 275aeb4d-77ac-4b1b-811e-907652542110
+- !<ScriptComponent/f4a238ac-6971-4009-99fc-c6a97fb69acd>
+  PrefabRemaps:
+    []
+  Name: TetherAudio
+  Enabled: true
+  ScriptAsset: !<reference> 7de26a52-6f1e-45de-b320-64f1fb816a75
+  ScriptInputsDefault:
+    chimeVolume: true
+    voiceVolume: true
+    voiceDelayS: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      warningChime: !<reference.AudioTrackAsset> e649418a-b7c1-4bfd-9ce5-2d1487ed82c8
+      clearChime: !<reference.AudioTrackAsset> 2cbe1c38-f806-4571-a726-373845a601da
+      attentionChime: !<reference.AudioTrackAsset> 8ef1cb1e-e64f-40fe-87f0-432231847038
+      voiceFreeFall: !<reference.AudioTrackAsset> 71a82517-def1-43e9-9360-3c0d79f4311a
+      voiceClearanceShort: !<reference.AudioTrackAsset> 314f4f1f-bbf8-44b0-a150-e74e4f520ec8
+      voiceSwing: !<reference.AudioTrackAsset> eff16ef8-f680-4b61-a058-3236a6d9a8e6
+      voiceClear: !<reference.AudioTrackAsset> f98b03b4-c30a-480d-8f0b-5cb14f3dc676
+      voiceOutOfReach: !<reference.AudioTrackAsset> f80b6d35-cc55-4098-be84-5042385415a8
+      voiceNeedsOverhead: !<reference.AudioTrackAsset> b893d808-681f-45fa-9697-61bb21383f17
+      chimeVolume: 0.600000
+      voiceVolume: !<float> 1.000000
+      voiceDelayS: 0.450000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/f5d74682-203a-4970-81ea-9fa7b88c96bb>
   PrefabRemaps:
     - 012a3973-9507-4230-a6ff-2b8dfd2154fe: e3ec5982-f5aa-45f3-4551-4d3a92a1f432
@@ -2558,6 +3668,21 @@
     - !<own> 181c239f-175e-4912-94fc-d37a2599b2d6
   Components:
     []
+- !<SceneObject/f7274b16-3eab-4451-9ee0-7b053e55bdae>
+  PrefabRemaps:
+    []
+  Name: StandInStructure
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
 - !<SceneObject/f74a6bbb-4fba-4d8b-9b4e-64dd1c3e9ac3>
   PrefabRemaps:
     []
@@ -2571,6 +3696,21 @@
     HasSegmentScaleCompensation: false
   Children:
     - !<own> a7526b33-fca3-4f28-8e32-b0e9aa13c4b4
+  Components:
+    []
+- !<SceneObject/f77eddff-8e3e-4df8-b768-1145db7ac892>
+  PrefabRemaps:
+    []
+  Name: SourcesButton
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
   Components:
     []
 - !<SceneObject/fcc185fc-4e88-4e9e-9c71-40bd83b1b0ed>
