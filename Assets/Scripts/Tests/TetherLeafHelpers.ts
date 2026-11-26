@@ -1,0 +1,87 @@
+/**
+ * Shared helpers for the T.E.T.H.E.R. LEAF scenarios.
+ *
+ * Buttons are pressed through LEAF's DefaultLeafInteractor on the real
+ * Interaction Kit targets. LEAF cannot walk, so the wearer's position is set
+ * with the DEBUG-ONLY TetherDebugPose component, which moves the real camera;
+ * TetherMain then reads the head transform exactly as it does when a person
+ * walks in the preview.
+ */
+import { DefaultLeafInteractor } from "Leaf.lspkg/Interactors/interactor/DefaultLeafInteractor";
+import { findInteractableByName } from "Leaf.lspkg/Interactors/InteractableUtils";
+import { findSceneObjectByName, sleep } from "Leaf.lspkg/Utils/common/Utils";
+import { TetherMain } from "../Lens/TetherMain";
+import { TetherDebugPose } from "../Lens/TetherDebugPose";
+import { TetherCardUI } from "../Lens/TetherCardUI";
+import { TetherAudio } from "../Lens/TetherAudio";
+import { TetherZoneLine } from "../Lens/TetherZoneLine";
+import { TetherSectionModel } from "../Lens/TetherSectionModel";
+import { TetherOffscreenCue } from "../Lens/TetherOffscreenCue";
+import { TetherSourcesUI } from "../Lens/TetherSourcesUI";
+import { TetherControlPanelUI } from "../Lens/TetherControlPanelUI";
+import { TetherLifeFigure } from "../Lens/TetherLifeFigure";
+
+function component<T>(objectName: string, typeName: TypeName<any>): T {
+    const obj = findSceneObjectByName(objectName);
+    if (!obj) {
+        throw new Error(`Scene object "${objectName}" not found`);
+    }
+    const c = obj.getComponent(typeName as any);
+    if (!c) {
+        throw new Error(`Component not found on "${objectName}"`);
+    }
+    return c as unknown as T;
+}
+
+export class Tether {
+    readonly interactor = new DefaultLeafInteractor();
+    readonly main = component<TetherMain>("TetherApp", TetherMain.getTypeName());
+    readonly pose = component<TetherDebugPose>("TetherDebugPose", TetherDebugPose.getTypeName());
+    readonly card = component<TetherCardUI>("Card", TetherCardUI.getTypeName());
+    readonly audio = component<TetherAudio>("Audio", TetherAudio.getTypeName());
+    readonly zone = component<TetherZoneLine>("ZoneLine", TetherZoneLine.getTypeName());
+    readonly model = component<TetherSectionModel>("SectionModel", TetherSectionModel.getTypeName());
+    readonly cue = component<TetherOffscreenCue>("OffscreenCue", TetherOffscreenCue.getTypeName());
+    readonly sources = component<TetherSourcesUI>("SourcesCard", TetherSourcesUI.getTypeName());
+    readonly panel = component<TetherControlPanelUI>("ControlPanel", TetherControlPanelUI.getTypeName());
+    readonly life = component<TetherLifeFigure>("LifeFigureRoot", TetherLifeFigure.getTypeName());
+
+    /** Presses an Interaction Kit target by its scene-object name. */
+    async tap(name: string): Promise<void> {
+        const target = findInteractableByName(name, undefined, true);
+        if (!target) {
+            throw new Error(`Interactable "${name}" not found or not enabled`);
+        }
+        await this.interactor.trigger(target);
+        await sleep(400);
+    }
+
+    /** Puts the head at a deck position (metres), waits for the panels to settle. */
+    async standAt(xM: number, yM: number, yawDeg: number = 0, pitchDownDeg: number = 15): Promise<void> {
+        this.pose.setPose(xM, yM, yawDeg, pitchDownDeg);
+        await sleep(1500);
+        this.main.refreshNow();
+    }
+
+    primary(): string {
+        const ev = this.main.getLastEvaluation();
+        return ev ? ev.primary : "none";
+    }
+
+    headline(): string {
+        const ev = this.main.getLastEvaluation();
+        return ev ? ev.headline : "";
+    }
+
+    log(msg: string): void {
+        print("[LEAF-TETHER] " + msg);
+    }
+}
+
+/** Makes sure the drop height is 3.00 m by measuring the stand-in floor. */
+export async function ensureDropThree(t: Tether): Promise<void> {
+    if (Math.abs(t.main.getSelection().deckHeightM - 3.0) > 1e-6) {
+        await t.standAt(0, 0, 0, 60);
+        await t.tap("MeasureButton");
+    }
+}

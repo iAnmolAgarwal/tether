@@ -1,0 +1,74 @@
+- !<AssetImportMetadata/3f0be02e-d4ca-4b00-bd95-8d35ca5738da>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 48a1fb94-78aa-4906-9b7b-8bade7b91363
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 48a1fb94-78aa-4906-9b7b-8bade7b91363
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 446e9f94-eab2-4672-b228-23580fde0cdc
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/446e9f94-eab2-4672-b228-23580fde0cdc>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  ComponentUid: 5e4caa20-70b5-4302-8a9f-e8ed574ffb2b
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    cameraObject: false
+    eyeClearanceCm: false
+    figurePrefab: false
+    moveSpeedMps: false
+    outFromEdgeM: false
+    ropeColor: false
+    strikeColor: false
+    unlitMaterial: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - figurePrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      unlitMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      outFromEdgeM: 0.350000
+      moveSpeedMps: 1.500000
+      eyeClearanceCm: !<float> 40.000000
+      ropeColor: !<Vec4> {x: 0.850000, y: 0.850000, z: 0.800000, w: 1.000000}
+      strikeColor: !<Vec4> {x: 1.000000, y: 0.620000, z: 0.100000, w: 1.000000}
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">TetherLifeFigure – life-size figure below the edge</span>"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"References"}'
+    - '// @input Asset.ObjectPrefab figurePrefab {"hint":"The shared hanging-figure prefab (feet at its origin, front +Z)"}'
+    - '// @input Asset.Material unlitMaterial {"hint":"Unlit material for the rope and the floor ring"}'
+    - '// @input SceneObject cameraObject {"hint":"The camera (head): the rope leaves a gap where it passes the eyes"}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Settings"}'
+    - '// @input float outFromEdgeM = 0.35 {"hint":"How far out from the deck face the figure hangs, metres (body depth)", "widget":"slider", "min":0, "max":1, "step":0.05}'
+    - '// @input float moveSpeedMps = 1.5 {"hint":"Rise / drop animation speed, metres per second", "widget":"slider", "min":0.2, "max":5, "step":0.1}'
+    - '// @input float eyeClearanceCm = 40 {"hint":"Rope gap around the eyes, cm", "widget":"slider", "min":0, "max":80, "step":1}'
+    - '// @input vec4 ropeColor = "{0.85, 0.85, 0.80, 1}" {"hint":"Rope colour", "widget":"color"}'
+    - '// @input vec4 strikeColor = "{1.0, 0.62, 0.1, 1}" {"hint":"Floor-strike ring colour", "widget":"color"}'
+    - '// @ui {"widget":"group_end"}'

@@ -1,0 +1,83 @@
+- !<AssetImportMetadata/2a73e288-2d38-491d-9351-b0dfbab88629>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 08ea831a-186a-43d7-a2be-bdcbfc8f6edd
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 08ea831a-186a-43d7-a2be-bdcbfc8f6edd
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 61920029-026f-425a-8cb6-81ac8fde8782
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/61920029-026f-425a-8cb6-81ac8fde8782>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  ComponentUid: aeafb648-3c71-42e7-922d-8b0ff0816728
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    cmPerMetre: false
+    deckShownM: false
+    figurePrefab: false
+    floorShownM: false
+    moveSpeedMps: false
+    okColor: false
+    outFromEdgeM: false
+    ropeColor: false
+    shortColor: false
+    siteColor: false
+    unlitMaterial: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - figurePrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      unlitMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      cmPerMetre: !<float> 7.000000
+      deckShownM: 1.600000
+      floorShownM: 2.800000
+      outFromEdgeM: 0.350000
+      moveSpeedMps: 1.200000
+      siteColor: !<Vec4> {x: 0.800000, y: 0.820000, z: 0.860000, w: 1.000000}
+      ropeColor: !<Vec4> {x: 0.750000, y: 0.850000, z: 0.950000, w: 1.000000}
+      shortColor: !<Vec4> {x: 1.000000, y: 0.620000, z: 0.100000, w: 1.000000}
+      okColor: !<Vec4> {x: 0.550000, y: 1.000000, z: 0.650000, w: 1.000000}
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">TetherSectionModel – small section model (main result view)</span>"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"References"}'
+    - '// @input Asset.ObjectPrefab figurePrefab {"hint":"The shared hanging-figure prefab (feet at its origin, front +Z)"}'
+    - '// @input Asset.Material unlitMaterial {"hint":"Unlit material for the model lines"}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Settings"}'
+    - '// @input float cmPerMetre = 6 {"hint":"Model scale, cm per real metre (6 gives about 40 cm tall with the beam)", "widget":"slider", "min":4, "max":12, "step":0.5}'
+    - '// @input float deckShownM = 1 {"hint":"Deck drawn behind the edge, metres", "widget":"slider", "min":0.5, "max":3, "step":0.1}'
+    - '// @input float floorShownM = 2.8 {"hint":"Floor drawn out past the edge, metres", "widget":"slider", "min":1, "max":5, "step":0.1}'
+    - '// @input float outFromEdgeM = 0.35 {"hint":"Figure hangs this far out from the deck face, metres", "widget":"slider", "min":0, "max":1, "step":0.05}'
+    - '// @input float moveSpeedMps = 1.2 {"hint":"Rise / drop animation speed, real metres per second", "widget":"slider", "min":0.2, "max":5, "step":0.1}'
+    - '// @input vec4 siteColor = "{0.80, 0.82, 0.86, 1}" {"hint":"Deck and floor colour", "widget":"color"}'
+    - '// @input vec4 ropeColor = "{0.75, 0.85, 0.95, 1}" {"hint":"Anchor and rope colour", "widget":"color"}'
+    - '// @input vec4 shortColor = "{1.0, 0.62, 0.1, 1}" {"hint":"Shortfall colour (amber)", "widget":"color"}'
+    - '// @input vec4 okColor = "{0.55, 1.0, 0.65, 1}" {"hint":"Clear colour (light green)", "widget":"color"}'
+    - '// @ui {"widget":"group_end"}'

@@ -1,0 +1,89 @@
+- !<AssetImportMetadata/b79c1df7-8e76-44dd-9335-02b9e7e993b6>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 51cd1bbe-fb10-407d-bfaa-0dc28b52772a
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 51cd1bbe-fb10-407d-bfaa-0dc28b52772a
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> ca40bcd2-e178-4bae-8dad-7b96d07f09af
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/ca40bcd2-e178-4bae-8dad-7b96d07f09af>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  ComponentUid: 5209df96-2988-4b7b-96da-021065c58c15
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    backingColor: false
+    backingHost: false
+    bodySize: false
+    clearColor: false
+    clearSeconds: false
+    contentHost: false
+    heightCm: false
+    modelPlateHeightCm: false
+    modelPlateHost: false
+    modelPlateWidthCm: false
+    titleSize: false
+    warningColor: false
+    widthCm: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - backingHost: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      contentHost: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      modelPlateHost: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      widthCm: !<float> 30.000000
+      heightCm: !<float> 10.000000
+      clearSeconds: !<float> 4.000000
+      titleSize: !<float> 52.000000
+      bodySize: !<float> 40.000000
+      warningColor: !<Vec4> {x: 1.000000, y: 0.700000, z: 0.200000, w: 1.000000}
+      clearColor: !<Vec4> {x: 0.550000, y: 1.000000, z: 0.650000, w: 1.000000}
+      modelPlateWidthCm: !<float> 32.000000
+      modelPlateHeightCm: !<float> 46.000000
+      backingColor: !<Vec4> {x: 0.120000, y: 0.100000, z: 0.060000, w: 0.700000}
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">TetherCardUI – warning card and Clear confirmation</span>"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"References"}'
+    - '// @input SceneObject backingHost {"hint":"Host for the card backing (RoundedRectangle)"}'
+    - '// @input SceneObject contentHost {"hint":"Host carrying the column layout with CardTitle and CardBody children"}'
+    - '// @input SceneObject modelPlateHost {"hint":"Host for the dim plate behind the section model (sits under the model)"}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Settings"}'
+    - '// @input float widthCm = 24 {"hint":"Card width, cm (brief default about 30)", "widget":"slider", "min":20, "max":45, "step":0.5}'
+    - '// @input float heightCm = 9 {"hint":"Card height, cm", "widget":"slider", "min":6, "max":20, "step":0.5}'
+    - '// @input float clearSeconds = 4 {"hint":"Seconds the Clear card stays before it is gone (brief default about 4)", "widget":"slider", "min":1, "max":10, "step":0.5}'
+    - '// @input float titleSize = 46 {"hint":"Title text size", "widget":"slider", "min":20, "max":80, "step":1}'
+    - '// @input float bodySize = 34 {"hint":"Message text size", "widget":"slider", "min":16, "max":70, "step":1}'
+    - '// @input vec4 warningColor = "{1.0, 0.70, 0.20, 1}" {"hint":"Title colour for warnings (amber)", "widget":"color"}'
+    - '// @input vec4 clearColor = "{0.55, 1.0, 0.65, 1}" {"hint":"Title colour for Clear (light green)", "widget":"color"}'
+    - '// @input float modelPlateWidthCm = 32 {"hint":"Section model plate width, cm", "widget":"slider", "min":20, "max":60, "step":1}'
+    - '// @input float modelPlateHeightCm = 46 {"hint":"Section model plate height, cm", "widget":"slider", "min":20, "max":60, "step":1}'
+    - '// @input vec4 backingColor = "{0.12, 0.10, 0.06, 0.7}" {"hint":"Card backing colour (dim; the display is additive)", "widget":"color"}'
+    - '// @ui {"widget":"group_end"}'

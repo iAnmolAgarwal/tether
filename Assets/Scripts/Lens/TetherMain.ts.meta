@@ -1,0 +1,128 @@
+- !<AssetImportMetadata/cd1facee-1b3f-4710-8ca8-17ef483bca25>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> f30a86ef-e095-4d71-a88a-c078ec999e2e
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> f30a86ef-e095-4d71-a88a-c078ec999e2e
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 8da6b45d-5ee0-4e71-b90c-961eaa8c939e
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/8da6b45d-5ee0-4e71-b90c-961eaa8c939e>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  ComponentUid: 9bd37ded-6941-4335-82d0-d6eaec83845e
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    audio: false
+    cameraObject: false
+    card: false
+    cue: false
+    cueAtHeadHeight: false
+    cueHeightM: false
+    debugLog: false
+    debugPose: false
+    debugStartAnchor: false
+    debugStartDropM: false
+    debugStartRope: false
+    debugStartSources: false
+    dropMaxM: false
+    dropMinM: false
+    dropStepM: false
+    hudRoot: false
+    lifeFigure: false
+    links: false
+    measureRangeM: false
+    panel: false
+    section: false
+    site: false
+    siteRoot: false
+    sources: false
+    zoneLine: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      siteRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      site: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      panel: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      card: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
+      sources: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
+      zoneLine: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
+      lifeFigure: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
+      section: !<MappingBased.AssignableType_7> 00000000-0000-0000-0000-000000000000
+      audio: !<MappingBased.AssignableType_8> 00000000-0000-0000-0000-000000000000
+      cue: !<MappingBased.AssignableType_9> 00000000-0000-0000-0000-000000000000
+      links: !<MappingBased.AssignableType_10> 00000000-0000-0000-0000-000000000000
+      hudRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      debugPose: !<MappingBased.AssignableType_11> 00000000-0000-0000-0000-000000000000
+      dropStepM: 0.100000
+      dropMinM: 0.500000
+      dropMaxM: !<float> 12.000000
+      measureRangeM: !<float> 25.000000
+      cueAtHeadHeight: true
+      cueHeightM: !<float> 1.000000
+      debugLog: true
+      debugStartAnchor: ""
+      debugStartRope: ""
+      debugStartDropM: !<float> 0.000000
+      debugStartSources: false
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">TetherMain – reads the wearer position, asks the core, drives the views</span>"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"References"}'
+    - '// @input SceneObject cameraObject {"hint":"The camera (head) object: its position is the main input"}'
+    - "// @input SceneObject siteRoot {\"hint\":\"SiteRoot: the stand-in site's frame (core deck plane)\"}"
+    - '// @input AssignableType_1 site {"hint":"Stand-in site"}'
+    - '// @input AssignableType_2 panel {"hint":"Chest-height control panel"}'
+    - '// @input AssignableType_3 card {"hint":"Warning / Clear card"}'
+    - '// @input AssignableType_4 sources {"hint":"Sources card"}'
+    - '// @input AssignableType_5 zoneLine {"hint":"Safe-zone line on the deck"}'
+    - '// @input AssignableType_6 lifeFigure {"hint":"Life-size figure below the edge"}'
+    - '// @input AssignableType_7 section {"hint":"Small section model"}'
+    - '// @input AssignableType_8 audio {"hint":"Chimes and phrases"}'
+    - '// @input AssignableType_9 cue {"hint":"Out-of-view arrow"}'
+    - '// @input AssignableType_10 links {"hint":"Marker-to-anchor link lines"}'
+    - '// @input SceneObject hudRoot {"hint":"The card + model group; hidden while the sources card is open"}'
+    - '// @input AssignableType_11 debugPose {"hint":"DEBUG ONLY: test pose driver (spectator mode supplies the wearer position)"}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Settings"}'
+    - '// @input float dropStepM = 0.1 {"hint":"Plus / minus step for the drop height, metres (brief: 0.1)", "widget":"slider", "min":0.01, "max":0.5, "step":0.01}'
+    - '// @input float dropMinM = 0.5 {"hint":"Smallest drop height the buttons allow, metres", "widget":"slider", "min":0.5, "max":3, "step":0.1}'
+    - '// @input float dropMaxM = 12 {"hint":"Largest drop height the buttons allow, metres", "widget":"slider", "min":3, "max":20, "step":0.5}'
+    - '// @input float measureRangeM = 25 {"hint":"Measure ray length, metres", "widget":"slider", "min":5, "max":50, "step":1}'
+    - '// @input bool cueAtHeadHeight = true {"hint":"Out-of-view arrow aims at the hazard at head height (points sideways)"}'
+    - '// @input float cueHeightM = 1 {"hint":"If not at head height: height on the column the arrow points at, metres above the deck", "widget":"slider", "min":0, "max":3, "step":0.1}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Debug"}'
+    - '// @input bool debugLog = true {"hint":"Print each state change to the log"}'
+    - '// @input string debugStartAnchor {"hint":"DEBUG: anchor picked at start (for staging screenshots); leave none", "widget":"combobox", "values":[{"label":"none", "value":""}, {"label":"Foot", "value":"FOOT"}, {"label":"Post", "value":"POST"}, {"label":"Beam", "value":"BEAM"}]}'
+    - '// @input string debugStartRope {"hint":"DEBUG: rope picked at start (for staging screenshots); leave none", "widget":"combobox", "values":[{"label":"none", "value":""}, {"label":"6 ft rope", "value":"LANYARD"}, {"label":"Lifeline", "value":"LIFELINE"}]}'
+    - '// @input float debugStartDropM {"hint":"DEBUG: drop height at start, metres (0 keeps the default)"}'
+    - '// @input bool debugStartSources {"hint":"DEBUG: open the sources card at start"}'
+    - '// @ui {"widget":"group_end"}'

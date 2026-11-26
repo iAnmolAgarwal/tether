@@ -1,0 +1,74 @@
+- !<AssetImportMetadata/668dfec0-71f7-429c-a1c5-c44ddd0c8a93>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> e857be9c-8ae6-48d0-ab09-eb5023f37f57
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> e857be9c-8ae6-48d0-ab09-eb5023f37f57
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> c8409486-b0c9-4b84-ae28-82af54519031
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/c8409486-b0c9-4b84-ae28-82af54519031>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  ComponentUid: 9ace6bfa-e01f-43a3-b6d8-6c6abb97dcd6
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    cameraObject: false
+    color: false
+    eyeClearanceCm: false
+    panel: false
+    pickedColor: false
+    site: false
+    unlitMaterial: false
+    widthCm: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - panel: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      site: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      unlitMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      widthCm: 0.350000
+      eyeClearanceCm: !<float> 35.000000
+      cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      color: !<Vec4> {x: 0.600000, y: 0.700000, z: 0.800000, w: 0.800000}
+      pickedColor: !<Vec4> {x: 0.850000, y: 0.950000, z: 1.000000, w: 1.000000}
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">TetherAnchorLinks – thin lines from markers to real anchors</span>"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"References"}'
+    - '// @input AssignableType_1 panel {"hint":"The control panel holding the anchor markers"}'
+    - '// @input AssignableType_2 site {"hint":"The stand-in site (anchor positions)"}'
+    - '// @input Asset.Material unlitMaterial {"hint":"Unlit material for the lines"}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Settings"}'
+    - '// @input float widthCm = 0.2 {"hint":"Line width, cm", "widget":"slider", "min":0.1, "max":2, "step":0.05}'
+    - '// @input float eyeClearanceCm = 35 {"hint":"Lines leave a gap where they pass this close to the eyes, cm", "widget":"slider", "min":0, "max":80, "step":1}'
+    - '// @input SceneObject cameraObject {"hint":"The camera (head) object, for the eye gap"}'
+    - '// @input vec4 color = "{0.60, 0.70, 0.80, 0.8}" {"hint":"Line colour", "widget":"color"}'
+    - '// @input vec4 pickedColor = "{0.85, 0.95, 1.0, 1}" {"hint":"Line colour for the picked anchor", "widget":"color"}'
+    - '// @ui {"widget":"group_end"}'

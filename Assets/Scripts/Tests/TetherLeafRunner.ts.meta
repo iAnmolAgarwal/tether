@@ -1,0 +1,46 @@
+- !<AssetImportMetadata/68caf15a-69e3-4a81-bafb-61c13ccb7250>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 4e28f85e-5302-48c3-a0f3-7c4fe89270a3
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 4e28f85e-5302-48c3-a0f3-7c4fe89270a3
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 005d0483-badd-4be8-b00a-7bb0fe1e19be
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/005d0483-badd-4be8-b00a-7bb0fe1e19be>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  ComponentUid: 2bd62587-dc9f-4d50-abdb-33b244aff9ed
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    runOnStart: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - runOnStart: false
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input bool runOnStart {"hint":"Run all LEAF scenarios when the Lens starts (test runs only)"}'

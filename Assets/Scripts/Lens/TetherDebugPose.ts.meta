@@ -1,0 +1,86 @@
+- !<AssetImportMetadata/b5fc0975-bcb9-4fa0-a8db-81fa01f0964a>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 57b871af-ab46-4ebe-aafe-c1d77fd1846e
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 57b871af-ab46-4ebe-aafe-c1d77fd1846e
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> ff639788-ca15-47eb-a2b7-4305463eb8d6
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/ff639788-ca15-47eb-a2b7-4305463eb8d6>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  ComponentUid: 36a476b7-740c-4cce-824e-44f36eebf8e3
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    cameraObject: false
+    eyeHeightM: false
+    overridePose: false
+    pitchDownDeg: false
+    siteRoot: false
+    spectator: false
+    spectatorPitchDownDeg: false
+    spectatorPosM: false
+    spectatorYawDeg: false
+    wearerXM: false
+    wearerYM: false
+    yawDeg: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      siteRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      overridePose: false
+      wearerXM: !<float> 0.000000
+      wearerYM: 2.170000
+      eyeHeightM: 1.600000
+      yawDeg: !<float> 0.000000
+      pitchDownDeg: !<float> 0.000000
+      spectator: false
+      spectatorPosM: !<Vec3> {x: 6.000000, y: 3.000000, z: 1.500000}
+      spectatorYawDeg: !<float> -60.000000
+      spectatorPitchDownDeg: !<float> 15.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #F59E0B;\">TetherDebugPose – DEBUG ONLY: drives the head pose for tests</span>"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"References"}'
+    - '// @input SceneObject cameraObject {"hint":"The camera (head) object"}'
+    - "// @input SceneObject siteRoot {\"hint\":\"SiteRoot: the stand-in site's frame\"}"
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Debug"}'
+    - '// @input bool overridePose {"hint":"DEBUG: when on, the head is held at the pose below and tracking is ignored"}'
+    - '// @input float wearerXM {"hint":"Wearer along the edge, metres from the work spot (core x)"}'
+    - '// @input float wearerYM = 2.17 {"hint":"Wearer back from the edge, metres (core y; 0 is on the edge)"}'
+    - '// @input float eyeHeightM = 1.6 {"hint":"Eye height above the deck, metres", "widget":"slider", "min":1.2, "max":2, "step":0.01}'
+    - '// @input float yawDeg {"hint":"Heading, degrees (0 faces the edge; positive turns right)", "widget":"slider", "min":-180, "max":180, "step":1}'
+    - '// @input float pitchDownDeg {"hint":"Look down, degrees (positive looks down)", "widget":"slider", "min":-30, "max":89, "step":1}'
+    - '// @input bool spectator {"hint":"DEBUG: spectator view. The camera goes to the spectator pose below while the wearer stays at the pose above (for overview captures)"}'
+    - '// @input vec3 spectatorPosM = {6,3,1.5} {"hint":"Spectator position: deck x, deck y, height above deck (metres)"}'
+    - '// @input float spectatorYawDeg = -60 {"hint":"Spectator heading and look-down, degrees"}'
+    - // @input float spectatorPitchDownDeg = 15
+    - '// @ui {"widget":"group_end"}'

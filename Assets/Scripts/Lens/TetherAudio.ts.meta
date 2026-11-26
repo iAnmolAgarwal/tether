@@ -1,0 +1,89 @@
+- !<AssetImportMetadata/41abd18b-678a-4331-b7a5-23213e85fdbd>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 7de26a52-6f1e-45de-b320-64f1fb816a75
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 7de26a52-6f1e-45de-b320-64f1fb816a75
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 133ac377-0285-497c-9c20-7e54386730c1
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/133ac377-0285-497c-9c20-7e54386730c1>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  ComponentUid: 3de2ae56-cd2d-4864-b5ca-5c3aaadf1522
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    attentionChime: false
+    chimeVolume: false
+    clearChime: false
+    voiceClear: false
+    voiceClearanceShort: false
+    voiceDelayS: false
+    voiceFreeFall: false
+    voiceNeedsOverhead: false
+    voiceOutOfReach: false
+    voiceSwing: false
+    voiceVolume: false
+    warningChime: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - warningChime: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      clearChime: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      attentionChime: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      voiceFreeFall: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      voiceClearanceShort: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      voiceSwing: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      voiceClear: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      voiceOutOfReach: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      voiceNeedsOverhead: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      chimeVolume: 0.600000
+      voiceVolume: !<float> 1.000000
+      voiceDelayS: 0.450000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">TetherAudio – chimes and spoken phrases (voice clips are placeholders)</span>"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Chimes"}'
+    - '// @input Asset.AudioTrackAsset warningChime {"hint":"Chime before a warning phrase"}'
+    - '// @input Asset.AudioTrackAsset clearChime {"hint":"Chime before \"Clear\""}'
+    - '// @input Asset.AudioTrackAsset attentionChime {"hint":"Chime with the out-of-view arrow"}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Voice (placeholders)"}'
+    - '// @input Asset.AudioTrackAsset voiceFreeFall {"hint":"\"Free fall too long\""}'
+    - '// @input Asset.AudioTrackAsset voiceClearanceShort {"hint":"\"Clearance short\""}'
+    - '// @input Asset.AudioTrackAsset voiceSwing {"hint":"\"Swing hazard\""}'
+    - '// @input Asset.AudioTrackAsset voiceClear {"hint":"\"Clear\""}'
+    - '// @input Asset.AudioTrackAsset voiceOutOfReach {"hint":"\"Anchor out of reach\""}'
+    - '// @input Asset.AudioTrackAsset voiceNeedsOverhead {"hint":"\"Needs an overhead anchor\""}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Settings"}'
+    - '// @input float chimeVolume = 0.6 {"hint":"Chime volume", "widget":"slider", "min":0, "max":1, "step":0.05}'
+    - '// @input float voiceVolume = 1 {"hint":"Voice volume", "widget":"slider", "min":0, "max":1, "step":0.05}'
+    - '// @input float voiceDelayS = 0.45 {"hint":"Delay from the chime to the phrase, seconds", "widget":"slider", "min":0, "max":1.5, "step":0.05}'
+    - '// @ui {"widget":"group_end"}'
