@@ -679,6 +679,7 @@
     yawDeg: true
     pitchDownDeg: true
     spectator: true
+    logPose: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -693,9 +694,10 @@
       yawDeg: !<float> 0.000000
       pitchDownDeg: !<float> 0.000000
       spectator: false
-      spectatorPosM: !<Vec3> {x: 7.500000, y: -2.800000, z: 0.600000}
-      spectatorYawDeg: !<float> -95.000000
-      spectatorPitchDownDeg: !<float> 12.000000
+      spectatorPosM: !<Vec3> {x: 12.000000, y: -22.000000, z: -5.500000}
+      spectatorYawDeg: -151.399994
+      spectatorPitchDownDeg: !<float> -2.000000
+      logPose: false
   ScriptTypes:
     "":
       {}
@@ -2097,8 +2099,7 @@
     placeSiteAtStart: true
     eyeHeightM: true
     homeBackM: true
-    editorPlaceAtOrigin: true
-    editorStartEye: true
+    editorPlaceOnRoof: true
     lookOverHideDeg: true
     lookOverShowDeg: true
     edgeCautionM: true
@@ -2134,8 +2135,7 @@
       placeSiteAtStart: true
       eyeHeightM: 1.600000
       homeBackM: 0.500000
-      editorPlaceAtOrigin: true
-      editorStartEye: !<Vec3> {x: 0.000000, y: 0.000000, z: 50.000000}
+      editorPlaceOnRoof: true
       lookOverHideDeg: !<float> 58.000000
       lookOverShowDeg: !<float> 52.000000
       edgeCautionM: 0.300000
@@ -2487,7 +2487,6 @@
     deckLeftM: true
     deckRightM: true
     deckDepthM: true
-    floorOutM: true
     showProps: true
   ScriptTypesDefault:
     {}
@@ -2501,7 +2500,7 @@
       deckLeftM: 2.500000
       deckRightM: !<float> 3.000000
       deckDepthM: !<float> 4.000000
-      floorOutM: !<float> 8.000000
+      floorOutM: !<float> 4.000000
       worldBrightness: !<float> 1.000000
       showProps: true
   ScriptTypes:
