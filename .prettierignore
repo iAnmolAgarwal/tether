@@ -1,0 +1,12 @@
+Cache/
+Support/
+Packages/
+Workspaces/
+PluginsUserPreferences/
+node_modules/
+Assets/**/*.meta
+Assets/**/*.scene
+Assets/**/*.prefab
+Assets/**/*.mat
+*.esproj
+package-lock.json

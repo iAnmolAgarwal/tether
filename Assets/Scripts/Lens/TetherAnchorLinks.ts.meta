@@ -29,10 +29,9 @@
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
     cameraObject: false
-    color: false
-    eyeClearanceCm: false
-    panel: false
-    pickedColor: false
+    hudRect: false
+    hudRoot: false
+    rail: false
     site: false
     unlitMaterial: false
     widthCm: false
@@ -45,30 +44,28 @@
   Attachments:
     []
   DefaultScriptInputs:
-    - panel: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+    - rail: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
       site: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      hudRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       unlitMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       widthCm: 0.350000
-      eyeClearanceCm: !<float> 35.000000
-      cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
-      color: !<Vec4> {x: 0.600000, y: 0.700000, z: 0.800000, w: 0.800000}
-      pickedColor: !<Vec4> {x: 0.850000, y: 0.950000, z: 1.000000, w: 1.000000}
+      hudRect: !<Vec4> {x: -20.500000, y: -19.500000, z: 20.500000, w: 17.000000}
   ScriptTypes:
     -
       {}
   InputLines:
-    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">TetherAnchorLinks – thin lines from markers to real anchors</span>"}'
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">TetherAnchorLinks – hairlines from anchor choices to real anchors</span>"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"References"}'
-    - '// @input AssignableType_1 panel {"hint":"The control panel holding the anchor markers"}'
+    - '// @input AssignableType_1 rail {"hint":"The rail holding the anchor choices"}'
     - '// @input AssignableType_2 site {"hint":"The stand-in site (anchor positions)"}'
-    - '// @input Asset.Material unlitMaterial {"hint":"Unlit material for the lines"}'
+    - '// @input SceneObject hudRoot {"hint":"The HUD root (lines never cross its area)"}'
+    - '// @input SceneObject cameraObject {"hint":"The camera (head) object"}'
+    - '// @input Asset.Material unlitMaterial {"hint":"Flat material for the lines"}'
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Settings"}'
-    - '// @input float widthCm = 0.2 {"hint":"Line width, cm", "widget":"slider", "min":0.1, "max":2, "step":0.05}'
-    - '// @input float eyeClearanceCm = 35 {"hint":"Lines leave a gap where they pass this close to the eyes, cm", "widget":"slider", "min":0, "max":80, "step":1}'
-    - '// @input SceneObject cameraObject {"hint":"The camera (head) object, for the eye gap"}'
-    - '// @input vec4 color = "{0.60, 0.70, 0.80, 0.8}" {"hint":"Line colour", "widget":"color"}'
-    - '// @input vec4 pickedColor = "{0.85, 0.95, 1.0, 1}" {"hint":"Line colour for the picked anchor", "widget":"color"}'
+    - '// @input float widthCm = 0.3 {"hint":"Line width, cm", "widget":"slider", "min":0.1, "max":2, "step":0.05}'
+    - '// @input vec4 hudRect = {-20.5,-19.5,20.5,17} {"hint":"HUD area the lines keep out of: min x, min y, max x, max y (cm in the HUD plane)"}'
     - '// @ui {"widget":"group_end"}'
