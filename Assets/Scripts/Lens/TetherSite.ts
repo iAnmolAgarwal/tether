@@ -10,8 +10,10 @@
  * away from the work spot), a "Stand-in site" caption on the lower floor in
  * front of the home pose, and the three anchor rings (tool graphics, 8 cm,
  * facing the wearer, the chosen one lit and larger) each with a small world
- * label ("At your feet", "Chest-height post", "Overhead beam") that shows
- * while that ring is in view.
+ * label on a dark plate (the anchor's name from Core) that shows while that
+ * ring is in view, square on to the eyes beside the ring. The beam, the
+ * post and the column dim while any part of them stands behind the interface,
+ * so nothing bright pokes out beside a card.
  *
  * Separation rule: the WORLD is solid, matte and muted painted steel and
  * concrete (the post is a 5 cm tube; nothing in the world is in the tool's
@@ -27,6 +29,7 @@
  * Must not: evaluate anything, or move with the wearer.
  */
 import {
+  ANCHOR_NAMES,
   DEMO_ANCHOR_HEIGHTS,
   DEMO_COLUMN_CENTRE,
   DEMO_COLUMN_RADIUS,
@@ -38,8 +41,10 @@ import {
 import { deckToLocal } from "./TetherSiteMap";
 import { LineMesh, showMesh } from "./TetherGeom";
 import {
+  CHAR_WIDTH_PER_CAP,
   COLOR,
   ORDER,
+  PLATE_FILL,
   child,
   flatMaterial,
   makeText,
@@ -67,6 +72,20 @@ const WORLD = {
   cardboard: rgb(158, 132, 96),
   rack: rgb(150, 104, 68),
 };
+
+/** World label text cap height at scale 1, cm (the label object is scaled to hold its angle). */
+const LABEL_CAP = 2;
+/** Half the height of a label's plate at scale 1, cm. */
+const LABEL_PLATE_HALF = LABEL_CAP * 1.1;
+/** Brightness of a stand-in piece while part of it is behind the interface. */
+const DIMMED = 0.3;
+
+/** A stand-in piece that dims behind the interface: where to test it, and its materials. */
+interface Dimmable {
+  samples: vec3[];
+  materials: { material: Material; base: vec4 }[];
+  level: number;
+}
 
 @component
 export class TetherSite extends BaseScriptComponent {
@@ -132,6 +151,7 @@ export class TetherSite extends BaseScriptComponent {
   private rings: Map<DemoAnchor, Material> = new Map();
   private ringObjs: Map<DemoAnchor, SceneObject> = new Map();
   private ringLabels: Map<DemoAnchor, Text> = new Map();
+  private dimmables: Dimmable[] = [];
   private ringCentres: Map<DemoAnchor, vec3> = new Map();
   private chosen: DemoAnchor | null = null;
   private mats: Map<string, Material> = new Map();
@@ -190,7 +210,7 @@ export class TetherSite extends BaseScriptComponent {
     }
     const cosLimit = Math.cos((halfAngleDeg * Math.PI) / 180);
     // Near-field comfort: a ring closer than about 45 cm to the eye fades out, so a ring at
-    // chest height never fills the view when the wearer steps up to it.
+    // shoulder height never fills the view when the wearer steps up to it.
     this.rings.forEach((m, a) => {
       const centre = this.ringCentres.get(a);
       if (!centre) {
@@ -223,30 +243,114 @@ export class TetherSite extends BaseScriptComponent {
       if (!inView) {
         return;
       }
-      // Beside the ring, on the side away from the view centre, facing the head.
+      // Beside the ring, facing the head: to its right; to its left when that spot is blocked
+      // (behind the interface, or cut by the window's edge); else centred above or below it.
       const toEye = eye.sub(world).normalize();
       const flat = new vec3(toEye.x, 0, toEye.z);
       const facing = flat.length > 1e-3 ? flat.normalize() : vec3.forward();
       const rightOf = vec3.up().cross(facing).normalize();
       const tr = obj.getTransform();
-      const at = world.add(rightOf.uniformScale(5 + d * 0.02));
-      // Never behind the interface: a label that would land on it waits until it is clear.
-      if (blocked && (blocked(at) || blocked(at.add(rightOf.uniformScale(d * 0.12))))) {
+      // About 0.75 degrees tall wherever the ring is (d is in cm).
+      const scale = Math.max(0.6, d * 0.013) / LABEL_CAP;
+      const width = t.text.length * LABEL_CAP * CHAR_WIDTH_PER_CAP * scale;
+      const gap = 5 + d * 0.02;
+      const above = new vec3(0, LABEL_PLATE_HALF * scale + 5, 0);
+      const starts = [
+        world.add(rightOf.uniformScale(gap)),
+        world.add(rightOf.uniformScale(-gap - width)),
+        world.add(rightOf.uniformScale(-width / 2)).add(above),
+        world.add(rightOf.uniformScale(-width / 2)).sub(above),
+      ];
+      const at = starts.find(
+        (p) => !blocked || !(blocked(p) || blocked(p.add(rightOf.uniformScale(width)))),
+      );
+      if (!at) {
         obj.enabled = false;
         return;
       }
       tr.setWorldPosition(at);
-      tr.setWorldRotation(quat.lookAt(facing, vec3.up()));
-      // About 0.75 degrees tall wherever the ring is (d is in cm).
-      const cap = Math.max(0.6, d * 0.013);
-      t.size = Math.round(cap * (100 / 1.66));
+      // Square on to the eyes, so a label at the feet or overhead is not seen edge-on: its
+      // top leans away from the wearer on the deck, and back over their head on the beam.
+      const steep = toEye.y;
+      const top = vec3
+        .up()
+        .uniformScale(1 - Math.abs(steep))
+        .add(facing.uniformScale(-steep));
+      tr.setWorldRotation(quat.lookAt(toEye, top.normalize()));
+      tr.setWorldScale(new vec3(scale, scale, scale));
       setTextColor(t, a === this.chosen ? COLOR.ice : COLOR.text, a === this.chosen ? 1 : 0.8);
     });
+  }
+
+  /**
+   * Dims the beam, the post and the column while any part of them stands
+   * behind the interface (`blocked` tests a world point), and brings them back
+   * when clear. Called every frame.
+   */
+  dimBehind(blocked: (world: vec3) => boolean): void {
+    const toWorld = this.sceneObject.getTransform().getWorldTransform();
+    const step = Math.min(1, getDeltaTime() * 6);
+    for (const d of this.dimmables) {
+      const target = d.samples.some((p) => blocked(toWorld.multiplyPoint(p))) ? DIMMED : 1;
+      if (Math.abs(target - d.level) < 1e-3) {
+        continue;
+      }
+      d.level += (target - d.level) * step;
+      for (const m of d.materials) {
+        const c = m.base.uniformScale(d.level);
+        m.material.mainPass.baseColor = new vec4(c.x, c.y, c.z, 1);
+      }
+    }
+  }
+
+  /** Registers a solid built with `solid(…, key, …)` as dimmable, tested at `samples` (local). */
+  private dimmable(key: string, samples: vec3[]): void {
+    const materials = [key, key + "Dark"]
+      .map((k) => this.mats.get(k))
+      .filter((m): m is Material => m !== undefined)
+      .map((material) => ({ material, base: material.mainPass.baseColor }));
+    this.dimmables.push({ samples, materials, level: 1 });
+  }
+
+  /**
+   * Points every 15 cm from `a` to `b` (local): close enough together that a
+   * piece half a metre from the eyes cannot slip between them behind a card.
+   */
+  private along(a: vec3, b: vec3): vec3[] {
+    const n = Math.max(1, Math.ceil(a.distance(b) / 15));
+    const out: vec3[] = [];
+    for (let i = 0; i <= n; i++) {
+      out.push(a.add(b.sub(a).uniformScale(i / n)));
+    }
+    return out;
   }
 
   /** The drawn deck slab on the core's deck plane, metres (the scene's edge test uses it). */
   getDeckRect(): { minX: number; maxX: number; minY: number; maxY: number } {
     return { minX: -this.deckLeftM, maxX: this.deckRightM, minY: 0, maxY: this.deckDepthM };
+  }
+
+  /** A ring's world label: the anchor's name, left-aligned from the object's origin, on a dark plate. */
+  private ringLabel(which: DemoAnchor): Text {
+    const name = ANCHOR_NAMES[which];
+    const obj = child(this.anchorsHost, "RingLabel" + which);
+    const t = makeText(obj, name, { capCm: LABEL_CAP, align: "left", order: ORDER.worldLabel });
+    const pad = LABEL_CAP * 0.6;
+    const right = name.length * LABEL_CAP * CHAR_WIDTH_PER_CAP + pad;
+    const plate = new LineMesh();
+    plate.addQuad(
+      new vec3(-pad, -LABEL_PLATE_HALF, -0.2),
+      new vec3(right, -LABEL_PLATE_HALF, -0.2),
+      new vec3(right, LABEL_PLATE_HALF, -0.2),
+      new vec3(-pad, LABEL_PLATE_HALF, -0.2),
+    );
+    showMesh(
+      child(obj, "Plate"),
+      plate.build(),
+      flatMaterial(this.unlitMaterial, withAlpha(PLATE_FILL, 0.85), true),
+    ).setRenderOrder(ORDER.worldLabel - 1);
+    obj.enabled = false;
+    return t;
   }
 
   /** Hides the stand-in badge while it would sit behind the interface (no text over text). */
@@ -397,6 +501,7 @@ export class TetherSite extends BaseScriptComponent {
     const col = new LineMesh();
     col.addCylinder(cc.x, cc.z, -drop * 100, colTop * 100, r * 100, 20);
     this.solid(S, "Column", col, "columnPaint", WORLD.columnPaint);
+    this.dimmable("columnPaint", this.along(P(c, 0, -drop), P(c, 0, colTop)));
     this.columnHighlight = child(S, "ColumnHazardHighlight");
     const hiFill = new LineMesh();
     hiFill.addCylinder(cc.x, cc.z, -drop * 100, colTop * 100, r * 100 + 1, 20);
@@ -421,7 +526,7 @@ export class TetherSite extends BaseScriptComponent {
     ).setRenderOrder(ORDER.world + 1);
     this.columnHighlight.enabled = false;
 
-    // Post for the chest-height anchor: a slender 5 cm tube 0.35 m along the edge (out of
+    // Post for the shoulder-height anchor: a slender 5 cm tube 0.35 m along the edge (out of
     // the wearer's face), with a thin bracket arm carrying the ring to the anchor point.
     const postX = -0.35;
     const pc = P(postX, 0.08);
@@ -433,6 +538,15 @@ export class TetherSite extends BaseScriptComponent {
       P(-0.04, 0.095, DEMO_ANCHOR_HEIGHTS.POST + 0.065),
     );
     this.solid(S, "Post", post, "postSteel", WORLD.postSteel);
+    this.dimmable(
+      "postSteel",
+      this.along(P(postX, 0.08, 0), P(postX, 0.08, DEMO_ANCHOR_HEIGHTS.POST)).concat(
+        this.along(
+          P(postX, 0.08, DEMO_ANCHOR_HEIGHTS.POST),
+          P(-0.04, 0.08, DEMO_ANCHOR_HEIGHTS.POST),
+        ),
+      ),
+    );
 
     // Overhead beam along the edge (20 x 30 cm) on two posts, carrying the beam anchor.
     const beam = new LineMesh();
@@ -443,6 +557,15 @@ export class TetherSite extends BaseScriptComponent {
     );
     this.box(beam, P(L + 0.05, -0.1, 0), P(L + 0.25, 0.1, DEMO_ANCHOR_HEIGHTS.BEAM));
     this.solid(S, "Beam", beam, "paint", WORLD.paint);
+    // Tested along its two lower edges (what the wearer sees from below) and down its post.
+    const beamEnd = c + r + 0.3;
+    const beamLow = DEMO_ANCHOR_HEIGHTS.BEAM;
+    this.dimmable(
+      "paint",
+      this.along(P(L, -0.1, beamLow), P(beamEnd, -0.1, beamLow))
+        .concat(this.along(P(L, 0.1, beamLow), P(beamEnd, 0.1, beamLow)))
+        .concat(this.along(P(L + 0.15, 0, 0), P(L + 0.15, 0, beamLow))),
+    );
 
     // Props for scale, away from the anchors and the swing path.
     if (this.showProps) {
@@ -530,7 +653,7 @@ export class TetherSite extends BaseScriptComponent {
     // Anchor rings (tool graphics): ice, 8 cm across, lying flat like a D-ring on its bracket
     // (so from the work spot a ring reads as a small ellipse, not a disc in the face); the
     // chosen one 100% and larger. Each has a world label shown while in view.
-    const ring = (which: DemoAnchor, name: string, center: vec3, axis: vec3): void => {
+    const ring = (which: DemoAnchor, center: vec3, axis: vec3): void => {
       const m = new LineMesh();
       m.addRing(vec3.zero(), axis, 4, 0.9, 24);
       const mat = flatMaterial(this.unlitMaterial, withAlpha(COLOR.ice, 0.4));
@@ -540,17 +663,11 @@ export class TetherSite extends BaseScriptComponent {
       this.rings.set(which, mat);
       this.ringObjs.set(which, o);
       this.ringCentres.set(which, center);
-      const t = makeText(child(this.anchorsHost, "RingLabel" + which), name, {
-        capCm: 2,
-        align: "left",
-        order: ORDER.worldLabel,
-      });
-      t.getSceneObject().enabled = false;
-      this.ringLabels.set(which, t);
+      this.ringLabels.set(which, this.ringLabel(which));
     };
-    ring("FOOT", "At your feet", this.getAnchorLocal("FOOT").add(new vec3(0, 1.5, 6)), up);
-    ring("POST", "Chest-height post", this.getAnchorLocal("POST").add(new vec3(0, 0, 3)), up);
-    ring("BEAM", "Overhead beam", this.getAnchorLocal("BEAM").add(new vec3(0, -5, 0)), up);
+    ring("FOOT", this.getAnchorLocal("FOOT").add(new vec3(0, 1.5, 6)), up);
+    ring("POST", this.getAnchorLocal("POST").add(new vec3(0, 0, 3)), up);
+    ring("BEAM", this.getAnchorLocal("BEAM").add(new vec3(0, -5, 0)), up);
 
     // Colliders: Measure must hit the lower floor beyond the edge; a hit on the deck is a miss.
     const colObj = child(this.floorHost, "FloorCollider");

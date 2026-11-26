@@ -38,11 +38,13 @@ const CHIP_FOR: { [name: string]: { chip: string; row: string } } = {
   AnchorFootButton: { chip: "AnchorChip", row: "ANCHOR" },
   AnchorPostButton: { chip: "AnchorChip", row: "ANCHOR" },
   AnchorBeamButton: { chip: "AnchorChip", row: "ANCHOR" },
+  StartOverButton: { chip: "AnchorChip", row: "ANCHOR" },
   RopeLanyardButton: { chip: "RopeChip", row: "ROPE" },
   RopeLifelineButton: { chip: "RopeChip", row: "ROPE" },
   MeasureButton: { chip: "DropChip", row: "DROP" },
   DropMinusButton: { chip: "DropChip", row: "DROP" },
   DropPlusButton: { chip: "DropChip", row: "DROP" },
+  DropDoneButton: { chip: "DropChip", row: "DROP" },
 };
 
 export class Tether {
@@ -101,7 +103,7 @@ export class Tether {
     await sleep(300);
   }
 
-  /** The controls on show now: the rail's (row, tray, Replay) and the start card's options. */
+  /** The controls on show now: the rail's (row, tray, Replay) and the console's options. */
   controls(): string[] {
     return this.rail.getVisibleControls();
   }

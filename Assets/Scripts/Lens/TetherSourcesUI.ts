@@ -4,14 +4,16 @@
  *
  * Owns: one card in the interface plane that replaces the status card and
  * model while open, sized to fit inside the SPECS window at the reading
- * distance: a title and "Page 2 of 10" on top, the page's rows (label left,
- * value right, where it comes from beneath at 70%) or short paragraphs laid
- * out top-down. The card is as tall as its page (no empty space), growing down
- * from a fixed top. Its four controls (Back, Next, Close, Start over) sit in
- * the rail's place in the control layer (`controlsHost`, within reach), while
- * the rail itself is hidden, so no more than four controls are ever on show.
+ * distance: a title and "Page 2 of 4" on top, the page's rows (label left,
+ * value right, its citation beneath at 70%) or short paragraphs laid out
+ * top-down. The card is as tall as its page (no empty space), growing down
+ * from a fixed top. Its three controls (Back, Next, Close) sit in the rail's
+ * place in the control layer (`controlsHost`, within reach), the same height
+ * as the rail's chips, while the rail itself is hidden. A control that cannot
+ * be used on this page (Back on the first, Next on the last) is dimmed, its
+ * outline too.
  * Every word and number comes from Core (readingPages over describeSources).
- * Emits: onBack, onNext, onClose, onStartOver.
+ * Emits: onBack, onNext, onClose.
  * Setters: show(pages, index), hide. Getters for tests: isShowing, getText,
  * getAllText, getPageLabel, getPageIndex, getTopY, getBottomY.
  * Must not: write any number or source of its own.
@@ -25,6 +27,9 @@ import {
   CHAR_WIDTH_PER_CAP,
   COLOR,
   ORDER,
+  PLATE_BORDER,
+  PLATE_BORDER_SIZE,
+  PLATE_FILL,
   asInterface,
   child,
   glueLastWords,
@@ -37,6 +42,13 @@ import {
 } from "./TetherTheme";
 
 const LINE_PER_CAP = 1.71;
+const CONTROL_OUTLINE = withAlpha(COLOR.ice, 0.9);
+
+/** A paging control: its label and its outlined pill. */
+interface PageControl {
+  label: Text;
+  pill: RoundedRectangle;
+}
 
 @component
 export class TetherSourcesUI extends BaseScriptComponent {
@@ -46,7 +58,7 @@ export class TetherSourcesUI extends BaseScriptComponent {
   @input
   @allowUndefined
   @hint(
-    "The control layer (the Rail object): Back, Next, Close and Start over are built there, in the rail's place",
+    "The control layer (the Rail object): Back, Next and Close are built there, in the rail's place",
   )
   controlsHost: SceneObject;
   @ui.group_end
@@ -58,9 +70,9 @@ export class TetherSourcesUI extends BaseScriptComponent {
   controlsY: number = -13;
 
   @input
-  @widget(new SliderWidget(8, 12, 0.5))
-  @hint("Control height, local units (9 is 6 cm at the 60 cm reach distance)")
-  controlHeight: number = 9;
+  @widget(new SliderWidget(6, 12, 0.5))
+  @hint("Control height, local units: the same as the rail's row height")
+  controlHeight: number = 6.5;
 
   @input
   @widget(new SliderWidget(20, 45, 0.5))
@@ -68,9 +80,9 @@ export class TetherSourcesUI extends BaseScriptComponent {
   widthCm: number = 38;
 
   @input
-  @widget(new SliderWidget(15, 34, 0.5))
+  @widget(new SliderWidget(15, 40, 0.5))
   @hint("Tallest the card may be, cm (it shrinks to each page; must fit the window)")
-  heightCm: number = 26;
+  heightCm: number = 34;
 
   @input
   @widget(new SliderWidget(0.8, 1.4, 0.05))
@@ -80,17 +92,16 @@ export class TetherSourcesUI extends BaseScriptComponent {
   readonly onBack = new Event<void>();
   readonly onNext = new Event<void>();
   readonly onClose = new Event<void>();
-  readonly onStartOver = new Event<void>();
 
   private root: SceneObject | null = null;
   private controls: SceneObject | null = null;
   private plate: RoundedRectangle | null = null;
-  private shownHeight = 26;
+  private shownHeight = 34;
   private title: Text | null = null;
   private pageText: Text | null = null;
   private pool: Text[] = [];
-  private backLabel: Text | null = null;
-  private nextLabel: Text | null = null;
+  private back: PageControl | null = null;
+  private next: PageControl | null = null;
   private pages: SourcesPage[] = [];
   private index = 0;
   private showing = false;
@@ -120,7 +131,7 @@ export class TetherSourcesUI extends BaseScriptComponent {
     return this.showing;
   }
 
-  /** "Page 2 of 10". */
+  /** "Page 2 of 4". */
   getPageLabel(): string {
     return this.pages.length > 0 ? formatPageLabel(this.index, this.pages.length) : "";
   }
@@ -182,10 +193,10 @@ export class TetherSourcesUI extends BaseScriptComponent {
     plate.size = new vec2(W, H);
     plate.cornerRadius = 1.4;
     plate.blendMode = 1;
-    plate.backgroundColor = withAlpha(COLOR.plate, 0.97);
+    plate.backgroundColor = PLATE_FILL;
     plate.border = true;
-    plate.borderSize = 0.12;
-    plate.borderColor = withAlpha(COLOR.ice, 0.35);
+    plate.borderSize = PLATE_BORDER_SIZE;
+    plate.borderColor = PLATE_BORDER;
     plate.initialize();
     asInterface(plate, ORDER.hudPlate);
     this.plate = plate;
@@ -209,13 +220,13 @@ export class TetherSourcesUI extends BaseScriptComponent {
       .getSceneObject()
       .getTransform()
       .setLocalPosition(new vec3(W / 2 - 1.4, top - CAP.sourcesRow, 0));
-    // Controls in the rail's place (within reach): Back, Next, Close, then Start over.
+    // Controls in the rail's place (within reach): Back, Next, Close.
     const host = this.controlsHost ? this.controlsHost : this.sceneObject;
     this.controls = child(host, "SourcesControls");
     this.controls.getTransform().setLocalPosition(new vec3(0, this.controlsY, 0));
-    const ws = [9.6, 9.6, 9.6, 10.6];
+    const w = 9.6;
     const gap = 0.6;
-    const total = ws.reduce((a, b) => a + b, 0) + gap * 3 + 0.8;
+    const total = w * 3 + gap * 2;
     const rowPlate = child(this.controls, "ControlsPlate").createComponent(
       RoundedRectangle.getTypeName(),
     ) as RoundedRectangle;
@@ -226,23 +237,16 @@ export class TetherSourcesUI extends BaseScriptComponent {
     rowPlate.size = new vec2(total + 1.2, this.controlHeight + 1.2);
     rowPlate.cornerRadius = 1.6;
     rowPlate.blendMode = 1;
-    rowPlate.backgroundColor = withAlpha(COLOR.plate, 0.97);
+    rowPlate.backgroundColor = PLATE_FILL;
+    rowPlate.border = true;
+    rowPlate.borderSize = PLATE_BORDER_SIZE;
+    rowPlate.borderColor = PLATE_BORDER;
     rowPlate.initialize();
     asInterface(rowPlate, ORDER.hudPlate);
-    let x = -total / 2;
-    const at = (i: number): number => {
-      const c = x + ws[i] / 2;
-      x += ws[i] + gap + (i === 2 ? 0.8 : 0);
-      return c;
-    };
-    this.backLabel = this.control("SourcesBackButton", "Back", at(0), 0, ws[0], () =>
-      this.onBack.invoke(),
-    );
-    this.nextLabel = this.control("SourcesNextButton", "Next", at(1), 0, ws[1], () =>
-      this.onNext.invoke(),
-    );
-    this.control("SourcesCloseButton", "Close", at(2), 0, ws[2], () => this.onClose.invoke());
-    this.control("StartOverButton", "Start over", at(3), 0, ws[3], () => this.onStartOver.invoke());
+    const step = w + gap;
+    this.back = this.control("SourcesBackButton", "Back", -step, w, () => this.onBack.invoke());
+    this.next = this.control("SourcesNextButton", "Next", 0, w, () => this.onNext.invoke());
+    this.control("SourcesCloseButton", "Close", step, w, () => this.onClose.invoke());
     this.root.enabled = false;
     this.controls.enabled = false;
   }
@@ -251,12 +255,11 @@ export class TetherSourcesUI extends BaseScriptComponent {
     name: string,
     label: string,
     x: number,
-    y: number,
     w: number,
     onPress: () => void,
-  ): Text {
+  ): PageControl {
     const host = child(this.controls!, name);
-    host.getTransform().setLocalPosition(new vec3(x, y, 0));
+    host.getTransform().setLocalPosition(new vec3(x, 0, 0));
     const r = child(host, "Pill").createComponent(
       RoundedRectangle.getTypeName(),
     ) as RoundedRectangle;
@@ -266,7 +269,7 @@ export class TetherSourcesUI extends BaseScriptComponent {
     r.backgroundColor = withAlpha(COLOR.ice, 0.08);
     r.border = true;
     r.borderSize = 0.25;
-    r.borderColor = withAlpha(COLOR.ice, 0.9);
+    r.borderColor = CONTROL_OUTLINE;
     r.initialize();
     asInterface(r, ORDER.hudPlate + 1);
     const t = makeText(child(host, "Label"), label, { capCm: CAP.chipValue, align: "center" });
@@ -280,7 +283,15 @@ export class TetherSourcesUI extends BaseScriptComponent {
     pinchOnly(b);
     hideButtonBacking(b);
     b.onTriggerUp.add(onPress);
-    return t;
+    return { label: t, pill: r };
+  }
+
+  /** Full strength when the control can be used on this page; label and outline dimmed when not. */
+  private setUsable(c: PageControl | null, usable: boolean): void {
+    if (c) {
+      setTextColor(c.label, COLOR.text, usable ? 1 : 0.4);
+      c.pill.borderColor = usable ? CONTROL_OUTLINE : withAlpha(COLOR.ice, 0.25);
+    }
   }
 
   private text(i: number): Text {
@@ -300,7 +311,7 @@ export class TetherSourcesUI extends BaseScriptComponent {
   }
 
   private lines(text: string, cap: number, width: number): number {
-    const perLine = Math.max(10, Math.floor(width / (cap * CHAR_WIDTH_PER_CAP * 1.06)));
+    const perLine = Math.max(10, Math.floor(width / (cap * CHAR_WIDTH_PER_CAP)));
     return text
       .split("\n")
       .reduce((n, part) => n + Math.max(1, Math.ceil(part.length / perLine)), 0);
@@ -342,9 +353,8 @@ export class TetherSourcesUI extends BaseScriptComponent {
     const page = this.pages[this.index];
     if (this.title) this.title.text = page.title;
     if (this.pageText) this.pageText.text = this.getPageLabel();
-    if (this.backLabel) setTextColor(this.backLabel, COLOR.text, this.index > 0 ? 1 : 0.4);
-    if (this.nextLabel)
-      setTextColor(this.nextLabel, COLOR.text, this.index < this.pages.length - 1 ? 1 : 0.4);
+    this.setUsable(this.back, this.index > 0);
+    this.setUsable(this.next, this.index < this.pages.length - 1);
     const cap = this.bodyCapCm;
     const left = -this.widthCm / 2 + 1.4;
     const right = this.widthCm / 2 - 1.4;
