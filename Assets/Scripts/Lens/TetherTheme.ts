@@ -210,7 +210,6 @@ export function makeText(host: SceneObject, text: string, opt: TextOptions): Tex
   t.size = Math.round(opt.capCm * SIZE_PER_CAP_CM);
   t.depthTest = false;
   t.setRenderOrder(opt.order === undefined ? ORDER.hudText : opt.order);
-  t.textFill.color = opt.color ? opt.color : COLOR.text;
   t.horizontalAlignment =
     opt.align === "center"
       ? HorizontalAlignment.Center
@@ -218,6 +217,7 @@ export function makeText(host: SceneObject, text: string, opt: TextOptions): Tex
         ? HorizontalAlignment.Right
         : HorizontalAlignment.Left;
   t.verticalAlignment = VerticalAlignment.Center;
+  setTextColor(t, opt.color ? opt.color : COLOR.text);
   // Anchor the text at its own origin: aligned edge (or centre) at x = 0, vertically centred.
   const w = opt.wrapWidthCm && opt.wrapWidthCm > 0 ? opt.wrapWidthCm : 0.01;
   const x0 = opt.align === "center" ? -w / 2 : opt.align === "right" ? -w : 0;
@@ -256,9 +256,22 @@ export function plainSpaces(text: string): string {
   return text.replace(/\u00a0/g, " ");
 }
 
-/** Sets a Text's colour keeping its alpha scaled by `opacity`. */
+/**
+ * Legibility on the additive SPECS display, which can only add light: no text
+ * is dimmer than this alpha, and every glyph gets a thin outline in its own
+ * colour, which draws it heavier so slats and edges behind cut it less.
+ */
+export const TEXT_MIN_ALPHA = 0.8;
+const TEXT_WEIGHT_OUTLINE = 0.12;
+
+/** Sets a Text's colour (alpha at least TEXT_MIN_ALPHA, scaled by `opacity`) and its weight outline. */
 export function setTextColor(t: Text, c: vec4, opacity: number = 1): void {
-  t.textFill.color = new vec4(c.r, c.g, c.b, c.a * opacity);
+  const color = new vec4(c.r, c.g, c.b, Math.max(c.a, TEXT_MIN_ALPHA) * opacity);
+  t.textFill.color = color;
+  const outline = t.outlineSettings;
+  outline.enabled = true;
+  outline.size = TEXT_WEIGHT_OUTLINE;
+  outline.fill.color = color;
 }
 
 /** A child SceneObject with the given name, created if missing. */

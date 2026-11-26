@@ -44,7 +44,9 @@ export function buildFigure(
   body.addEllipsoid(new vec3(0, 164, 2), 11, 11.5, 11, 10, 16);
   const hat = new LineMesh();
   hat.addEllipsoid(new vec3(0, 171, 2.5), 12, 7, 13, 8, 16);
-  hat.addEllipsoid(new vec3(0, 167.5, 3.5), 14.5, 1.4, 15.5, 4, 16);
+  // The brim is amber, so the hat's edge shows against a pale or mid-grey floor.
+  const brim = new LineMesh();
+  brim.addEllipsoid(new vec3(0, 167.5, 3.5), 14.5, 1.4, 15.5, 4, 16);
   // Torso 34 x 52 x 18 centred at 124, pelvis 30 x 14 x 18 at 92.
   body.addBox(new vec3(-17, 98, -9), new vec3(17, 150, 9));
   body.addEllipsoid(new vec3(0, 150, 0), 17, 5, 9, 6, 16);
@@ -110,6 +112,7 @@ export function buildFigure(
   const lean = (p: vec3): vec3 => dRing.add(rot.multiplyVec3(p.sub(dRing)));
   body.transformAll(lean, rot);
   hat.transformAll(lean, rot);
+  brim.transformAll(lean, rot);
   harness.transformAll(lean, rot);
 
   const bodyMat = bodyBase.clone();
@@ -118,6 +121,7 @@ export function buildFigure(
   const hatMat = flatMaterial(flatBase, COLOR.text);
   showMesh(child(root, "Body"), body.build(), bodyMat);
   showMesh(child(root, "HardHat"), hat.build(), hatMat);
+  showMesh(child(root, "HardHatBrim"), brim.build(), flatMaterial(flatBase, COLOR.amber));
   showMesh(child(root, "Harness"), harness.build(), harnessMat);
   return { root, body: bodyMat, harness: harnessMat, dRing };
 }

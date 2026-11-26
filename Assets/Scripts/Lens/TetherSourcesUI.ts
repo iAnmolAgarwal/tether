@@ -332,7 +332,7 @@ export class TetherSourcesUI extends BaseScriptComponent {
     const text = wrapWidth > 0 ? glueLastWords(raw) : raw;
     t.text = text;
     t.size = Math.round(cap * (100 / 1.66));
-    t.textFill.color = color;
+    setTextColor(t, color);
     t.horizontalAlignment =
       align === "right" ? HorizontalAlignment.Right : HorizontalAlignment.Left;
     const w = wrapWidth > 0 ? wrapWidth : 0.01;

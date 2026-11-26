@@ -13,7 +13,8 @@
  * `railElevationDeg` below eye level (a tablet held at the waist) and never
  * goes higher; when the wearer looks more than `pitchDeadZoneDeg` below where
  * the row should sit and holds it, the row glides down to `pitchRestAboveDeg`
- * above the centre of the view, and back up the same way. Meanwhile it never
+ * above the centre of the view (the lower half stays clear for the roof), and
+ * back to its home once the gaze comes back up and holds. Meanwhile it never
  * rises past the top of the SPECS window: the content is lowered just enough
  * to stay below the top edge (and, when asked, above the bottom edge).
  * The plane always faces the eyes, level, with no roll.
@@ -54,9 +55,9 @@ export class TetherFollow extends BaseScriptComponent {
   distanceCm: number = 90;
 
   @input
-  @widget(new SliderWidget(-45, 0, 1))
+  @widget(new SliderWidget(-45, 0, 0.5))
   @hint("Rail row elevation at rest, degrees (negative is below eye level)")
-  railElevationDeg: number = -22;
+  railElevationDeg: number = -19.5;
 
   @input
   @widget(new SliderWidget(-30, 0, 0.5))
@@ -85,7 +86,7 @@ export class TetherFollow extends BaseScriptComponent {
   @hint(
     "Look or step around until the interface is this far off where you face (degrees) before it moves",
   )
-  deadZoneDeg: number = 25;
+  deadZoneDeg: number = 12;
 
   @input
   @widget(new SliderWidget(10, 200, 5))
@@ -121,11 +122,11 @@ export class TetherFollow extends BaseScriptComponent {
   pitchDeadZoneDeg: number = 12;
 
   @input
-  @widget(new SliderWidget(0, 12, 0.5))
+  @widget(new SliderWidget(0, 20, 0.5))
   @hint(
-    "Once it has followed the gaze down, the rail row rests this far above the view centre, degrees",
+    "Once it has followed the gaze down, the rail row rests this far above the view centre, degrees (the lower half stays clear for the roof)",
   )
-  pitchRestAboveDeg: number = 5;
+  pitchRestAboveDeg: number = 13;
   @ui.group_end
   @ui.separator
   @ui.group_start("Window")
@@ -280,8 +281,13 @@ export class TetherFollow extends BaseScriptComponent {
       }
       // Pitch, as lazy as yaw: the rail row moves only after the gaze has gone well below
       // (or come back above) where it rests, and held there.
+      // Coming back up: once the gaze wants the home elevation again it always returns there
+      // (a return of less than the dead zone would otherwise leave the console low).
       const wanted = this.railRestFor(gazePitch);
-      const pitchAway = Math.abs(wanted - this.restRail) > TetherFollow.rad(this.pitchDeadZoneDeg);
+      const home = TetherFollow.rad(this.railElevationDeg);
+      const pitchAway =
+        Math.abs(wanted - this.restRail) > TetherFollow.rad(this.pitchDeadZoneDeg) ||
+        (wanted === home && this.restRail !== home);
       this.pitchAwayFor = pitchAway ? this.pitchAwayFor + dt : 0;
       if (this.pitchAwayFor >= this.dwellSeconds) {
         this.restRail = wanted;

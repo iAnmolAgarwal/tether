@@ -68,10 +68,7 @@ test("one name for each anchor and rope", () => {
 
 test("formatWarningChip: title and the number that matters", () => {
   const post = evaluate(createDemoSetup("LANYARD", "POST"), vec2(0, 0.5), { deckHeight: 3 });
-  assert.equal(
-    formatWarningChip("Clearance short", post.failures[0]),
-    "Clearance short: 0.81 m short",
-  );
+  assert.equal(formatWarningChip("Clearance short", post.failures[0]), "Clearance short by 0.81 m");
   const foot = evaluate(createDemoSetup("LANYARD", "FOOT"), vec2(0, 0.5), { deckHeight: 3 });
   assert.equal(
     formatWarningChip("Free fall too long", foot.failures[0]),

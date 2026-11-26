@@ -105,4 +105,4 @@ Scene-side helpers; they change no check and no number above.
 | `CHECKING_TITLE` | The neutral card title while the model is still rising to a new result. |
 | `readingPages(card, settings?)` | "How this is worked out" as four pages: what this is, rope and harness, lifeline/margin/swing, worked example and limits. Rows carry each constant's `citation`. |
 | `formatFix(fix)` | The card's fix line; past an edge it is the direction-neutral `"Return to the roof"` (`kind: "RETURN_TO_DECK"`). |
-| `formatWarningChip(title, failure)` | A compact one-line chip for the warning already on the card, for example `"Clearance short: 0.81 m short"`. |
+| `formatWarningChip(title, failure)` | A compact one-line chip for the warning already on the card, for example `"Clearance short by 0.81 m"`. |
