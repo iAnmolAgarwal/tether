@@ -162,9 +162,9 @@ Only one agent drives Lens Studio at a time. Core maths, tests and documents run
 | Model challenged by a safety professional | Fact sheet with sources, stated assumptions, limits shown as settings |
 | Scope | Fixed must-ship list and cut order in section 5 |
 
-## 9. Deferred until the build is approved
+## 9. Rooftop staging, then video
 
-Decided by the entrant on 26 Nov. Not to be started until the interface build is finished and the entrant is satisfied with it.
+The rooftop staging was first deferred by the entrant on 26 Nov. On 27 Nov they moved it up: it is the next build after the round 4 interface pass, so that review rounds judge the environment the video will show. The video format and README items below still wait until the build is approved.
 
 **Rooftop staging in Sunlit Outdoor.**
 - Switch the preview from the grey "Plane" scene to Lens Studio's stock "Sunlit Outdoor" scene. Check first what the scene contains.
