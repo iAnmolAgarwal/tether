@@ -18,7 +18,7 @@ import { Settings, NUMERIC_TOLERANCE_M } from "./Constants";
  * @param freeFall free-fall distance at r = 0, metres
  */
 export function lanyardRequiredClearance(freeFall: number, settings: Settings): number {
-    return freeFall + settings.decelerationDistance + settings.harnessStretch + settings.safetyMargin;
+  return freeFall + settings.decelerationDistance + settings.harnessStretch + settings.safetyMargin;
 }
 
 /**
@@ -29,13 +29,13 @@ export function lanyardRequiredClearance(freeFall: number, settings: Settings): 
  * @param swingDrop vertical swing drop, metres (0 directly under the anchor)
  */
 export function lifelineRequiredClearance(swingDrop: number, settings: Settings): number {
-    return (
-        settings.lifelineFreeFall +
-        settings.lifelineDeceleration +
-        settings.harnessStretch +
-        swingDrop +
-        settings.safetyMargin
-    );
+  return (
+    settings.lifelineFreeFall +
+    settings.lifelineDeceleration +
+    settings.harnessStretch +
+    swingDrop +
+    settings.safetyMargin
+  );
 }
 
 /**
@@ -43,18 +43,22 @@ export function lifelineRequiredClearance(swingDrop: number, settings: Settings)
  * pass or fail, and the depth of the figure's feet (required - margin).
  * @param swingDrop the swing drop already inside `required` (0 for the lanyard)
  */
-export function buildClearance(required: number, swingDrop: number, settings: Settings): ClearanceResult {
-    const spare = settings.deckHeight - required;
-    const passes = spare >= -NUMERIC_TOLERANCE_M;
-    const feetDepthBelowDeck = Math.max(0, required - settings.safetyMargin);
-    return {
-        required,
-        swingDrop,
-        deckHeight: settings.deckHeight,
-        spare,
-        shortBy: passes ? 0 : -spare,
-        passes,
-        feetDepthBelowDeck,
-        feetBelowFloorBy: Math.max(0, feetDepthBelowDeck - settings.deckHeight),
-    };
+export function buildClearance(
+  required: number,
+  swingDrop: number,
+  settings: Settings,
+): ClearanceResult {
+  const spare = settings.deckHeight - required;
+  const passes = spare >= -NUMERIC_TOLERANCE_M;
+  const feetDepthBelowDeck = Math.max(0, required - settings.safetyMargin);
+  return {
+    required,
+    swingDrop,
+    deckHeight: settings.deckHeight,
+    spare,
+    shortBy: passes ? 0 : -spare,
+    passes,
+    feetDepthBelowDeck,
+    feetBelowFloorBy: Math.max(0, feetDepthBelowDeck - settings.deckHeight),
+  };
 }
