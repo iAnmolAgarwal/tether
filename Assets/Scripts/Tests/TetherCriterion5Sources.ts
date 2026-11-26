@@ -4,6 +4,7 @@
 import { Scenario } from "Leaf.lspkg/Scenarios/scenario/Scenario";
 import { expect } from "Leaf.lspkg/Utils/common/Expect";
 import { findSceneObjectByName, sleep } from "Leaf.lspkg/Utils/common/Utils";
+import { findInteractableByName } from "Leaf.lspkg/Interactors/InteractableUtils";
 import { Tether } from "./TetherLeafHelpers";
 
 /**
@@ -19,8 +20,22 @@ export class TetherCriterion5Sources extends Scenario {
     await sleep(1000);
     await t.reset();
     await t.standAt(0, 0.5, 0, 20);
+    // The rail (and its "How this is worked out" chip) shows once set-up is complete.
+    await t.pick("AnchorFootButton");
+    await t.pick("RopeLanyardButton");
     await t.tap("SourcesButton");
     await sleep(300);
+    // The card has its own controls in the rail's place; the rail is hidden: four controls.
+    expect(t.rail.isRowShowing()).toBe(false);
+    for (const name of [
+      "SourcesBackButton",
+      "SourcesNextButton",
+      "SourcesCloseButton",
+      "StartOverButton",
+    ]) {
+      expect(findInteractableByName(name, undefined, true) !== undefined).toBe(true);
+    }
+    expect(t.controls().length).toBe(0);
     const all = t.sources.getAllText();
     t.log(
       "c5 open: showing=" +
@@ -58,5 +73,6 @@ export class TetherCriterion5Sources extends Scenario {
     await sleep(300);
     t.log("c5 closed: showing=" + t.sources.isShowing());
     expect(t.sources.isShowing()).toBe(false);
+    expect(t.rail.isRowShowing()).toBe(true);
   }
 }
