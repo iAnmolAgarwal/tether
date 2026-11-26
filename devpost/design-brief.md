@@ -53,9 +53,9 @@ I'm the person on a warehouse maintenance crew who decides where everyone clips 
 
 ## Done criteria
 Each one can be checked in Lens Studio's preview.
-1. Clipped at my feet. I pinch the foot-level anchor and the 6-foot rope. The line turns amber and the card says the free fall is too long for this rope: 3.4 m against a 1.8 m limit.
-2. Clipped at chest height. I pinch the post anchor with the same rope. I hear "Clearance short", the card says short by 0.8 m, and in the small model the figure's legs go through the floor.
-3. The fix, and the swing. I pinch the overhead anchor and the retractable lifeline. I get "Clear" with 1.0 m spare and the figure rises. I walk sideways, and at about 1.5 m the line turns amber with "Swing hazard" and an arrow to the column. I walk back and it clears.
+1. Clipped at my feet. I pinch the foot-level anchor and the 6-foot rope. The line turns amber and the card says the free fall is too long for this rope: 3.35 m against a 1.83 m limit.
+2. Clipped at chest height. I pinch the post anchor with the same rope. I hear "Clearance short", the card says short by 0.81 m, and in the small model the figure's legs go through the floor.
+3. The fix, and the swing. I pinch the overhead anchor and the retractable lifeline. I get "Clear" with 1.02 m spare and the figure rises. I walk sideways, and at about 1.5 m the line turns amber with "Swing hazard" and an arrow to the column. I walk back and it clears.
 4. Measuring the drop. I look at the floor below and pinch Measure, and it reads 3.0 m. I press minus to 2.5 m and the spare height drops by the same half metre.
 5. Showing the working. I press the sources button and see the assumptions, including the 17.5 ft example from the official manual. I press it again and it's gone.
 
@@ -85,6 +85,8 @@ All in metres. Every one of these appears on the sources card with where it come
 - Swing-drop limit: 1.2, adjustable.
 - Anchors: foot level 0, post 1.52, beam 3.5 above the deck. Column 1.5 along the edge from the work spot.
 - Free fall for the rope = rope length + D-ring height − anchor height. If it is over the rating, report that and stop.
+- Mismatched picks are refused with a reason and no numbers: the rope on the overhead beam is "Anchor out of reach", and the retractable lifeline on an anchor below the D-ring is "Lifeline needs an overhead anchor".
+- Distances are shown to two decimals so a shortfall is never understated.
 - Clearance needed below the deck, rope = free fall + deceleration + stretch + margin.
 - Clearance needed below the deck, overhead lifeline = arrest distance + stretch + swing drop + margin.
 - Swing drop, overhead lifeline = sqrt(h² + r²) − h, where h is the beam's height above the D-ring and r is how far sideways I am from under the beam.
