@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  ANCHOR_NAMES,
+  CONNECTOR_NAMES,
   DemoAnchor,
   Connector,
   FailureCode,
@@ -19,6 +21,7 @@ import {
   formatMetresDown,
   formatPageLabel,
   formatSegmentMetres,
+  PROBLEM_STATEMENT,
   prettyFormula,
   readingPages,
   resolveSettings,
@@ -28,24 +31,14 @@ import {
   workedLink,
 } from "../Assets/Scripts/Core";
 
-const ANCHOR_LABELS: { [K in DemoAnchor]: string } = {
-  FOOT: "At your feet",
-  POST: "Chest-height post",
-  BEAM: "Overhead beam",
-};
-const ROPE_LABELS: { [K in Connector]: string } = {
-  LANYARD: "1.8 m rope (6 ft)",
-  LIFELINE: "Retractable lifeline",
-};
-
 /** Every anchor and rope combination of the demo site, as the Lens offers them. */
 function options(withColumn: boolean = true): SetupOption[] {
   const out: SetupOption[] = [];
   for (const a of ["FOOT", "POST", "BEAM"] as DemoAnchor[]) {
     for (const c of ["LANYARD", "LIFELINE"] as Connector[]) {
       out.push({
-        anchorLabel: ANCHOR_LABELS[a],
-        connectorLabel: ROPE_LABELS[c],
+        anchorLabel: ANCHOR_NAMES[a],
+        connectorLabel: CONNECTOR_NAMES[c],
         setup: createDemoSetup(c, a, withColumn),
       });
     }
@@ -181,14 +174,14 @@ test("anchor out of reach (position): fix is to stay within the safe distance", 
   assert.equal(formatFix(fix), "Stay within " + formatMetresDown(r) + " of the anchor");
 });
 
-test("past the deck edge: consequence and 'Step back onto the deck'", () => {
+test("past the deck edge: consequence and the direction-neutral 'Return to the deck'", () => {
   const setup = createDemoSetup("LIFELINE", "BEAM");
   const f = firstFailure(setup, 0, -0.3);
   expectCode("BEYOND_EDGE", f.code);
   assert.equal(formatConsequence(f), "You are 0.30 m past the deck edge");
   const fix = fixFor(setup, 0, -0.3);
-  assert.equal(fix!.kind, "STEP_BACK");
-  assert.equal(formatFix(fix!), "Step back onto the deck");
+  assert.equal(fix!.kind, "RETURN_TO_DECK");
+  assert.equal(formatFix(fix!), "Return to the deck");
 });
 
 test("invalid input: lost position and missing set-up data; no fix offered", () => {
@@ -228,27 +221,36 @@ test("status chip and stack labels carry metres", () => {
   assert.equal(formatFromAnchor(1.0), "1.00 m from the anchor");
 });
 
-test("reading pages: symbols not ASCII, the worked link line, and every page is short", () => {
+test("reading pages: four pages, symbols not ASCII, the worked link line, short citations", () => {
   assert.equal(prettyFormula("sqrt(h^2 + r^2) - h"), "√(h² + r²) − h");
   const s = resolveSettings();
   const card = describeSources(s);
   const pages = readingPages(card, s);
-  assert.equal(pages.length, 10);
+  assert.equal(pages.length, 4);
+  assert.deepEqual(
+    pages.map((p) => p.title),
+    ["What this is", "Rope and harness", "Lifeline, margin and swing", "Worked example and limits"],
+  );
+  // The first page opens with the problem the tool exists to fix, then the disclaimer.
+  assert.equal(pages[0].paragraphs[0], PROBLEM_STATEMENT);
+  assert.ok(pages[0].paragraphs[1].indexOf("Not a certified safety device") >= 0);
   const all = pages.map((p) => p.paragraphs.join(" ") + p.rows.map((r) => r.value).join(" "));
   assert.ok(all.every((t) => t.indexOf("sqrt(") < 0 && t.indexOf("^2") < 0));
-  const worked = pages.filter((p) => p.title === "Worked example")[0];
+  const worked = pages[3];
   assert.ok(worked.paragraphs[0].indexOf("17.5 ft (5.33 m)") >= 0);
   assert.equal(
     worked.paragraphs[1],
-    "With the anchor at D-ring height, 1.52 m above the deck: 5.33 m − 1.52 m = 3.81 m below the deck, the chest-height post's Need.",
+    "With the anchor at D-ring height, 1.52 m above the deck: 5.33 m − 1.52 m = 3.81 m below the deck, the shoulder-height post's Need.",
   );
   assert.equal(workedLink(card.workedTotalMetres, s.dRingHeight), worked.paragraphs[1]);
   for (const p of pages) {
     const chars =
       p.paragraphs.join(" ").length +
       p.rows.reduce((n, r) => n + r.label.length + r.value.length + r.source.length, 0);
-    assert.ok(p.rows.length <= 3, p.title + " has too many rows");
-    assert.ok(chars <= 420, p.title + " is " + chars + " characters");
+    assert.ok(p.rows.length <= 5, p.title + " has too many rows");
+    assert.ok(chars <= 840, p.title + " is " + chars + " characters");
+    // A row's citation fits one line of the card.
+    assert.ok(p.rows.every((r) => r.source.length <= 60));
   }
   // Every constant still appears on some page.
   const ids = card.entries.map((e) => e.label);
@@ -258,5 +260,5 @@ test("reading pages: symbols not ASCII, the worked link line, and every page is 
       label + " missing",
     );
   }
-  assert.equal(formatPageLabel(1, 10), "Page 2 of 10");
+  assert.equal(formatPageLabel(1, 4), "Page 2 of 4");
 });

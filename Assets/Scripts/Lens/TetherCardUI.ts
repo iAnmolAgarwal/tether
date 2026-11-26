@@ -4,14 +4,16 @@
  * Owns: one card in the interface plane, growing down from its top-left
  * corner (this object's origin): a thin colour bar on the left, the title in
  * the state colour, the plain consequence with its number in text white, and
- * the fix in ice. A dense dark plate sits behind the text (invisible on the
- * additive device; in the preview nothing behind reads through it) and is
- * sized to the lines. "Clear" uses the same plate and
- * full-strength text as a warning: bright mint title, white number.
+ * the fix in ice. A dense dark plate with a thin border sits behind the text
+ * (invisible on the additive device; in the preview nothing behind reads
+ * through it) and is sized to the lines. "Clear" uses the same plate and
+ * full-strength text as a warning: bright mint title, white number. While a
+ * new result is still being drawn the card can hold a neutral title, with no
+ * verdict colour.
  * Appears with a 180 ms fade and a 2 cm rise, leaves with a 240 ms fade.
  * Warnings stay until the state changes; "Clear" holds `clearHoldSeconds`
  * then fades over `clearFadeSeconds`.
- * Setters: showWarning, showClear, hide, hideNow. Getters for tests: isShowing, getTitle, getBody, getThird.
+ * Setters: showWarning, showClear, showPending, hide, hideNow. Getters for tests: isShowing, getTitle, getBody, getThird.
  * Must not: compose any number or advice itself; every line comes from Core.
  */
 import { RoundedRectangle } from "SpectaclesUIKit.lspkg/Scripts/Visuals/RoundedRectangle/RoundedRectangle";
@@ -20,12 +22,14 @@ import {
   CHAR_WIDTH_PER_CAP,
   COLOR,
   ORDER,
+  PLATE_BORDER,
+  PLATE_BORDER_SIZE,
+  PLATE_FILL,
   asInterface,
   child,
   easeOut,
   glueLastWords,
   setTextColor,
-  withAlpha,
 } from "./TetherTheme";
 
 /** Line box height as a multiple of cap height (measured: 2.84 / 1.66). */
@@ -78,6 +82,11 @@ export class TetherCardUI extends BaseScriptComponent {
   /** Clear: "Clear" and "0.41 m spare"; holds, then fades. */
   showClear(title: string, detail: string): void {
     this.show(title, detail, "", COLOR.mint, true);
+  }
+
+  /** A neutral holding card (title only, no verdict colour) while the model moves to a new result. */
+  showPending(title: string): void {
+    this.show(title, "", "", COLOR.steel, false);
   }
 
   hide(): void {
@@ -180,7 +189,10 @@ export class TetherCardUI extends BaseScriptComponent {
     this.plate.size = new vec2(this.widthCm, 8);
     this.plate.cornerRadius = 1.2;
     this.plate.blendMode = 1;
-    this.plate.backgroundColor = withAlpha(COLOR.plate, 0.97);
+    this.plate.backgroundColor = PLATE_FILL;
+    this.plate.border = true;
+    this.plate.borderSize = PLATE_BORDER_SIZE;
+    this.plate.borderColor = PLATE_BORDER;
     this.plate.initialize();
     asInterface(this.plate, ORDER.hudPlate);
     const barObj = child(this.root, "CardBar");

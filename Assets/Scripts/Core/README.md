@@ -76,7 +76,7 @@ Use it every frame to colour the line; call `evaluate` when the answer changes.
 ### `describeSources(settings?) => SourcesCard`
 
 `disclaimer`, `entries` (each constant with `label`, `currentMetres`, `source`,
-`text`), `worked` (the 17.5 ft figure, labelled as the OSHA Technical Manual
+its one-line `citation` and `text`), `worked` (the 17.5 ft figure, labelled as the OSHA Technical Manual
 method applied by this tool) and `assumptions`.
 
 ## The model, briefly
@@ -91,12 +91,18 @@ method applied by this tool) and `assumptions`.
 
 Sources for every number are in `Constants.ts` and `docs/domain.md`.
 
-### Presentation helpers (round 3, `Presentation.ts`)
+### Presentation helpers (`DeckSlab.ts`, `Names.ts`, `Advice.ts`, `Messages.ts`)
 
 Scene-side helpers; they change no check and no number above.
 
 | Export | Use |
 |---|---|
 | `DeckRect`, `deckRectStatus(rect, p)` | Where the wearer stands against the drawn deck slab: `onDeck`, `beyondBy` (distance past any side, diagonal at a corner), `toEdge` (distance to the nearest edge when on it). A non-finite point is never on the deck. The core's own front-edge check in `evaluate` is unchanged. |
-| `formatNearEdge(toEdge)` | The caution chip, for example `"Deck edge 0.25 m away"` (rounded down). |
+| `formatNearEdge(toEdge)` | The caution chip, for example `"Deck edge 0.25 m away"` (rounded down); within `AT_EDGE_M` (0.05 m) of an edge, `"At deck edge: step back"`. |
+| `nearestDeckPoint(rect, p)` | The point of the slab nearest the wearer, so the scene can point back to the deck from any side. |
+| `ANCHOR_NAMES`, `CONNECTOR_NAMES` | The one name each anchor and rope has everywhere: "At your feet", "Shoulder-height post", "Overhead beam", "1.8 m rope (6 ft)", "Retractable lifeline". |
+| `PROBLEM_STATEMENT` | The misconception the tool exists to fix; opens the first reading page. |
+| `CHECKING_TITLE` | The neutral card title while the model is still rising to a new result. |
+| `readingPages(card, settings?)` | "How this is worked out" as four pages: what this is, rope and harness, lifeline/margin/swing, worked example and limits. Rows carry each constant's `citation`. |
+| `formatFix(fix)` | The card's fix line; past an edge it is the direction-neutral `"Return to the deck"` (`kind: "RETURN_TO_DECK"`). |
 | `formatWarningChip(title, failure)` | A compact one-line chip for the warning already on the card, for example `"Clearance short: 0.81 m short"`. |

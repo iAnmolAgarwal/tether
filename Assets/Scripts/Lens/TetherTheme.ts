@@ -38,6 +38,15 @@ export function withAlpha(c: vec4, a: number): vec4 {
   return new vec4(c.r, c.g, c.b, a);
 }
 
+/**
+ * The dark backing every card, model and control row sits on: dense enough
+ * that nothing behind reads through it, with a thin pale border so its edge
+ * shows against dark geometry.
+ */
+export const PLATE_FILL = withAlpha(COLOR.plate, 0.97);
+export const PLATE_BORDER = withAlpha(COLOR.steel, 0.4);
+export const PLATE_BORDER_SIZE = 0.12;
+
 /** Blend two colours (t = 0 gives a). */
 export function mix(a: vec4, b: vec4, t: number): vec4 {
   const k = Math.max(0, Math.min(1, t));

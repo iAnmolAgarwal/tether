@@ -115,6 +115,9 @@ export function formatLines(failures: readonly Failure[], spare: number | null):
 // checks already produced; rounding follows the same safe-direction rule.
 // ---------------------------------------------------------------------------
 
+/** Card title while the model is still moving to a new set-up's result (no verdict yet). */
+export const CHECKING_TITLE = "Checking the change";
+
 /** Second card line when a position cannot be checked because tracking was lost. */
 export const LOST_POSITION_DETAIL = "Position lost. Stand still.";
 
@@ -307,7 +310,7 @@ export function clearanceBreakdown(
         {
           key: "freeFall",
           label: "Rope",
-          name: "Free fall on the 6 ft rope",
+          name: "Free fall on the 1.8 m rope (6 ft)",
           metres: evaluation.freeFall!.freeFall,
         },
         {

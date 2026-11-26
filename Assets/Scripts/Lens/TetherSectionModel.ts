@@ -8,11 +8,14 @@
  * clearance STACK: labelled segments from the deck down (Rope 1.83 m,
  * Absorber 1.07 m, Stretch 0.30 m, Margin 0.61 m) that add up to
  * "Need 3.81 m", with the difference as one solid block (amber "0.81 m short"
- * or mint "0.41 m spare"). The margin band makes "short" with the feet still
- * above the floor read correctly: the fall ends inside the margin.
+ * or mint "0.41 m spare"; neutral while the figure is still rising to a new
+ * result, or while the edge caution has taken the place of "Clear"). The margin band, named "Margin" on its dashed top line, makes
+ * "short" with the feet still above the floor read correctly: the fall ends
+ * inside the margin. That line breaks around the Drop stem and the figure, and
+ * the floor's hatching stops short of where the figure meets the floor.
  * Free fall too long: the figure on the deck clipped to an anchor at its
- * feet, the slack rope, and two brackets from the D-ring: the fall before the
- * rope tightens (amber) against the rating (ice).
+ * feet, the slack rope, the drop to the floor, and two brackets from the
+ * D-ring: the fall before the rope tightens (amber) against the rating (ice).
  * Front elevation (swing hazard): the figure swings along a dashed amber arc
  * into the column, the strike point marked, "Column 1.00 m from the anchor".
  * The fall and the swing play once in slow motion (a small "Slow-motion
@@ -55,12 +58,24 @@ import {
 /** Model label cap height (local units) and the stack labels' slightly smaller one. */
 const LABEL_CAP = CAP.modelLabel;
 const STACK_CAP = CAP.modelLabel * 0.95;
+/** Closest two stack labels may sit, local units (below this a label would leave its segment). */
+const STACK_LABEL_GAP = 1.45;
+/** Stack labels start this far right of the stack's centre line, local units (clear of its end ticks). */
+const STACK_LABEL_OUT = 1.3;
+/** Half the width of the clearance stack's bar, metres. */
+const STACK_HALF_M = 0.14;
+/** Colour of the difference while the figure is still rising: no verdict yet. */
+const NO_VERDICT = withAlpha(COLOR.text, 0.6);
+/** Where the "Drop" stem stands in the side view, metres from the deck face (on the deck side). */
+const SIDE_DROP_X = -0.6;
+/** The same in the free-fall view (out over the drop, clear of the figure on the deck). */
+const FREE_DROP_X = 0.45;
 /** Margin kept between every label or mark and the plate's edge, local units. */
 const PLATE_MARGIN = 1.0;
 /** Height of the band at the top of the plate that holds the "Slow-motion replay" pill. */
 const TAG_BAND = 2.8;
-/** The Replay icon's drawn size, local units (its pinch target is larger, 9 units = 6 cm at reach). */
-export const REPLAY_ICON = 5.6;
+/** The Replay icon's drawn size, local units: small and muted (its pinch target is larger, 6 cm at reach). */
+export const REPLAY_ICON = 2.8;
 
 /** Half the miniature figure's width, metres (its body never overlaps the column in the swing view). */
 const FIGURE_HALF_WIDTH_M = 0.2;
@@ -136,19 +151,19 @@ export class TetherSectionModel extends BaseScriptComponent {
   @ui.separator
   @ui.group_start("Settings")
   @input
-  @widget(new SliderWidget(1.5, 6, 0.1))
+  @widget(new SliderWidget(1.5, 10, 0.1))
   @hint("Largest model scale, cm per real metre (shrinks to fit)")
-  cmPerMetre: number = 6;
+  cmPerMetre: number = 8;
 
   @input
   @widget(new SliderWidget(10, 30, 0.5))
   @hint("Tallest the model may be, cm (keeps it inside the narrow view)")
-  maxHeightCm: number = 18;
+  maxHeightCm: number = 27;
 
   @input
   @widget(new SliderWidget(10, 30, 0.5))
   @hint("Widest the model may be, cm")
-  maxWidthCm: number = 20;
+  maxWidthCm: number = 24;
 
   @input
   @widget(new SliderWidget(1, 5, 0.1))
@@ -309,6 +324,7 @@ export class TetherSectionModel extends BaseScriptComponent {
   }
 
   private played = false;
+  private spareWithheld = false;
   private freezeKind: "fall" | "rise" | "swing" | null = null;
   private freezeAt = 1;
 
@@ -356,6 +372,22 @@ export class TetherSectionModel extends BaseScriptComponent {
 
   isPlaying(): boolean {
     return this.anim !== "none";
+  }
+
+  /**
+   * Withholds the mint of a spare result (its number stays, in the no-verdict
+   * colour) while the edge caution has taken the place of "Clear".
+   */
+  setSpareWithheld(on: boolean): void {
+    if (on !== this.spareWithheld) {
+      this.spareWithheld = on;
+      this.updateDynamic();
+    }
+  }
+
+  /** True while the figure is rising to a new result after a fix (no verdict to show yet). */
+  isRising(): boolean {
+    return this.anim === "rise";
   }
 
   getFeetBelowFloorM(): number {
@@ -577,15 +609,17 @@ export class TetherSectionModel extends BaseScriptComponent {
   }
 
   /**
-   * Deck slab, deck face and floor line with ground ticks; the floor stops
-   * short of the stack labels. "Deck" sits above the slab, right-aligned to
-   * end at `deckLabelRight` metres (clear of the post or the figure).
+   * Deck slab, deck face and floor line with ground ticks from the left as far
+   * as `hatchR`; the floor stops short of the stack labels. "Deck" sits above
+   * the slab, right-aligned to end at `deckLabelRight` metres (clear of the
+   * post or the figure).
    */
   private drawGround(
     P: SceneObject,
     D: number,
     deckL: number,
     floorR: number,
+    hatchR: number,
     key: string,
     deckLabelRight: number,
   ): void {
@@ -598,8 +632,7 @@ export class TetherSectionModel extends BaseScriptComponent {
     const steel = new LineMesh();
     steel.addSegment(this.m(0, -0.3), this.m(0, -D), 0.2);
     steel.addSegment(this.m(deckL, -D), this.m(floorR, -D), 0.5);
-    for (let i = 0; i < 5; i++) {
-      const x = deckL + 0.4 + i * ((floorR - deckL - 0.8) / 4);
+    for (let x = deckL + 0.4; x <= hatchR + 1e-6; x += 0.45) {
       steel.addSegment(this.m(x, -D), this.m(x - 0.3, -D - 0.3), 0.2);
     }
     this.mesh(P, key + "Steel", steel, "steel", withAlpha(COLOR.steel, 0.8), ORDER.hudLine);
@@ -635,7 +668,7 @@ export class TetherSectionModel extends BaseScriptComponent {
     r.segments.forEach((seg) => {
       const h = seg.metres * k;
       let ly = -(y + h / 2) * s;
-      if (ly > lastY - 1.4) ly = lastY - 1.4;
+      if (ly > lastY - STACK_LABEL_GAP) ly = lastY - STACK_LABEL_GAP;
       lastY = ly;
       ys.push(ly);
       y += h;
@@ -656,8 +689,9 @@ export class TetherSectionModel extends BaseScriptComponent {
       labelWidth(this.diffText(r), LABEL_CAP),
       ...r.segments.map((g) => labelWidth(g.text, STACK_CAP)),
     );
-    const left = Math.min(-1.5 * s, -0.8 * s - labelWidth("3.00 m", LABEL_CAP)) - PLATE_MARGIN;
-    const right = this.stackOutM * s + 0.8 + lw + PLATE_MARGIN;
+    const leftLabels = Math.max(labelWidth("3.00 m", LABEL_CAP), labelWidth("Margin", LABEL_CAP));
+    const left = Math.min(-1.5 * s, (SIDE_DROP_X - 0.2) * s - leftLabels) - PLATE_MARGIN;
+    const right = this.stackOutM * s + STACK_LABEL_OUT + lw + PLATE_MARGIN;
     const drawingTop = Math.max(
       (Math.max(r.anchorH, 0) + 0.14) * s + 0.8,
       0.3 * s + LABEL_CAP * 1.7,
@@ -686,32 +720,41 @@ export class TetherSectionModel extends BaseScriptComponent {
     const deckL = -1.5;
     const floorR = this.stackOutM - 0.35;
     this.setPlate(this.sideRect(r, this.s, this.fromNeed));
-    this.drawGround(P, D, deckL, floorR, "", -0.62);
+    // The hatching stops left of where the figure meets the floor, so the floor-hit ring is clear of it.
+    this.drawGround(P, D, deckL, floorR, this.outFromEdgeM - 0.5, "", -0.62);
 
-    // Safety margin: a band above the floor, so a fall that ends in it reads as short.
+    // Safety margin: a band above the floor, so a fall that ends in it reads as short. Its
+    // dashed top line is named, and breaks around the Drop stem and the figure.
+    const marginY = -D + r.margin;
+    const dx = SIDE_DROP_X;
     const band = new LineMesh();
     band.addQuad(
-      this.m(deckL, -D + r.margin),
-      this.m(floorR, -D + r.margin),
+      this.m(deckL, marginY),
+      this.m(floorR, marginY),
       this.m(floorR, -D),
       this.m(deckL, -D),
     );
     this.mesh(P, "MarginBand", band, "marginFill", withAlpha(COLOR.steel, 0.22), ORDER.hudLine - 1);
     const bandTop = new LineMesh();
-    bandTop.addDashedRibbon(
-      [this.m(deckL, -D + r.margin), this.m(floorR, -D + r.margin)],
-      0.14,
-      new vec3(0, 0, 1),
-      0.6,
-      0.4,
-    );
+    const facing = new vec3(0, 0, 1);
+    for (const [from, to] of [
+      [deckL, dx - 0.2],
+      [this.outFromEdgeM + FIGURE_HALF_WIDTH_M + 0.1, floorR],
+    ]) {
+      bandTop.addDashedRibbon([this.m(from, marginY), this.m(to, marginY)], 0.14, facing, 0.6, 0.4);
+    }
     this.mesh(P, "MarginTop", bandTop, "marginLine", withAlpha(COLOR.steel, 0.9), ORDER.hudLine);
+    this.label(
+      P,
+      "band",
+      "Margin",
+      new vec3((dx - 0.2) * this.s, marginY * this.s + LABEL_CAP * 0.9, 0),
+      "right",
+      COLOR.steel,
+    );
 
     const steel = new LineMesh();
-    const dx = -0.6;
-    steel.addSegment(this.m(dx, 0), this.m(dx, -D), 0.15);
-    steel.addSegment(this.m(dx - 0.15, 0), this.m(dx + 0.15, 0), 0.15);
-    steel.addSegment(this.m(dx - 0.15, -D), this.m(dx + 0.15, -D), 0.15);
+    this.addDropStem(steel, dx, D);
     if (r.anchorH > 2.5) {
       steel.addSegment(this.m(-0.8, r.anchorH + 0.12), this.m(0.8, r.anchorH + 0.12), 0.5);
     } else if (r.anchorH > 0.05) {
@@ -720,16 +763,27 @@ export class TetherSectionModel extends BaseScriptComponent {
     }
     this.mesh(P, "Rig", steel, "steel", withAlpha(COLOR.steel, 0.8), ORDER.hudLine);
     const ring = new LineMesh();
-    ring.addRing(this.m(0, r.anchorH), new vec3(0, 0, 1), 0.6, 0.22, 20);
+    ring.addRing(this.m(0, r.anchorH), facing, 0.6, 0.22, 20);
     this.mesh(P, "AnchorRing", ring, "ice", COLOR.ice, ORDER.hudLine + 2);
     this.label(
       P,
       "drop",
-      "Drop\n" + formatMetresDown(D),
+      this.dropLabel(D),
       this.m(dx - 0.2, -D / 2 + 0.5),
       "right",
       withAlpha(COLOR.text, 0.9),
     );
+  }
+
+  /** The "Drop" dimension's stem with its end ticks, from the deck down to the floor at x metres. */
+  private addDropStem(mesh: LineMesh, x: number, D: number): void {
+    mesh.addSegment(this.m(x, 0), this.m(x, -D), 0.15);
+    mesh.addSegment(this.m(x - 0.15, 0), this.m(x + 0.15, 0), 0.15);
+    mesh.addSegment(this.m(x - 0.15, -D), this.m(x + 0.15, -D), 0.15);
+  }
+
+  private dropLabel(D: number): string {
+    return "Drop\n" + formatMetresDown(D);
   }
 
   /** Draws the moving parts: figure, rope, the stack drawn to the shown need, the block, labels. */
@@ -776,19 +830,26 @@ export class TetherSectionModel extends BaseScriptComponent {
     r.segments.forEach((seg, i) => {
       const h = seg.metres * k;
       (i % 2 === 0 ? stack : stackAlt).addQuad(
-        this.m(x - 0.1, -y),
-        this.m(x + 0.1, -y),
-        this.m(x + 0.1, -y - h),
-        this.m(x - 0.1, -y - h),
+        this.m(x - STACK_HALF_M, -y),
+        this.m(x + STACK_HALF_M, -y),
+        this.m(x + STACK_HALF_M, -y - h),
+        this.m(x - STACK_HALF_M, -y - h),
       );
       stack.addSegment(this.m(x - 0.2, -y), this.m(x + 0.2, -y), 0.12);
       y += h;
     });
     stack.addSegment(this.m(x - 0.25, -y), this.m(x + 0.25, -y), 0.2);
     this.mesh(P, "Stack", stack, "stackA", withAlpha(COLOR.ice, 0.9), ORDER.hudLine + 4);
-    this.mesh(P, "StackAlt", stackAlt, "stackB", withAlpha(COLOR.ice, 0.45), ORDER.hudLine + 4);
-    // Difference block between the floor and the end of the stack.
-    const shortNow = this.shownNeed > D;
+    // Every segment is a visible bar: alternate ones a step dimmer, so each reads as its own.
+    this.mesh(P, "StackAlt", stackAlt, "stackB", withAlpha(COLOR.ice, 0.6), ORDER.hudLine + 4);
+    // Difference block between the floor and the end of the stack: amber short, mint spare,
+    // and no verdict colour while the figure is still rising to the new result.
+    const verdict =
+      this.anim === "rise" || this.spareWithheld
+        ? NO_VERDICT
+        : r.required > D
+          ? COLOR.amber
+          : COLOR.mint;
     let lo = Math.min(-D, -this.shownNeed) * this.s;
     let hi = Math.max(-D, -this.shownNeed) * this.s;
     if (hi - lo < 0.6) {
@@ -804,17 +865,10 @@ export class TetherSectionModel extends BaseScriptComponent {
       new vec3(bx + 0.4, hi, 0),
       new vec3(bx - 0.4, hi, 0),
     );
-    this.mesh(
-      P,
-      "DifferenceBlock",
-      block,
-      "block",
-      shortNow ? COLOR.amber : COLOR.mint,
-      ORDER.hudLine + 5,
-    );
+    this.mesh(P, "DifferenceBlock", block, "block", verdict, ORDER.hudLine + 5);
 
     // Labels right of the stack (nothing else is drawn there), kept apart.
-    const lx = x * this.s + 0.8;
+    const lx = x * this.s + STACK_LABEL_OUT;
     const lay = this.stackLayout(r, this.s, this.shownNeed);
     r.segments.forEach((seg, i) => {
       while (this.stackTexts.length <= i) {
@@ -849,16 +903,7 @@ export class TetherSectionModel extends BaseScriptComponent {
       "left",
       COLOR.ice,
     );
-    const finalShort = r.required > D;
-    const diffColor =
-      this.anim === "none" || this.anim === "fall"
-        ? finalShort
-          ? COLOR.amber
-          : COLOR.mint
-        : shortNow
-          ? COLOR.amber
-          : COLOR.mint;
-    this.label(P, "diff", this.diffText(r), new vec3(lx, lay.diffY, 0), "left", diffColor);
+    this.label(P, "diff", this.diffText(r), new vec3(lx, lay.diffY, 0), "left", verdict);
   }
 
   // ---- free fall too long ----
@@ -893,7 +938,18 @@ export class TetherSectionModel extends BaseScriptComponent {
     const floorR = 1.7;
     const lowest = v.dRingH - v.freeFall;
     this.setPlate(this.freeRect(v, this.s));
-    this.drawGround(P, D, deckL, floorR, "ff", -0.72);
+    this.drawGround(P, D, deckL, floorR, floorR - 0.4, "ff", -0.72);
+    const drop = new LineMesh();
+    this.addDropStem(drop, FREE_DROP_X, D);
+    this.mesh(P, "ffDrop", drop, "steel", withAlpha(COLOR.steel, 0.8), ORDER.hudLine);
+    this.label(
+      P,
+      "ffDropLabel",
+      this.dropLabel(D),
+      this.m(FREE_DROP_X + 0.2, -D + 0.55),
+      "left",
+      withAlpha(COLOR.text, 0.9),
+    );
     // The wearer standing at the edge, the anchor at their feet, the rope hanging slack.
     const fx = -0.35;
     if (this.freeFigure) {

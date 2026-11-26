@@ -540,21 +540,6 @@
     - !<own> e097a209-17f2-4983-8b34-56c8a683bf0f
   Components:
     - !<own> a107e498-9b07-4029-94ed-bcc0b5125dcc
-- !<SceneObject/17ef5063-16df-47cb-bb85-703f74fbcc69>
-  PrefabRemaps:
-    []
-  Name: StartCard
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: -15.000000, z: -60.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> b179b152-3585-4a31-87bc-1709365710f4
 - !<SceneObject/181c239f-175e-4912-94fc-d37a2599b2d6>
   PrefabRemaps:
     []
@@ -954,7 +939,6 @@
   Enabled: true
   ScriptAsset: !<reference> 08ea831a-186a-43d7-a2be-bdcbfc8f6edd
   ScriptInputsDefault:
-    maxHeightCm: true
     fallSeconds: true
     riseSeconds: true
     outFromEdgeM: true
@@ -965,9 +949,9 @@
     "":
       bodyMaterial: !<reference.Material> 48b481ef-b13b-4309-91e2-86eff2f6a525
       unlitMaterial: !<reference.Material> 48b481ef-b13b-4309-91e2-86eff2f6a525
-      cmPerMetre: !<float> 6.000000
-      maxHeightCm: 20.500000
-      maxWidthCm: !<float> 21.000000
+      cmPerMetre: !<float> 8.000000
+      maxHeightCm: !<float> 27.000000
+      maxWidthCm: !<float> 24.000000
       fallSeconds: 2.700000
       riseSeconds: !<float> 1.000000
       outFromEdgeM: 0.350000
@@ -1087,7 +1071,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: -1.500000, y: -3.500000, z: 0.000000}
+    Position: {x: -1.500000, y: -5.000000, z: 0.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
@@ -1886,7 +1870,6 @@
   ScriptAsset: !<reference> 877f48a9-6f41-4def-aa8f-68a16ae6ed2a
   ScriptInputsDefault:
     controlsY: true
-    controlHeight: true
     bodyCapCm: true
   ScriptTypesDefault:
     {}
@@ -1894,9 +1877,9 @@
     "":
       controlsHost: !<reference.SceneObject> 20524f10-5c21-4dda-ad6e-661ed7244e90
       controlsY: !<float> -13.000000
-      controlHeight: !<float> 9.000000
+      controlHeight: 6.500000
       widthCm: !<float> 38.000000
-      heightCm: !<float> 28.000000
+      heightCm: !<float> 34.000000
       bodyCapCm: 0.920000
   ScriptTypes:
     "":
@@ -2015,18 +1998,16 @@
   Enabled: true
   ScriptAsset: !<reference> 8e7724e7-2e8f-4564-8d46-695bd810f8aa
   ScriptInputsDefault:
-    railElevationDeg: true
     railLocalY: true
     designDistanceCm: true
-    controlDistanceCm: true
     deadZoneDeg: true
     walkAwayCm: true
     dwellSeconds: true
     glideSeconds: true
     trackPosition: true
     followSeconds: true
-    clampYaw: true
-    halfWidthCm: true
+    pitchDeadZoneDeg: true
+    pitchRestAboveDeg: true
     windowHalfHeightDeg: true
     windowMarginDeg: true
     windowHalfWidthDeg: true
@@ -2036,19 +2017,19 @@
     "":
       cameraObject: !<reference.SceneObject> 00000000-0000-0065-0000-000000000064
       distanceCm: !<float> 95.000000
-      railElevationDeg: !<float> -25.000000
+      railElevationDeg: !<float> -22.000000
       railLocalY: !<float> -13.000000
       designDistanceCm: !<float> 90.000000
       controlLayer: !<reference.SceneObject> 20524f10-5c21-4dda-ad6e-661ed7244e90
-      controlDistanceCm: !<float> 60.000000
+      controlDistanceCm: !<float> 62.000000
       deadZoneDeg: !<float> 30.000000
       walkAwayCm: !<float> 60.000000
       dwellSeconds: !<float> 1.000000
       glideSeconds: 0.600000
       trackPosition: true
       followSeconds: 0.350000
-      clampYaw: false
-      halfWidthCm: !<float> 19.000000
+      pitchDeadZoneDeg: !<float> 12.000000
+      pitchRestAboveDeg: !<float> 5.000000
       windowHalfHeightDeg: 18.500000
       windowMarginDeg: 1.500000
       windowHalfWidthDeg: 15.700000
@@ -2070,7 +2051,6 @@
     - !<own> 7119d3ff-806e-42fe-a09e-8451cfbcb74e
     - !<own> 16120fbe-0e9f-442a-ba69-22ea1ba87bfc
     - !<own> 54f52828-d070-45d7-a5b1-329324422f06
-    - !<own> 17ef5063-16df-47cb-bb85-703f74fbcc69
   Components:
     - !<own> a51e58bc-7a14-4ce4-b089-f06d8d73088f
 - !<SceneObject/a4b1ce71-4840-4493-bc52-58f3c13933e1>
@@ -2122,7 +2102,6 @@
     lookOverHideDeg: true
     lookOverShowDeg: true
     edgeCautionM: true
-    resultsTopCm: true
     dropStepM: true
     dropMinM: true
     dropMaxM: true
@@ -2149,11 +2128,9 @@
       section: !<MappingBased.AssignableType_7> 38a58ec1-74c4-4162-a4cb-c0bbb6e50243
       audio: !<MappingBased.AssignableType_8> f4a238ac-6971-4009-99fc-c6a97fb69acd
       cue: !<MappingBased.AssignableType_9> 2aaf2727-e70b-4d7c-a6be-ba1fe7932b4d
-      startCard: !<reference.SceneObject> 17ef5063-16df-47cb-bb85-703f74fbcc69
-      startFollow: !<MappingBased.AssignableType_10> b179b152-3585-4a31-87bc-1709365710f4
       resultsRoot: !<reference.SceneObject> f97e2a34-b9d0-4279-aa6a-0b349f9f1fb6
-      hudFollow: !<MappingBased.AssignableType_11> a107e498-9b07-4029-94ed-bcc0b5125dcc
-      debugPose: !<MappingBased.AssignableType_12> 2714e977-8138-4e32-b8b3-ef291e84645e
+      hudFollow: !<MappingBased.AssignableType_10> a107e498-9b07-4029-94ed-bcc0b5125dcc
+      debugPose: !<MappingBased.AssignableType_11> 2714e977-8138-4e32-b8b3-ef291e84645e
       placeSiteAtStart: true
       eyeHeightM: 1.600000
       homeBackM: 0.500000
@@ -2162,7 +2139,7 @@
       lookOverHideDeg: !<float> 58.000000
       lookOverShowDeg: !<float> 52.000000
       edgeCautionM: 0.300000
-      resultsTopCm: 17.500000
+      resultsTopCm: 22.500000
       dropStepM: 0.100000
       dropMinM: 0.500000
       dropMaxM: !<float> 12.000000
@@ -2244,15 +2221,7 @@
   Enabled: true
   ScriptAsset: !<reference> d1e17b01-f3a0-4550-8593-9363e384f0a4
   ScriptInputsDefault:
-    titleText: true
-    purposeText: true
-    problemText: true
-    actionText: true
     disclaimerText: true
-    footLabel: true
-    postLabel: true
-    beamLabel: true
-    lifelineLabel: true
     targetHeightCm: true
     autoCloseSeconds: true
   ScriptTypesDefault:
@@ -2260,17 +2229,8 @@
   ScriptInputs:
     "":
       flatMaterialAsset: !<reference.Material> 48b481ef-b13b-4309-91e2-86eff2f6a525
-      startHost: !<reference.SceneObject> 17ef5063-16df-47cb-bb85-703f74fbcc69
-      titleText: T.E.T.H.E.R.
-      purposeText: Check a fall-arrest tie-off before anyone clips on.
-      problemText: "Clipped on is not always safe: a fall can still hit the floor, or swing you into a column."
-      actionText: Pinch an option to choose.
+      purposeText: T.E.T.H.E.R. checks a harness tie-off before you clip on.
       disclaimerText: Planning aid. Not a certified safety device.
-      footLabel: At your feet
-      postLabel: Chest-height post
-      beamLabel: Overhead beam
-      lanyardLabel: 1.8 m rope (6 ft)
-      lifelineLabel: Retractable lifeline
       railY: !<float> -13.000000
       targetHeightCm: 6.500000
       autoCloseSeconds: !<float> 4.000000
@@ -2322,50 +2282,6 @@
     - !<own> f6687ab7-52ac-408d-a892-8a9559125450
   Components:
     []
-- !<ScriptComponent/b179b152-3585-4a31-87bc-1709365710f4>
-  PrefabRemaps:
-    []
-  Name: TetherFollow
-  Enabled: true
-  ScriptAsset: !<reference> 8e7724e7-2e8f-4564-8d46-695bd810f8aa
-  ScriptInputsDefault:
-    distanceCm: true
-    designDistanceCm: true
-    controlLayer: true
-    controlDistanceCm: true
-    walkAwayCm: true
-    glideSeconds: true
-    trackPosition: true
-    followSeconds: true
-    halfWidthCm: true
-    windowHalfHeightDeg: true
-    windowMarginDeg: true
-    windowHalfWidthDeg: true
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      cameraObject: !<reference.SceneObject> 00000000-0000-0065-0000-000000000064
-      distanceCm: !<float> 60.000000
-      railElevationDeg: 0.300000
-      railLocalY: !<float> 0.000000
-      designDistanceCm: !<float> 90.000000
-      controlLayer: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
-      controlDistanceCm: !<float> 60.000000
-      deadZoneDeg: !<float> 10.000000
-      walkAwayCm: !<float> 60.000000
-      dwellSeconds: 0.800000
-      glideSeconds: 0.600000
-      trackPosition: true
-      followSeconds: 0.350000
-      clampYaw: true
-      halfWidthCm: !<float> 19.000000
-      windowHalfHeightDeg: 18.500000
-      windowMarginDeg: 1.500000
-      windowHalfWidthDeg: 15.700000
-  ScriptTypes:
-    "":
-      {}
 - !<SceneObject/b22d97e6-4c06-4135-af29-d26adb2b9d86>
   PrefabRemaps:
     []
@@ -2942,7 +2858,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 6.500000, z: 0.000000}
+    Position: {x: 0.000000, y: 9.500000, z: 0.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false

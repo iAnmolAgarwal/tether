@@ -21,6 +21,7 @@ import {
   formatMetresUp,
   formatSpare,
 } from "./Messages";
+import { ANCHOR_NAMES, PROBLEM_STATEMENT } from "./Names";
 import { roundUpTo } from "./Units";
 
 // ---------------------------------------------------------------------------
@@ -111,7 +112,7 @@ export interface FixOptions {
 /** A suggestion that passes every check, or NONE. */
 export type FixSuggestion =
   | { readonly kind: "STAY_WITHIN"; readonly radius: number }
-  | { readonly kind: "STEP_BACK"; readonly beyondBy: number }
+  | { readonly kind: "RETURN_TO_DECK"; readonly beyondBy: number }
   | {
       readonly kind: "SWITCH";
       readonly anchorLabel: string;
@@ -181,7 +182,7 @@ function dependsOnPosition(failure: Failure): boolean {
 
 /**
  * Finds one change that passes every check, using {@link evaluate}:
- * 1. Past the edge: step back onto the deck.
+ * 1. Past the edge: return to the deck.
  * 2. A failure that depends on position (swing into the column, a swing that
  *    uses up the spare, a rope that does not reach from here): stay within the
  *    safe distance of the current anchor, when that area exists.
@@ -206,7 +207,7 @@ export function suggestFix(
     return { kind: "NONE" };
   }
   if (first.code === "BEYOND_EDGE") {
-    return { kind: "STEP_BACK", beyondBy: first.beyondBy };
+    return { kind: "RETURN_TO_DECK", beyondBy: first.beyondBy };
   }
   if (now.failures.every(dependsOnPosition)) {
     const radius = usableRadius(options.current, wearerPosition, s);
@@ -247,8 +248,9 @@ export function formatFix(fix: FixSuggestion): string {
   switch (fix.kind) {
     case "STAY_WITHIN":
       return "Stay within " + formatMetresDown(fix.radius) + " of the anchor";
-    case "STEP_BACK":
-      return "Step back onto the deck";
+    case "RETURN_TO_DECK":
+      // Direction-neutral: the wearer may have left by the front, a side or the back.
+      return "Return to the deck";
     case "SWITCH":
       return (
         "Try: " +
@@ -269,6 +271,34 @@ export function formatFix(fix: FixSuggestion): string {
 /** The status chip while inside the zone: "Clear: 0.41 m spare". */
 export function formatClearChip(spare: number): string {
   return "Clear: " + formatSpare(spare);
+}
+
+/**
+ * A compact chip for a warning that is on the card, for when the card steps
+ * aside (looking over the edge): the card's title and the one number that
+ * matters, for example "Clearance short: 0.81 m short" or
+ * "Free fall too long: 3.35 m". Codes without a number show the title alone.
+ */
+export function formatWarningChip(title: string, failure: Failure): string {
+  switch (failure.code) {
+    case "CLEARANCE_SHORT":
+      return title + ": " + formatMetresUp(failure.shortBy) + " short";
+    case "FREE_FALL_TOO_LONG":
+      return title + ": " + formatMetresUp(failure.freeFall);
+    case "BEYOND_EDGE":
+      return title + ": " + formatMetresUp(failure.beyondBy);
+    case "ANCHOR_OUT_OF_REACH":
+      return title + ": " + formatMetresUp(failure.anchorDistance);
+    case "SWING_HAZARD":
+      if (failure.reasons.indexOf("OBSTACLE") >= 0 && failure.obstacle !== null) {
+        const label = failure.obstacle.label !== undefined ? failure.obstacle.label : "obstacle";
+        return title + ": " + formatMetresDown(failure.obstacle.reachedAtR) + " to the " + label;
+      }
+      return title + ": " + formatMetresUp(failure.swingDrop);
+    case "LIFELINE_NEEDS_OVERHEAD_ANCHOR":
+    case "INVALID_INPUT":
+      return title;
+  }
 }
 
 /** A stack label with its unit: "Rope 1.83 m" (rounded up like other bad numbers). */
@@ -293,8 +323,8 @@ interface ReadingCardLike {
     readonly label: string;
     readonly text: string;
     readonly source: string;
+    readonly citation: string;
     readonly adjustable: boolean;
-    readonly currentMetres: number;
   }[];
   readonly worked: string;
   readonly workedTotalMetres: number;
@@ -320,7 +350,9 @@ export function workedLink(workedTotalMetres: number, dRingHeight: number): stri
     formatMetresDown(dRingHeight) +
     " = " +
     formatMetresUp(workedTotalMetres - dRingHeight) +
-    " below the deck, the chest-height post's Need."
+    " below the deck, the " +
+    ANCHOR_NAMES.POST.toLowerCase() +
+    "'s Need."
   );
 }
 
@@ -332,60 +364,39 @@ const READING_PAGES: readonly {
   {
     title: "What this is",
     ids: [],
-    text: (c) => [c.disclaimer, c.assumptions[0]],
+    text: (c) => [PROBLEM_STATEMENT, c.disclaimer, c.assumptions[0], c.assumptions[1]],
   },
   {
-    title: "The method",
-    ids: [],
-    text: (c) => [c.assumptions[1]],
-  },
-  {
-    title: "Body and rope",
-    ids: ["dRingHeight", "lanyardLength", "freeFallRating"],
+    title: "Rope and harness",
+    ids: [
+      "dRingHeight",
+      "lanyardLength",
+      "freeFallRating",
+      "decelerationDistance",
+      "harnessStretch",
+    ],
     text: () => [],
   },
   {
-    title: "Rope stopping",
-    ids: ["decelerationDistance", "harnessStretch"],
-    text: () => [],
-  },
-  {
-    title: "Retractable lifeline",
-    ids: ["lifelineFreeFall", "lifelineDeceleration"],
-    text: () => [],
-  },
-  {
-    title: "Margin and drop",
-    ids: ["safetyMargin", "deckHeight"],
-    text: () => [],
-  },
-  {
-    title: "Worked example",
-    ids: [],
-    text: (c, s) => [c.worked, workedLink(c.workedTotalMetres, s.dRingHeight)],
-  },
-  {
-    title: "Swing",
-    ids: ["swingLimit"],
+    title: "Lifeline, margin and swing",
+    ids: ["lifelineFreeFall", "lifelineDeceleration", "safetyMargin", "deckHeight", "swingLimit"],
     text: (c) => [prettyFormula(c.assumptions[2])],
   },
   {
-    title: "Columns and obstacles",
+    title: "Worked example and limits",
     ids: [],
-    text: (c) => [c.assumptions[3]],
-  },
-  {
-    title: "Limits of this tool",
-    ids: [],
-    text: (c) => c.assumptions.slice(4),
+    text: (c, s) =>
+      [c.worked, workedLink(c.workedTotalMetres, s.dRingHeight)].concat(c.assumptions.slice(3)),
   },
 ];
 
 /**
- * Splits the sources card into short pages that each fit a reading card:
- * at most three rows or about 300 characters of text. Every row and value
- * comes from the card itself; only the page titles, the symbol rewrite and
- * the worked-example link line are added here.
+ * Splits the sources card into four reading pages: what the tool is, the two
+ * lists of values (each with its short citation; the full source strings stay
+ * on the card from describeSources), the worked example, and the limits. Every
+ * row and sentence comes from the card itself; only the page titles, the
+ * problem statement, the symbol rewrite and the worked-example link line are
+ * added here.
  */
 export function readingPages(
   card: ReadingCardLike,
@@ -399,7 +410,7 @@ export function readingPages(
       .map((e) => ({
         label: e.label,
         value: e.text.substring(e.text.indexOf(": ") + 2) + (e.adjustable ? " (adjustable)" : ""),
-        source: e.source,
+        source: e.citation,
       }));
     return {
       title: p.title,
@@ -409,7 +420,7 @@ export function readingPages(
   });
 }
 
-/** "Page 2 of 10". */
+/** "Page 2 of 4". */
 export function formatPageLabel(index: number, count: number): string {
   return "Page " + (index + 1) + " of " + count;
 }

@@ -1,63 +1,68 @@
 /**
- * TetherRailUI: the start card, the control rail, its option trays and the
+ * TetherRailUI: the start console, the control rail, its option trays and the
  * status chip. A passive view.
  *
- * Owns: (1) the start card, built into `startHost` (an object carried by its
- * own lazy tag-along, at reach distance): name, what it does, the problem it
- * fixes, the two steps (current bright, done ticked, later dim), the current
- * step's options (three equal widths), "Pinch an option to choose." and the
- * disclaimer; (2) the rail: four chips in one row (Anchor, Rope, Drop below,
- * How this is worked out), shown only once set-up is complete and nothing
- * covers it (TetherMain hides it under the sources card and the edge warning);
- * (3) the option tray, which REPLACES the rail row while open (the Drop tray
- * keeps its own chip at the left, to fold it); (4) the status chip above the
- * rail: "Clear: 0.41 m spare", or in amber a compact warning or edge caution;
- * (5) the Replay icon button, placed by TetherMain on the section model's
- * corner (this object is the control layer, nearer the eyes, so every control
- * is within reach while lining up with the model behind it).
- * At most four controls show at once (plus Replay after a fall).
- * During set-up the anchor and rope options live on the start card; once both
- * are picked they move to the rail and open from their chips.
+ * Owns, all in one plane (the control layer, low and within reach like a
+ * tablet held at the waist):
+ * (1) the start console, shown until both choices are made: one line saying
+ * what the tool does, one instruction for the current step, that step's
+ * options in the rail's row, and the disclaimer;
+ * (2) the rail, in the same row once set-up is complete, so the controls never
+ * move: four chips (Anchor, Rope, Drop below, and "?" for "How this is worked
+ * out");
+ * (3) the option tray, which REPLACES the rail row while open: the anchors
+ * with "Start over" last, the ropes, or the drop controls (the Drop chip stays
+ * at the left, filled, with "Done" at the right);
+ * (4) the status chip above whatever is showing: "Clear: 0.41 m spare", or in
+ * amber a compact warning or edge caution;
+ * (5) the Replay icon, placed by TetherMain over the section model's corner.
+ * TetherMain hides the row and the console under the sources card and the edge
+ * warning.
  * Interaction is UI Kit Buttons (pinch only) on hosts created here; the
  * visible state is drawn with UI Kit RoundedRectangles and Text.
- * Emits: onAnchorPicked, onRopePicked, onMeasure, onDropStep, onSourcesToggle, onReplay.
+ * Emits: onAnchorPicked, onRopePicked, onMeasure, onDropStep, onSourcesToggle,
+ * onReplay, onStartOver.
  * Setters: setSelection, setDropValue, setDropMessage, setSourcesOpen, setRopeRefused,
  * setStatus, setRowHidden, setReplay.
  * Must not: hold domain state or make any decision; TetherMain owns state.
  *
  * Host names are the contract with the LEAF scenarios: AnchorChip, RopeChip,
- * DropChip, SourcesButton (the fourth chip), AnchorFootButton,
- * AnchorPostButton, AnchorBeamButton, RopeLanyardButton, RopeLifelineButton,
- * MeasureButton, DropMinusButton, DropPlusButton, ReplayButton. (StartOverButton
- * now lives on the "How this is worked out" card.)
+ * DropChip, SourcesButton (the "?" chip), AnchorFootButton, AnchorPostButton,
+ * AnchorBeamButton, StartOverButton, RopeLanyardButton, RopeLifelineButton,
+ * DropMinusButton, MeasureButton, DropPlusButton, DropDoneButton, ReplayButton.
  *
- * Layout is in "cm at 90 cm" in each host's plane (+X right, +Y up): the
- * planes are scaled by their tag-alongs, so these are angles. Targets are 9
- * units tall, which is 6 cm at the 60 cm reach distance.
+ * Layout is in "cm at 90 cm" in this plane (+X right, +Y up): the plane is
+ * scaled by its tag-along, so these are angles. One unit is about 0.69 cm at
+ * the 62 cm reach distance.
  */
 import Event from "SpectaclesInteractionKit.lspkg/Utils/Event";
 import { Button } from "SpectaclesUIKit.lspkg/Scripts/Components/Button/Button";
 import { RoundedRectangle } from "SpectaclesUIKit.lspkg/Scripts/Visuals/RoundedRectangle/RoundedRectangle";
-import { Connector, DemoAnchor } from "../Core/index";
+import { ANCHOR_NAMES, CONNECTOR_NAMES, Connector, DemoAnchor } from "../Core/index";
 import {
   CAP,
   CHAR_WIDTH_PER_CAP,
   COLOR,
   ORDER,
+  PLATE_BORDER,
+  PLATE_BORDER_SIZE,
+  PLATE_FILL,
   asInterface,
   child,
   flatMaterial,
-  glueLastWords,
   hideButtonBacking,
   makeText,
   pinchOnly,
   setTextColor,
   withAlpha,
 } from "./TetherTheme";
-import { LineMesh, showMesh } from "./TetherGeom";
+import { showMesh } from "./TetherGeom";
+import { OptionGlyph, optionGlyph, pencilGlyph, replayGlyph } from "./TetherRailGlyphs";
+import { REPLAY_ICON } from "./TetherSectionModel";
 
 type ChipKey = "ANCHOR" | "ROPE" | "DROP" | "SOURCES";
 type RowKey = "ANCHOR" | "ROPE" | "DROP";
+type StepKey = "ANCHOR" | "ROPE";
 
 interface Control {
   host: SceneObject;
@@ -65,12 +70,22 @@ interface Control {
   texts: Text[];
   glyph: SceneObject | null;
   glyphMat: Material | null;
-  glyphKind: string;
-  kind: "chip" | "choice" | "action";
+  glyphKind: OptionGlyph | null;
+  width: number;
   hovered: boolean;
   scale: number;
 }
 
+/** A rectangle in this plane, local units. */
+export interface RailRect {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+const ANCHORS: DemoAnchor[] = ["FOOT", "POST", "BEAM"];
+const ROPES: Connector[] = ["LANYARD", "LIFELINE"];
 const ANCHOR_HOSTS: { [K in DemoAnchor]: string } = {
   FOOT: "AnchorFootButton",
   POST: "AnchorPostButton",
@@ -80,65 +95,85 @@ const ROPE_HOSTS: { [K in Connector]: string } = {
   LANYARD: "RopeLanyardButton",
   LIFELINE: "RopeLifelineButton",
 };
+const ANCHOR_GLYPHS: { [K in DemoAnchor]: OptionGlyph } = {
+  FOOT: "tick-bottom",
+  POST: "tick-middle",
+  BEAM: "tick-top",
+};
+const ROPE_GLYPHS: { [K in Connector]: OptionGlyph } = { LANYARD: "zigzag", LIFELINE: "reel" };
 
-/** Option label cap height, cm (0.57 degrees at 90 cm). */
+/** The console's instruction for each set-up step. */
+const STEP_LINES: { [K in StepKey]: string } = {
+  ANCHOR: "1  Pinch the anchor you will use.",
+  ROPE: "2  Pinch the rope you will use.",
+};
+const DROP_HINT = "Look at the floor below, then pinch Measure";
+
+/** Option label cap height (0.57 degrees at 90 cm) and the longest line an option label may have. */
 const OPTION_CAP = 0.9;
+const OPTION_LINE_CHARS = 12;
+/** Console text cap height. */
+const CONSOLE_CAP = 0.95;
+/** Chip widths: wide enough for "At your feet" and "Retractable" / "lifeline". */
+const CHIP_WIDTH: { [K in ChipKey]: number } = {
+  ANCHOR: 10.6,
+  ROPE: 10.6,
+  DROP: 9.6,
+  SOURCES: 6.5,
+};
+/** Outline width of a control (a chip's ring, an option, an action pill). */
+const CONTROL_BORDER = 0.25;
+/** Gap between controls in a row, and the plate's margin around a row. */
+const GAP = 0.6;
+const ROW_MARGIN = 0.6;
+/** The status chip and the drop hint: their height, and their centre above the top of what is showing. */
+const STATUS_HEIGHT = 2.6;
+const STATUS_RISE = 2.0;
+/** Replay's pinch target, local units (6 cm at the 62 cm reach distance), whatever its drawn size. */
+const REPLAY_TARGET = 9;
+
+/** Breaks a label into lines of at most `max` characters, at spaces and after hyphens. */
+function wrapLabel(label: string, max: number): string {
+  const lines: string[] = [];
+  let line = "";
+  // Break points: before each space and after each hyphen.
+  for (const part of label.replace(/-/g, "-\t").replace(/ /g, "\t ").split("\t")) {
+    if (line.length > 0 && (line + part).length > max) {
+      lines.push(line);
+      line = part.trim();
+    } else {
+      line += part;
+    }
+  }
+  lines.push(line);
+  return lines.join("\n");
+}
+
+function textWidth(text: string, cap: number): number {
+  const longest = text.split("\n").reduce((m, l) => Math.max(m, l.length), 0);
+  return longest * cap * CHAR_WIDTH_PER_CAP;
+}
 
 @component
 export class TetherRailUI extends BaseScriptComponent {
   @ui.label(
-    '<span style="color: #60A5FA;">TetherRailUI – start card, rail, option trays, status chip</span>',
+    '<span style="color: #60A5FA;">TetherRailUI – start console, rail, option trays, status chip</span>',
   )
   @ui.separator
   @ui.group_start("References")
   @input
   @hint("Flat (unlit) material for the small glyphs")
   flatMaterialAsset: Material;
-
-  @input
-  @allowUndefined
-  @hint("StartCard: the world-placed object the start card is built into")
-  startHost: SceneObject;
   @ui.group_end
   @ui.separator
   @ui.group_start("Words")
   @input
-  @hint("Name shown at the start")
-  titleText: string = "T.E.T.H.E.R.";
+  @hint("The console's first line: the name and what it does, in one plain sentence")
+  purposeText: string = "T.E.T.H.E.R. checks a harness tie-off before you clip on.";
 
   @input
-  @hint("One plain sentence saying what it does")
-  purposeText: string = "Check a fall-arrest tie-off before anyone clips on.";
-
-  @input
-  @hint("The misconception the tool exists to fix, in plain words")
-  problemText: string =
-    "Clipped on is not always safe: a fall can still hit the floor, or swing you into a column.";
-
-  @input
-  @hint("How to act, on the start card")
-  actionText: string = "Pinch an option to choose.";
-
-  @input
-  @hint("Small disclaimer on the start card")
+  @hint("Small disclaimer on the console")
   disclaimerText: string = "Planning aid. Not a certified safety device.";
-
-  @input
-  @hint("Anchor choices: at your feet / on a post at chest height / on a beam overhead")
-  footLabel: string = "At your feet";
-
-  @input
-  postLabel: string = "Chest-height post";
-
-  @input
-  beamLabel: string = "Overhead beam";
-
-  @input
-  @hint("Rope choices: metric first, trade name alongside")
-  lanyardLabel: string = "1.8 m rope (6 ft)";
-
-  @input
-  lifelineLabel: string = "Retractable lifeline";
   @ui.group_end
   @ui.separator
   @ui.group_start("Layout")
@@ -148,13 +183,13 @@ export class TetherRailUI extends BaseScriptComponent {
   railY: number = -13;
 
   @input
-  @widget(new SliderWidget(8, 12, 0.5))
-  @hint("Target height, local units (9 is 6 cm at the 60 cm reach distance)")
-  targetHeightCm: number = 9;
+  @widget(new SliderWidget(6, 12, 0.5))
+  @hint("Row height, local units (6.5 is 4.5 cm at the 62 cm reach distance)")
+  targetHeightCm: number = 6.5;
 
   @input
   @widget(new SliderWidget(1, 10, 0.5))
-  @hint("Seconds an open option tray stays open without hover, once set-up is complete")
+  @hint("Seconds an open option tray stays open without hover")
   autoCloseSeconds: number = 4;
   @ui.group_end
   readonly onAnchorPicked = new Event<DemoAnchor>();
@@ -163,6 +198,7 @@ export class TetherRailUI extends BaseScriptComponent {
   readonly onDropStep = new Event<number>();
   readonly onSourcesToggle = new Event<void>();
   readonly onReplay = new Event<void>();
+  readonly onStartOver = new Event<void>();
 
   private controls: Map<string, Control> = new Map();
   private rows: { [K in RowKey]: SceneObject | null } = { ANCHOR: null, ROPE: null, DROP: null };
@@ -173,11 +209,10 @@ export class TetherRailUI extends BaseScriptComponent {
     DROP: null,
   };
   private chipValue: Map<ChipKey, Text> = new Map();
-  private chipCaption: Map<ChipKey, Text> = new Map();
   private editGlyph: Material | null = null;
-  private intro: SceneObject | null = null;
-  private step1: Text | null = null;
-  private step2: Text | null = null;
+  private console: SceneObject | null = null;
+  private consoleRect: RailRect = { left: 0, right: 0, top: 0, bottom: 0 };
+  private stepText: Text | null = null;
   private dropHint: Text | null = null;
   private status: SceneObject | null = null;
   private statusText: Text | null = null;
@@ -187,6 +222,8 @@ export class TetherRailUI extends BaseScriptComponent {
   private replayOn = false;
   private rowHidden = false;
   private dropChipHomeX = 0;
+  private dropChipTrayX = 0;
+  private railHalf = 0;
   private statusWidth = 0;
   private anchor: DemoAnchor | null = null;
   private rope: Connector | null = null;
@@ -196,12 +233,9 @@ export class TetherRailUI extends BaseScriptComponent {
   private ropeRefused = false;
   private statusLine: string | null = null;
   private statusColor: vec4 = COLOR.mint;
-  private open: ChipKey | null = null;
+  private open: RowKey | null = null;
   private idle = 0;
   private ready = false;
-  private trayY = 0;
-  private rowHalf = 17;
-  private startRowY = 0;
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => this.build());
@@ -233,12 +267,9 @@ export class TetherRailUI extends BaseScriptComponent {
     this.refresh();
   }
 
-  /** Sources open or closed: while open, trays and the status chip are hidden. */
+  /** Sources open or closed: while open, the row, trays and the status chip are hidden. */
   setSourcesOpen(open: boolean): void {
     this.sourcesOpen = open;
-    if (open) {
-      this.open = null;
-    }
     this.refresh();
   }
 
@@ -263,7 +294,7 @@ export class TetherRailUI extends BaseScriptComponent {
     return "Drop below: " + this.dropValue;
   }
 
-  /** The open tray, or during set-up the step the start card is asking for. */
+  /** The open tray, or during set-up the step the console is asking for. */
   getOpenChip(): string {
     if (this.open !== null) {
       return this.open;
@@ -272,30 +303,27 @@ export class TetherRailUI extends BaseScriptComponent {
     return step === null ? "" : step;
   }
 
-  isStartGuideShowing(): boolean {
-    return this.intro !== null && this.intro.enabled && this.intro.isEnabledInHierarchy;
+  /** True while the start console is on show. */
+  isConsoleShowing(): boolean {
+    return this.console !== null && this.console.isEnabledInHierarchy;
   }
 
   /** DEBUG staging: opens a tray as a pinch on its chip would (captures only). */
-  debugOpen(key: "ANCHOR" | "ROPE" | "DROP"): void {
+  debugOpen(key: RowKey): void {
     this.open = key;
     this.refresh();
   }
 
   /**
-   * Hides the whole rail row (and any tray and the status chip) while
-   * something covers it: the sources card (it has its own controls) or the
-   * edge warning. The row is also hidden until set-up is complete (the start
-   * card carries the choices then).
+   * Hides the console or the rail row (and any tray) while something covers
+   * it: the sources card (it has its own controls) or the edge warning. The
+   * status chip can still show alone.
    */
   setRowHidden(hidden: boolean): void {
     if (hidden === this.rowHidden) {
       return;
     }
     this.rowHidden = hidden;
-    if (hidden) {
-      this.open = null;
-    }
     this.refresh();
   }
 
@@ -313,19 +341,18 @@ export class TetherRailUI extends BaseScriptComponent {
     this.refreshReplay();
   }
 
-  /** World position of a control by host name (the Measure ray starts at its button), or null. */
-  getControlWorldPosition(name: string): vec3 | null {
-    const c = this.controls.get(name);
-    return c && c.host.isEnabledInHierarchy ? c.host.getTransform().getWorldPosition() : null;
+  /** Where the Measure ray starts: just below the tray, under the Measure button (world), or null. */
+  getMeasureRayStart(): vec3 | null {
+    const c = this.controls.get("MeasureButton");
+    if (!c || !c.host.isEnabledInHierarchy) {
+      return null;
+    }
+    const below = new vec3(0, -this.targetHeightCm / 2 - ROW_MARGIN - 0.5, 0);
+    return c.host.getTransform().getWorldTransform().multiplyPoint(below);
   }
 
   isReplayShowing(): boolean {
     return this.replayHost !== null && this.replayHost.isEnabledInHierarchy;
-  }
-
-  /** Half the row's width, local units. */
-  getRowHalfWidth(): number {
-    return this.rowHalf;
   }
 
   /** Names of the controls on show now (for the review table and tests). */
@@ -348,25 +375,33 @@ export class TetherRailUI extends BaseScriptComponent {
     return this.statusLine === null ? "" : this.statusLine;
   }
 
-  isReady(): boolean {
-    return this.ready;
+  /** True while the status chip is on show. */
+  isStatusShowing(): boolean {
+    return this.status !== null && this.status.enabled;
   }
 
-  /** Names for the fix line ("Overhead beam", "Retractable lifeline"). */
-  anchorName(a: DemoAnchor): string {
-    return a === "FOOT" ? this.footLabel : a === "POST" ? this.postLabel : this.beamLabel;
+  /** Bottom of the status chip in this plane, local units (the tag-along can keep a caution in view). */
+  getStatusBottomY(): number {
+    return this.statusY() - STATUS_HEIGHT / 2;
   }
 
-  ropeName(r: Connector): string {
-    return r === "LANYARD" ? this.lanyardLabel : this.lifelineLabel;
+  /**
+   * Everything showing in this plane as one rectangle (the console, the row or
+   * a tray, with the status chip or drop hint above), or null when nothing is.
+   */
+  getShownRect(): RailRect | null {
+    const base = this.baseRect();
+    const above = this.isStatusShowing() || this.open === "DROP";
+    if (!base) {
+      return this.isStatusShowing() ? this.statusRect() : null;
+    }
+    return above ? { ...base, top: base.top + STATUS_RISE + STATUS_HEIGHT / 2 } : base;
   }
 
-  /** Top of what is showing in the rail plane (the row, plus the chip or hint above it), local units. */
+  /** Top of what is showing in this plane, local units (the row's own top when nothing is). */
   getTopY(): number {
-    const row = this.railY + this.targetHeightCm / 2 + 0.6;
-    const above =
-      (this.status !== null && this.status.enabled) || this.open === "DROP" ? row + 3.2 : row;
-    return above;
+    const shown = this.getShownRect();
+    return shown ? shown.top : this.rowRect(this.railHalf).top;
   }
 
   // ---- build ----
@@ -375,116 +410,147 @@ export class TetherRailUI extends BaseScriptComponent {
     return this.anchor !== null && this.rope !== null;
   }
 
-  private setupStep(): RowKey | null {
+  private setupStep(): StepKey | null {
     return this.anchor === null ? "ANCHOR" : this.rope === null ? "ROPE" : null;
   }
 
   private build(): void {
-    const h = this.targetHeightCm;
-    this.trayY = this.railY;
+    this.buildOptionRows();
+    this.buildConsole();
+    this.buildRail();
+    this.buildDropTray();
+    this.buildStatus();
+    this.buildReplay();
+    this.ready = true;
+    this.refresh();
+  }
 
-    // ---- Start card (compact: everything above the options, the action and disclaimer below) ----
-    const startParent = this.startHost ? this.startHost : this.sceneObject;
-    this.intro = child(startParent, "StartGuide");
-    const optW = this.startOptionWidth();
-    const cardW = optW * 3 + 0.8 * 2 + 2.4;
-    this.startRowY = -4.2;
-    const top = this.startRowY + h / 2 + 12.0;
-    const bottom = this.startRowY - h / 2 - 4.6;
+  /** A row's rectangle for a half width: the controls and the plate's margin around them. */
+  private rowRect(half: number): RailRect {
+    const h = this.targetHeightCm / 2 + ROW_MARGIN;
+    return {
+      left: -half - ROW_MARGIN,
+      right: half + ROW_MARGIN,
+      top: this.railY + h,
+      bottom: this.railY - h,
+    };
+  }
+
+  /** The console, the tray or the rail row now showing (without the chip above), or null. */
+  private baseRect(): RailRect | null {
+    if (this.isConsoleShowing()) {
+      return this.consoleRect;
+    }
+    if (!this.isRowShowing()) {
+      return null;
+    }
+    return this.rowRect(this.open !== null ? this.rowWidth[this.open] / 2 : this.railHalf);
+  }
+
+  /** Centre height of the status chip: above the console, or above the row. */
+  private statusY(): number {
+    const base = this.baseRect();
+    return (base ? base.top : this.rowRect(this.railHalf).top) + STATUS_RISE;
+  }
+
+  private statusRect(): RailRect {
+    const left = this.statusLeft();
+    const y = this.statusY();
+    return {
+      left,
+      right: left + this.statusWidth,
+      top: y + STATUS_HEIGHT / 2,
+      bottom: y - STATUS_HEIGHT / 2,
+    };
+  }
+
+  private statusLeft(): number {
+    const base = this.baseRect();
+    return base ? base.left : -this.railHalf - ROW_MARGIN;
+  }
+
+  /**
+   * The start console: two lines above the row the options sit in and the
+   * disclaimer below it, on one plate. The options themselves are the anchor
+   * and rope rows, which later open as trays in the same place.
+   */
+  private buildConsole(): void {
+    const h = this.targetHeightCm;
+    const half =
+      Math.max(this.rowWidth.ANCHOR, this.rowWidth.ROPE, textWidth(this.purposeText, CONSOLE_CAP)) /
+        2 +
+      1.2;
+    const top = this.railY + h / 2 + 5.4;
+    const bottom = this.railY - h / 2 - 2.8;
+    this.consoleRect = { left: -half, right: half, top, bottom };
+    this.console = child(this.sceneObject, "StartConsole");
     this.plate(
-      this.intro,
-      "StartGuidePlate",
-      new vec2(cardW, top - bottom),
+      this.console,
+      "ConsolePlate",
+      new vec2(half * 2, top - bottom),
       new vec3(0, (top + bottom) / 2, -0.3),
       1.6,
-      withAlpha(COLOR.plate, 0.97),
-      null,
     );
-    const line = (
-      name: string,
-      text: string,
-      cap: number,
-      x: number,
-      y: number,
-      color: vec4,
-      wrap: number = 0,
-    ): Text => {
-      const t = makeText(child(this.intro!, name), text, {
-        capCm: cap,
-        align: "center",
-        color,
-        wrapWidthCm: wrap,
-      });
+    const line = (name: string, text: string, cap: number, y: number, color: vec4): Text => {
+      const t = makeText(child(this.console!, name), text, { capCm: cap, align: "center", color });
       t.getSceneObject()
         .getTransform()
-        .setLocalPosition(new vec3(x, y, 0));
+        .setLocalPosition(new vec3(0, y, 0));
       return t;
     };
-    const r0 = this.startRowY + h / 2;
-    line("StartTitle", this.titleText, 1.6, 0, r0 + 10.4, COLOR.ice);
-    line("StartPurpose", glueLastWords(this.purposeText), 1.0, 0, r0 + 7.9, COLOR.text, cardW - 2);
+    line("ConsolePurpose", this.purposeText, CONSOLE_CAP, this.railY + h / 2 + 3.9, COLOR.text);
+    this.stepText = line("ConsoleStep", "", CONSOLE_CAP, this.railY + h / 2 + 1.6, COLOR.ice);
     line(
-      "StartProblem",
-      glueLastWords(this.problemText),
-      0.88,
-      0,
-      r0 + 4.6,
-      withAlpha(COLOR.text, 0.8),
-      cardW - 3,
-    );
-    this.step1 = line("StartStep1", "", 0.95, -cardW / 4, r0 + 1.3, COLOR.ice);
-    this.step2 = line("StartStep2", "", 0.95, cardW / 4, r0 + 1.3, COLOR.text);
-    line("StartAction", this.actionText, 0.92, 0, this.startRowY - h / 2 - 1.5, COLOR.ice);
-    line(
-      "StartDisclaimer",
+      "ConsoleDisclaimer",
       this.disclaimerText,
       0.84,
-      0,
-      this.startRowY - h / 2 - 3.3,
+      this.railY - h / 2 - 1.5,
       withAlpha(COLOR.text, 0.55),
     );
-    this.startHalfWidth = cardW / 2;
-    this.startTop = top;
-    this.startBottom = bottom;
+  }
 
-    // ---- Rail: four chips in one row ----
-    const widths = [9.6, 9.6, 9.6, 10.8];
-    const gap = 0.6;
-    const total = widths.reduce((a, b) => a + b, 0) + gap * (widths.length - 1);
-    let x = -total / 2;
-    const xs: number[] = [];
-    for (const w of widths) {
-      xs.push(x + w / 2);
-      x += w + gap;
-    }
+  /** The rail: four chips in one row. */
+  private buildRail(): void {
+    const keys: ChipKey[] = ["ANCHOR", "ROPE", "DROP", "SOURCES"];
+    const total = keys.reduce((a, k) => a + CHIP_WIDTH[k], 0) + GAP * (keys.length - 1);
+    this.railHalf = total / 2;
+    const r = this.rowRect(this.railHalf);
     this.railPlate = this.plate(
       this.sceneObject,
       "RailPlate",
-      new vec2(total + 1.2, h + 1.2),
+      new vec2(r.right - r.left, r.top - r.bottom),
       new vec3(0, this.railY, -0.3),
       1.6,
-      withAlpha(COLOR.plate, 0.97),
-      null,
     );
-    this.makeChip("AnchorChip", "ANCHOR", "Anchor", xs[0], widths[0]);
-    this.makeChip("RopeChip", "ROPE", "Rope", xs[1], widths[1]);
-    this.makeChip("DropChip", "DROP", "Drop below", xs[2], widths[2]);
-    this.makeChip("SourcesButton", "SOURCES", "", xs[3], widths[3]);
-    this.makeEditGlyph(xs[2] + widths[2] / 2 - 1.4, this.railY - 1.2);
-    this.dropChipHomeX = xs[2];
-    this.rowHalf = total / 2;
+    const names: { [K in ChipKey]: string } = {
+      ANCHOR: "AnchorChip",
+      ROPE: "RopeChip",
+      DROP: "DropChip",
+      SOURCES: "SourcesButton",
+    };
+    const captions: { [K in ChipKey]: string } = {
+      ANCHOR: "Anchor",
+      ROPE: "Rope",
+      DROP: "Drop below",
+      SOURCES: "",
+    };
+    let x = -total / 2;
+    for (const k of keys) {
+      this.makeChip(names[k], k, captions[k], x + CHIP_WIDTH[k] / 2);
+      x += CHIP_WIDTH[k] + GAP;
+    }
+    this.dropChipHomeX = this.controls.get("DropChip")!.host.getTransform().getLocalPosition().x;
+  }
 
-    // ---- Status chip, above the rail at its left ----
+  /** The status chip: a pill sized to its line, above the left end of whatever is showing. */
+  private buildStatus(): void {
     this.status = child(this.sceneObject, "StatusChip");
-    this.status.getTransform().setLocalPosition(new vec3(-total / 2, this.railY + h / 2 + 2.0, 0));
     this.statusPlate = this.plate(
       this.status,
       "StatusPlate",
-      new vec2(14, 2.6),
-      new vec3(7, 0, -0.3),
-      1.3,
-      withAlpha(COLOR.plate, 0.97),
-      null,
+      new vec2(14, STATUS_HEIGHT),
+      vec3.zero(),
+      STATUS_HEIGHT / 2,
     );
     this.statusText = makeText(child(this.status, "StatusText"), "", {
       capCm: 0.95,
@@ -494,233 +560,223 @@ export class TetherRailUI extends BaseScriptComponent {
     this.statusText
       .getSceneObject()
       .getTransform()
-      .setLocalPosition(new vec3(0.8, 0, 0));
+      .setLocalPosition(new vec3(0.9, 0, 0));
+  }
 
-    // ---- Option rows (three equal widths for the anchors) ----
-    this.rows.ANCHOR = child(this.sceneObject, "AnchorOptions");
-    this.layoutChoices(
-      "ANCHOR",
-      [
-        { name: ANCHOR_HOSTS.FOOT, label: this.footLabel, glyph: "tick-bottom", w: optW },
-        { name: ANCHOR_HOSTS.POST, label: this.postLabel, glyph: "tick-middle", w: optW },
-        { name: ANCHOR_HOSTS.BEAM, label: this.beamLabel, glyph: "tick-top", w: optW },
-      ],
-      [
-        () => this.onAnchorPicked.invoke("FOOT"),
-        () => this.onAnchorPicked.invoke("POST"),
-        () => this.onAnchorPicked.invoke("BEAM"),
-      ],
+  /** The anchor row (with "Start over" last, once set-up is complete) and the rope row. */
+  private buildOptionRows(): void {
+    const anchorW = Math.max(...ANCHORS.map((a) => this.optionWidth(ANCHOR_NAMES[a])));
+    this.rows.ANCHOR = this.makeRow("ANCHOR", "AnchorOptions");
+    for (const a of ANCHORS) {
+      this.makeChoice(
+        this.rows.ANCHOR,
+        ANCHOR_HOSTS[a],
+        ANCHOR_NAMES[a],
+        anchorW,
+        ANCHOR_GLYPHS[a],
+        () => this.onAnchorPicked.invoke(a),
+      );
+    }
+    this.makeAction(this.rows.ANCHOR, "StartOverButton", "Start\nover", 6.6, () =>
+      this.onStartOver.invoke(),
     );
-    this.rows.ROPE = child(this.sceneObject, "RopeOptions");
-    const ropeW = Math.max(
-      optW,
-      this.optionWidth(this.lanyardLabel),
-      this.optionWidth(this.lifelineLabel),
-    );
-    this.layoutChoices(
+    this.arrangeAnchorRow(false);
+    const ropeW = Math.max(...ROPES.map((r) => this.optionWidth(CONNECTOR_NAMES[r])));
+    this.rows.ROPE = this.makeRow("ROPE", "RopeOptions");
+    for (const r of ROPES) {
+      this.makeChoice(
+        this.rows.ROPE,
+        ROPE_HOSTS[r],
+        CONNECTOR_NAMES[r],
+        ropeW,
+        ROPE_GLYPHS[r],
+        () => this.onRopePicked.invoke(r),
+      );
+    }
+    this.arrange(
       "ROPE",
-      [
-        { name: ROPE_HOSTS.LANYARD, label: this.lanyardLabel, glyph: "zigzag", w: ropeW },
-        { name: ROPE_HOSTS.LIFELINE, label: this.lifelineLabel, glyph: "reel", w: ropeW },
-      ],
-      [() => this.onRopePicked.invoke("LANYARD"), () => this.onRopePicked.invoke("LIFELINE")],
+      ROPES.map((r) => ROPE_HOSTS[r]),
     );
+  }
 
-    // Drop: its own chip at the left (pinch it to fold), then minus, Measure, plus.
-    this.rows.DROP = child(this.sceneObject, "DropOptions");
-    this.rows.DROP.getTransform().setLocalPosition(new vec3(0, this.trayY, 0));
-    const dw = [9.4, 10.6, 9.4];
-    const chipW = widths[2];
-    const dTotal = chipW + dw[0] + dw[1] + dw[2] + 0.6 * 3;
-    this.rowWidth.DROP = dTotal;
-    this.rowPlate.DROP = this.trayPlate(this.rows.DROP, dTotal);
-    let dx = -dTotal / 2 + chipW + 0.6;
-    this.dropTrayChipX = -dTotal / 2 + chipW / 2;
-    this.makeAction(this.rows.DROP, "DropMinusButton", "− 0.1 m", dx + dw[0] / 2, dw[0], () =>
-      this.onDropStep.invoke(-1),
+  /** The Drop tray: its own chip at the left (filled while open), minus, Measure, plus, Done. */
+  private buildDropTray(): void {
+    const row = this.makeRow("DROP", "DropOptions");
+    this.rows.DROP = row;
+    this.makeAction(row, "DropMinusButton", "− 0.1 m", 8.2, () => this.onDropStep.invoke(-1));
+    this.makeAction(row, "MeasureButton", "Measure", 9.4, () => this.onMeasure.invoke());
+    this.makeAction(row, "DropPlusButton", "+ 0.1 m", 8.2, () => this.onDropStep.invoke(1));
+    this.makeAction(row, "DropDoneButton", "Done", 7.4, () => this.closeTray());
+    const lead = CHIP_WIDTH.DROP + GAP;
+    this.arrange(
+      "DROP",
+      ["DropMinusButton", "MeasureButton", "DropPlusButton", "DropDoneButton"],
+      lead,
     );
-    dx += dw[0] + 0.6;
-    this.makeAction(this.rows.DROP, "MeasureButton", "Measure", dx + dw[1] / 2, dw[1], () =>
-      this.onMeasure.invoke(),
-    );
-    dx += dw[1] + 0.6;
-    this.makeAction(this.rows.DROP, "DropPlusButton", "+ 0.1 m", dx + dw[2] / 2, dw[2], () =>
-      this.onDropStep.invoke(1),
-    );
+    this.dropChipTrayX = -this.rowWidth.DROP / 2 + CHIP_WIDTH.DROP / 2;
     // The hint sits above the tray, where the status chip is (hidden while a tray is open).
-    const hintHost = child(this.rows.DROP, "DropHint");
-    hintHost.getTransform().setLocalPosition(new vec3(0, h / 2 + 2.0, 0));
+    const hintHost = child(row, "DropHint");
+    hintHost
+      .getTransform()
+      .setLocalPosition(new vec3(0, this.targetHeightCm / 2 + ROW_MARGIN + STATUS_RISE, 0));
     this.plate(
       hintHost,
       "DropHintPlate",
-      new vec2(33, 2.6),
+      new vec2(33, STATUS_HEIGHT),
       new vec3(0, 0, -0.3),
-      1.3,
-      withAlpha(COLOR.plate, 0.97),
-      null,
+      STATUS_HEIGHT / 2,
     );
-    this.dropHint = makeText(
-      child(hintHost, "DropHintText"),
-      "Look at the floor below, then pinch Measure",
-      {
-        capCm: 0.9,
-        color: withAlpha(COLOR.text, 0.8),
-        align: "center",
-      },
-    );
-
-    // Replay: a small icon button (a circular arrow), placed on the model's corner by TetherMain.
-    this.replayHost = child(this.sceneObject, "ReplayButton");
-    const rv = child(this.replayHost, "Visual");
-    // Drawn small (5.6 units) on the model's corner; its pinch target stays 9 units (6 cm at reach).
-    const rp = this.plate(
-      rv,
-      "Pill",
-      new vec2(5.6, 5.6),
-      vec3.zero(),
-      2.8,
-      withAlpha(COLOR.plate, 0.97),
-      withAlpha(COLOR.ice, 0.9),
-      ORDER.hudPlate + 1,
-    );
-    if (this.flatMaterialAsset) {
-      // A circular arrow: an open arc (about 300 degrees) with a two-stroke head at its end.
-      const m = new LineMesh();
-      const pts: vec3[] = [];
-      const r = 1.35;
-      const a0 = (60 * Math.PI) / 180;
-      const a1 = (360 * Math.PI) / 180;
-      for (let i = 0; i <= 24; i++) {
-        const a = a0 + ((a1 - a0) * i) / 24;
-        pts.push(new vec3(Math.cos(a) * r, Math.sin(a) * r, 0));
-      }
-      m.addPolyline(pts, 0.26);
-      const end = pts[pts.length - 1];
-      m.addSegment(end, end.add(new vec3(-0.55, -0.55, 0)), 0.26);
-      m.addSegment(end, end.add(new vec3(0.55, -0.55, 0)), 0.26);
-      showMesh(
-        child(rv, "Icon"),
-        m.build(),
-        flatMaterial(this.flatMaterialAsset, COLOR.ice, true),
-      ).setRenderOrder(ORDER.hudText);
-    }
-    const replayCtl: Control = {
-      host: this.replayHost,
-      plate: rp,
-      texts: [],
-      glyph: null,
-      glyphMat: null,
-      glyphKind: "",
-      kind: "action",
-      hovered: false,
-      scale: 1,
-    };
-    this.button(this.replayHost, h, h, "Rectangle", () => this.onReplay.invoke(), replayCtl);
-    this.controls.set("ReplayButton", replayCtl);
-    this.replayHost.enabled = false;
-
-    this.ready = true;
-    this.refresh();
-  }
-
-  private startHalfWidth = 19;
-  private startTop = 12;
-  private startBottom = -12;
-  private dropTrayChipX = 0;
-
-  /** The start card's extents, local units: half width, top, bottom (for its tag-along and labels). */
-  getStartExtents(): { halfWidth: number; top: number; bottom: number } {
-    return { halfWidth: this.startHalfWidth, top: this.startTop, bottom: this.startBottom };
-  }
-
-  /** Width of one option with its glyph and a two-line label, local units. */
-  private optionWidth(label: string): number {
-    return this.longestLine(this.splitLabel(label, 12)) * OPTION_CAP * CHAR_WIDTH_PER_CAP + 5.2;
-  }
-
-  /** One width for all three anchor options (the widest), so they read as equals. */
-  private startOptionWidth(): number {
-    return Math.max(
-      11.4,
-      this.optionWidth(this.footLabel),
-      this.optionWidth(this.postLabel),
-      this.optionWidth(this.beamLabel),
-    );
-  }
-
-  private longestLine(text: string): number {
-    return text.split("\n").reduce((m, l) => Math.max(m, l.length), 0);
-  }
-
-  /** Lays out a row of choices centred on x = 0, with a tray plate sized to them. */
-  private layoutChoices(
-    key: RowKey,
-    items: { name: string; label: string; glyph: string; w: number }[],
-    presses: (() => void)[],
-  ): void {
-    const row = this.rows[key]!;
-    const gap = 0.8;
-    const total = items.reduce((a, it) => a + it.w, 0) + gap * (items.length - 1);
-    // Options stay off their borders: the label wraps inside the width the glyph leaves.
-    this.rowWidth[key] = total;
-    this.rowPlate[key] = this.trayPlate(row, total);
-    let x = -total / 2;
-    items.forEach((it, i) => {
-      this.makeChoice(row, it.name, it.label, x + it.w / 2, it.w, it.glyph, presses[i]);
-      x += it.w + gap;
+    this.dropHint = makeText(child(hintHost, "DropHintText"), DROP_HINT, {
+      capCm: 0.9,
+      color: withAlpha(COLOR.text, 0.8),
+      align: "center",
     });
   }
 
-  private trayPlate(row: SceneObject, width: number): RoundedRectangle {
-    return this.plate(
-      row,
-      "TrayPlate",
-      new vec2(width + 1.2, this.targetHeightCm + 1.2),
-      new vec3(0, 0, -0.3),
-      1.6,
-      withAlpha(COLOR.plate, 0.97),
-      null,
+  /**
+   * Replay: a small muted icon (a circular arrow), placed over the model's
+   * corner by TetherMain. Its pinch target is larger than its drawing.
+   */
+  private buildReplay(): void {
+    this.replayHost = child(this.sceneObject, "ReplayButton");
+    const visual = child(this.replayHost, "Visual");
+    const muted = withAlpha(COLOR.text, 0.7);
+    const pill = this.outline(
+      visual,
+      "Pill",
+      new vec2(REPLAY_ICON, REPLAY_ICON),
+      REPLAY_ICON / 2,
+      PLATE_FILL,
+      withAlpha(COLOR.text, 0.45),
     );
+    if (this.flatMaterialAsset) {
+      showMesh(
+        child(visual, "Icon"),
+        replayGlyph(REPLAY_ICON),
+        flatMaterial(this.flatMaterialAsset, muted, true),
+      ).setRenderOrder(ORDER.hudText);
+    }
+    const c = this.register("ReplayButton", this.replayHost, pill, [], REPLAY_TARGET);
+    this.button(c, REPLAY_TARGET, () => this.onReplay.invoke());
+    this.replayHost.enabled = false;
   }
 
+  /** Width of one option with its glyph and a label of at most two lines, local units. */
+  private optionWidth(label: string): number {
+    return textWidth(wrapLabel(label, OPTION_LINE_CHARS), OPTION_CAP) + 4.2;
+  }
+
+  /** A row of options in the rail's place, with its own tray plate (sized by `arrange`). */
+  private makeRow(key: RowKey, name: string): SceneObject {
+    const row = child(this.sceneObject, name);
+    row.getTransform().setLocalPosition(new vec3(0, this.railY, 0));
+    this.rowPlate[key] = this.plate(row, "TrayPlate", new vec2(1, 1), new vec3(0, 0, -0.3), 1.6);
+    return row;
+  }
+
+  /**
+   * Lays the named controls of a row out left to right, centred on x = 0 (after
+   * `lead` units kept free at the left), and sizes the tray plate to them.
+   */
+  private arrange(key: RowKey, names: string[], lead: number = 0): void {
+    const items = names.map((n) => this.controls.get(n)!);
+    const total = lead + items.reduce((a, c) => a + c.width, 0) + GAP * (items.length - 1);
+    let x = -total / 2 + lead;
+    for (const c of items) {
+      c.host.getTransform().setLocalPosition(new vec3(x + c.width / 2, 0, 0));
+      x += c.width + GAP;
+    }
+    this.rowWidth[key] = total;
+    const plate = this.rowPlate[key];
+    if (plate) {
+      plate.size = new vec2(total + ROW_MARGIN * 2, this.targetHeightCm + ROW_MARGIN * 2);
+    }
+  }
+
+  /** The anchor row: the three anchors, and "Start over" last once there is something to start over. */
+  private arrangeAnchorRow(withStartOver: boolean): void {
+    const names = ANCHORS.map((a) => ANCHOR_HOSTS[a]);
+    const startOver = this.controls.get("StartOverButton");
+    if (startOver) {
+      startOver.host.enabled = withStartOver;
+    }
+    this.arrange("ANCHOR", withStartOver ? names.concat("StartOverButton") : names);
+  }
+
+  /** A dark backing plate with its thin border, behind a row or a line of text. */
   private plate(
     parent: SceneObject,
     name: string,
     size: vec2,
     pos: vec3,
     radius: number,
-    fill: vec4,
-    border: vec4 | null,
-    order: number = ORDER.hudPlate,
   ): RoundedRectangle {
     const o = child(parent, name);
     o.getTransform().setLocalPosition(pos);
+    return this.rounded(o, size, radius, PLATE_FILL, PLATE_BORDER, PLATE_BORDER_SIZE, 0);
+  }
+
+  /** A control's own outline (ring or pill), drawn just above the plate it sits on. */
+  private outline(
+    visual: SceneObject,
+    name: string,
+    size: vec2,
+    radius: number,
+    fill: vec4,
+    border: vec4,
+  ): RoundedRectangle {
+    return this.rounded(child(visual, name), size, radius, fill, border, CONTROL_BORDER, 1);
+  }
+
+  private rounded(
+    o: SceneObject,
+    size: vec2,
+    radius: number,
+    fill: vec4,
+    border: vec4,
+    borderSize: number,
+    layer: number,
+  ): RoundedRectangle {
     const r = o.createComponent(RoundedRectangle.getTypeName()) as RoundedRectangle;
     r.size = size;
     r.cornerRadius = radius;
     r.blendMode = 1;
     r.backgroundColor = fill;
-    if (border) {
-      r.border = true;
-      r.borderSize = 0.25;
-      r.borderColor = border;
-    }
+    r.border = true;
+    r.borderSize = borderSize;
+    r.borderColor = border;
     r.initialize();
-    asInterface(r, order);
+    asInterface(r, ORDER.hudPlate + layer);
     return r;
   }
 
-  private button(
+  private register(
+    name: string,
     host: SceneObject,
-    w: number,
-    h: number,
-    shape: "Rectangle" | "Capsule",
-    onPress: () => void,
-    c: Control,
-  ): void {
-    const b = host.createComponent(Button.getTypeName()) as Button;
-    b.setVariant({ theme: "SnapOS3", shape, style: "Ghost" });
-    b.size = new vec3(w, h, 1);
+    plate: RoundedRectangle,
+    texts: Text[],
+    width: number,
+  ): Control {
+    const c: Control = {
+      host,
+      plate,
+      texts,
+      glyph: null,
+      glyphMat: null,
+      glyphKind: null,
+      width,
+      hovered: false,
+      scale: 1,
+    };
+    this.controls.set(name, c);
+    return c;
+  }
+
+  /** A pinch-only UI Kit button on the control's host, `c.width` wide. */
+  private button(c: Control, height: number, onPress: () => void): void {
+    const b = c.host.createComponent(Button.getTypeName()) as Button;
+    b.setVariant({ theme: "SnapOS3", shape: "Rectangle", style: "Ghost" });
+    b.size = new vec3(c.width, height, 1);
     b.initialize();
     pinchOnly(b);
     hideButtonBacking(b);
@@ -741,23 +797,24 @@ export class TetherRailUI extends BaseScriptComponent {
     });
   }
 
-  private makeChip(name: string, key: ChipKey, caption: string, x: number, w: number): void {
+  /** A rail chip: a caption over a value, or for the sources chip a single "?". */
+  private makeChip(name: string, key: ChipKey, caption: string, x: number): void {
+    const w = CHIP_WIDTH[key];
     const h = this.targetHeightCm;
     const host = child(this.sceneObject, name);
     host.getTransform().setLocalPosition(new vec3(x, this.railY, 0));
     const visual = child(host, "Visual");
-    const plate = this.plate(
+    const plate = this.outline(
       visual,
       "Ring",
       new vec2(w, h),
-      new vec3(0, 0, 0),
       1.2,
       withAlpha(COLOR.ice, 0),
-      COLOR.ice,
-      ORDER.hudPlate + 1,
+      withAlpha(COLOR.ice, 0.5),
     );
     const texts: Text[] = [];
-    if (caption.length > 0) {
+    const captioned = caption.length > 0;
+    if (captioned) {
       const cap = makeText(child(visual, "Caption"), caption, {
         capCm: CAP.chipCaption,
         color: withAlpha(COLOR.text, 0.7),
@@ -768,221 +825,90 @@ export class TetherRailUI extends BaseScriptComponent {
         .getTransform()
         .setLocalPosition(new vec3(-w / 2 + 0.8, h / 2 - 1.7, 0.2));
       texts.push(cap);
-      this.chipCaption.set(key, cap);
-      const val = makeText(child(visual, "Value"), "", {
-        capCm: CAP.chipValue,
-        color: COLOR.ice,
-        align: "left",
-      });
-      val
-        .getSceneObject()
-        .getTransform()
-        .setLocalPosition(new vec3(-w / 2 + 0.8, -1.0, 0.2));
-      texts.push(val);
-      this.chipValue.set(key, val);
-    } else {
-      const val = makeText(child(visual, "Value"), "How this is\nworked out", {
-        capCm: CAP.chipValue,
-        color: COLOR.ice,
-        align: "center",
-      });
-      val
-        .getSceneObject()
-        .getTransform()
-        .setLocalPosition(new vec3(0, 0, 0.2));
-      texts.push(val);
-      this.chipValue.set(key, val);
     }
-    const c: Control = {
-      host,
-      plate,
-      texts,
-      glyph: null,
-      glyphMat: null,
-      glyphKind: "",
-      kind: "chip",
-      hovered: false,
-      scale: 1,
-    };
-    this.button(host, w, h, "Rectangle", () => this.onChipPressed(key), c);
-    this.controls.set(name, c);
-  }
-
-  /** A small pencil on the Drop chip: the value can be changed. */
-  private makeEditGlyph(x: number, y: number): void {
-    if (!this.flatMaterialAsset) {
-      return;
-    }
-    const host = child(child(this.sceneObject, "DropChip"), "EditGlyph");
-    host
+    const value = makeText(child(visual, "Value"), captioned ? "" : "?", {
+      capCm: captioned ? CAP.chipValue : CAP.chipValue * 1.8,
+      color: COLOR.ice,
+      align: captioned ? "left" : "center",
+    });
+    value
+      .getSceneObject()
       .getTransform()
-      .setLocalPosition(new vec3(x - this.chipX("DropChip"), y - this.railY, 0.25));
-    const m = new LineMesh();
-    const a = new vec3(-0.55, -0.55, 0);
-    const b = new vec3(0.45, 0.45, 0);
-    const n = new vec3(-0.18, 0.18, 0);
-    m.addSegment(a.add(n), b.add(n), 0.13);
-    m.addSegment(a.sub(n), b.sub(n), 0.13);
-    m.addSegment(b.add(n), b.sub(n), 0.13);
-    m.addSegment(a.add(n), new vec3(-0.75, -0.75, 0), 0.13);
-    m.addSegment(a.sub(n), new vec3(-0.75, -0.75, 0), 0.13);
-    this.editGlyph = flatMaterial(this.flatMaterialAsset, COLOR.ice, true);
-    showMesh(host, m.build(), this.editGlyph).setRenderOrder(ORDER.hudText);
+      .setLocalPosition(captioned ? new vec3(-w / 2 + 0.8, -1.0, 0.2) : new vec3(0, 0, 0.2));
+    texts.push(value);
+    this.chipValue.set(key, value);
+    const c = this.register(name, host, plate, texts, w);
+    this.button(c, h, () => this.onChipPressed(key));
+    if (key === "DROP" && this.flatMaterialAsset) {
+      // A small pencil: the value can be changed.
+      const glyph = child(host, "EditGlyph");
+      glyph.getTransform().setLocalPosition(new vec3(w / 2 - 1.4, -1.2, 0.25));
+      this.editGlyph = flatMaterial(this.flatMaterialAsset, COLOR.ice, true);
+      showMesh(glyph, pencilGlyph(), this.editGlyph).setRenderOrder(ORDER.hudText);
+    }
   }
 
-  private chipX(name: string): number {
-    const c = this.controls.get(name);
-    return c ? c.host.getTransform().getLocalPosition().x : 0;
-  }
-
+  /** An option: its glyph and its name (the picked one is filled). */
   private makeChoice(
     row: SceneObject,
     name: string,
     label: string,
-    x: number,
     w: number,
-    glyph: string,
+    glyph: OptionGlyph,
     onPress: () => void,
   ): void {
     const h = this.targetHeightCm;
     const host = child(row, name);
-    host.getTransform().setLocalPosition(new vec3(x, 0, 0));
     const visual = child(host, "Visual");
-    const plate = this.plate(
+    const plate = this.outline(
       visual,
       "Ring",
       new vec2(w, h),
-      new vec3(0, 0, 0),
       1.2,
       withAlpha(COLOR.ice, 0),
-      withAlpha(COLOR.ice, 0.5),
-      ORDER.hudPlate + 1,
+      COLOR.ice,
     );
-    const words = this.splitLabel(label, 12);
-    const t = makeText(child(visual, "Label"), words, { capCm: OPTION_CAP, align: "left" });
+    const t = makeText(child(visual, "Label"), wrapLabel(label, OPTION_LINE_CHARS), {
+      capCm: OPTION_CAP,
+      align: "left",
+    });
     t.getSceneObject()
       .getTransform()
-      .setLocalPosition(new vec3(-w / 2 + 3.3, 0, 0.2));
-    const g = child(visual, "Glyph");
-    g.getTransform().setLocalPosition(new vec3(-w / 2 + 1.7, 0, 0.2));
-    const gm = this.flatMaterialAsset
+      .setLocalPosition(new vec3(-w / 2 + 2.9, 0, 0.2));
+    const c = this.register(name, host, plate, [t], w);
+    c.glyph = child(visual, "Glyph");
+    c.glyph.getTransform().setLocalPosition(new vec3(-w / 2 + 1.5, 0, 0.2));
+    c.glyphKind = glyph;
+    c.glyphMat = this.flatMaterialAsset
       ? flatMaterial(this.flatMaterialAsset, COLOR.ice, true)
       : null;
-    if (gm) {
-      showMesh(g, this.glyphMesh(glyph, false), gm).setRenderOrder(ORDER.hudText);
-    }
-    const c: Control = {
-      host,
-      plate,
-      texts: [t],
-      glyph: g,
-      glyphMat: gm,
-      glyphKind: glyph,
-      kind: "choice",
-      hovered: false,
-      scale: 1,
-    };
-    this.button(host, w, h, "Rectangle", onPress, c);
-    this.controls.set(name, c);
+    this.button(c, h, onPress);
   }
 
+  /** An action pill with a centred label. */
   private makeAction(
     row: SceneObject,
     name: string,
     label: string,
-    x: number,
     w: number,
     onPress: () => void,
   ): void {
     const h = this.targetHeightCm;
     const host = child(row, name);
-    host.getTransform().setLocalPosition(new vec3(x, 0, 0));
     const visual = child(host, "Visual");
-    const plate = this.plate(
+    const plate = this.outline(
       visual,
       "Pill",
       new vec2(w, h),
-      new vec3(0, 0, 0),
       1.6,
       withAlpha(COLOR.ice, 0.08),
       withAlpha(COLOR.ice, 0.9),
-      ORDER.hudPlate + 1,
     );
     const t = makeText(child(visual, "Label"), label, { capCm: CAP.chipValue, align: "center" });
     t.getSceneObject()
       .getTransform()
       .setLocalPosition(new vec3(0, 0, 0.2));
-    const c: Control = {
-      host,
-      plate,
-      texts: [t],
-      glyph: null,
-      glyphMat: null,
-      glyphKind: "",
-      kind: "action",
-      hovered: false,
-      scale: 1,
-    };
-    this.button(host, w, h, "Rectangle", onPress, c);
-    this.controls.set(name, c);
-  }
-
-  /** Breaks a label onto two lines when it is longer than `max` characters. */
-  private splitLabel(label: string, max: number): string {
-    if (label.length <= max || label.indexOf(" ") < 0) {
-      return label;
-    }
-    const words = label.split(" ");
-    let first = words[0];
-    let i = 1;
-    while (i < words.length && (first + " " + words[i]).length <= max) {
-      first += " " + words[i];
-      i++;
-    }
-    return i < words.length ? first + "\n" + words.slice(i).join(" ") : first;
-  }
-
-  /**
-   * Small glyphs: anchor height ticks (dot at bottom/middle/top), a zigzag
-   * rope, and a reel (a drum with a hub and the line paying out of it), which
-   * reads differently from the beam's tick with a dot on top.
-   */
-  private glyphMesh(kind: string, filled: boolean): RenderMesh {
-    const m = new LineMesh();
-    const w = 0.22;
-    const dot = (y: number): void => {
-      if (filled) {
-        m.addDisc(new vec3(0, y, 0), new vec3(0, 0, 1), 0.6, 16);
-      } else {
-        m.addRing(new vec3(0, y, 0), new vec3(0, 0, 1), 0.55, 0.18, 16);
-      }
-    };
-    if (kind.indexOf("tick") === 0) {
-      m.addSegment(new vec3(0, -1.75, 0), new vec3(0, 1.75, 0), w);
-      m.addSegment(new vec3(-0.5, -1.75, 0), new vec3(0.5, -1.75, 0), w);
-      dot(kind === "tick-bottom" ? -1.75 : kind === "tick-middle" ? 0 : 1.75);
-    } else if (kind === "zigzag") {
-      const pts: vec3[] = [];
-      for (let i = 0; i <= 6; i++) {
-        pts.push(new vec3(i % 2 === 0 ? -0.5 : 0.5, 1.75 - (3.5 * i) / 6, 0));
-      }
-      m.addPolyline(pts, w);
-      if (filled) {
-        m.addDisc(new vec3(0, 1.75, 0), new vec3(0, 0, 1), 0.45, 12);
-      }
-    } else {
-      // Reel: a housing bar on top, a drum (ring) with a hub, and the line leaving its side.
-      m.addSegment(new vec3(-0.9, 1.75, 0), new vec3(0.9, 1.75, 0), w);
-      m.addRing(new vec3(0, 0.55, 0), new vec3(0, 0, 1), 0.95, w, 18);
-      if (filled) {
-        m.addDisc(new vec3(0, 0.55, 0), new vec3(0, 0, 1), 0.5, 12);
-      } else {
-        m.addRing(new vec3(0, 0.55, 0), new vec3(0, 0, 1), 0.3, 0.16, 10);
-      }
-      m.addSegment(new vec3(0.95, 0.55, 0), new vec3(0.95, -1.75, 0), w);
-      m.addSegment(new vec3(0.95, -1.75, 0), new vec3(0.55, -1.45, 0), w);
-    }
-    return m.build();
+    this.button(this.register(name, host, plate, [t], w), h, onPress);
   }
 
   // ---- behaviour ----
@@ -992,27 +918,13 @@ export class TetherRailUI extends BaseScriptComponent {
       this.onSourcesToggle.invoke();
       return;
     }
-    if (this.sourcesOpen) {
-      this.onSourcesToggle.invoke();
-    }
-    // During set-up the anchor and rope options are on the start card; their chips only close trays.
-    if ((key === "ANCHOR" || key === "ROPE") && !this.isComplete()) {
-      this.open = null;
-    } else {
-      this.open = this.open === key ? null : key;
-    }
+    this.open = this.open === key ? null : key;
     this.refresh();
   }
 
-  /** Moves a row to `host` at local y, flat, unscaled. */
-  private place(row: SceneObject, host: SceneObject, y: number): void {
-    if (row.getParent() === null || !row.getParent().isSame(host)) {
-      row.setParent(host);
-    }
-    const t = row.getTransform();
-    t.setLocalPosition(new vec3(0, y, 0));
-    t.setLocalRotation(quat.quatIdentity());
-    t.setLocalScale(vec3.one());
+  private closeTray(): void {
+    this.open = null;
+    this.refresh();
   }
 
   private refresh(): void {
@@ -1021,41 +933,29 @@ export class TetherRailUI extends BaseScriptComponent {
     }
     const complete = this.isComplete();
     const step = this.setupStep();
-    if (this.intro) {
-      this.intro.enabled = !complete && !this.sourcesOpen;
-    }
-    // Steps: the current one bright, a done one ticked, a later one dim.
-    if (this.step1 && this.step2) {
-      this.step1.text = (this.anchor ? "✓  " : "1  ") + "Pick the anchor";
-      this.step2.text = (this.rope ? "✓  " : "2  ") + "Pick the rope";
-      setTextColor(
-        this.step1,
-        step === "ANCHOR" ? COLOR.ice : COLOR.text,
-        step === "ANCHOR" ? 1 : 0.6,
-      );
-      setTextColor(this.step2, step === "ROPE" ? COLOR.ice : COLOR.text, step === "ROPE" ? 1 : 0.4);
-    }
-    // Anchor and rope options: on the start card during set-up; afterwards a tray in place of the row.
-    const startParent = this.intro ? this.intro : this.sceneObject;
-    const rowOn = complete && !this.rowHidden && !this.sourcesOpen;
+    const covered = this.rowHidden || this.sourcesOpen;
+    const consoleOn = !complete && !covered;
+    const rowOn = complete && !covered;
     if (!rowOn) {
       this.open = null;
     }
-    (["ANCHOR", "ROPE"] as RowKey[]).forEach((k) => {
-      const r = this.rows[k];
-      if (!r) {
-        return;
+    if (this.console) {
+      this.console.enabled = consoleOn;
+    }
+    if (this.stepText && step !== null) {
+      this.stepText.text = STEP_LINES[step];
+    }
+    // The current step's options during set-up (on the console's plate); afterwards a tray.
+    this.arrangeAnchorRow(complete);
+    for (const k of ["ANCHOR", "ROPE", "DROP"] as RowKey[]) {
+      const row = this.rows[k];
+      const plate = this.rowPlate[k];
+      if (row) {
+        row.enabled = consoleOn ? step === k : rowOn && this.open === k;
       }
-      if (!complete) {
-        this.place(r, startParent, this.startRowY);
-        r.enabled = step === k && !this.sourcesOpen;
-      } else {
-        this.place(r, this.sceneObject, this.trayY);
-        r.enabled = rowOn && this.open === k;
+      if (plate) {
+        plate.getSceneObject().enabled = complete;
       }
-    });
-    if (this.rows.DROP) {
-      this.rows.DROP.enabled = rowOn && this.open === "DROP";
     }
     // The row: four chips, hidden while a tray replaces it (the Drop tray keeps its own chip).
     const chipsOn = rowOn && this.open === null;
@@ -1065,75 +965,47 @@ export class TetherRailUI extends BaseScriptComponent {
     }
     const drop = this.controls.get("DropChip");
     if (drop) {
-      drop.host.enabled = rowOn && (this.open === null || this.open === "DROP");
-      const dx = this.open === "DROP" ? this.dropTrayChipX : this.dropChipHomeX;
-      drop.host.getTransform().setLocalPosition(new vec3(dx, this.railY, 0));
+      drop.host.enabled = chipsOn || (rowOn && this.open === "DROP");
+      const x = this.open === "DROP" ? this.dropChipTrayX : this.dropChipHomeX;
+      drop.host.getTransform().setLocalPosition(new vec3(x, this.railY, 0));
     }
     if (this.railPlate) {
       this.railPlate.getSceneObject().enabled = chipsOn;
     }
     this.refreshReplay();
     if (this.dropHint) {
-      this.dropHint.text =
-        this.dropMessage !== null
-          ? this.dropMessage
-          : "Look at the floor below, then pinch Measure";
-      setTextColor(
-        this.dropHint,
-        this.dropMessage !== null ? COLOR.amber : COLOR.text,
-        this.dropMessage !== null ? 1 : 0.8,
-      );
+      const missed = this.dropMessage !== null;
+      this.dropHint.text = missed ? this.dropMessage! : DROP_HINT;
+      setTextColor(this.dropHint, missed ? COLOR.amber : COLOR.text, missed ? 1 : 0.8);
     }
-    // Chips: during set-up the anchor and rope chips are dim summaries; the start card asks.
-    this.setChip(
-      "ANCHOR",
-      "AnchorChip",
-      this.anchor ? this.anchorChipName(this.anchor) : "Step 1",
-      this.anchor !== null,
-      false,
-      !complete,
-    );
-    this.setChip(
-      "ROPE",
-      "RopeChip",
-      this.rope ? this.short(this.ropeChipName(this.rope)) : "Step 2",
-      this.rope !== null,
-      this.ropeRefused,
-      !complete,
-    );
-    this.setChip("DROP", "DropChip", this.dropValue, true, this.dropMessage !== null, false);
-    this.setChip("SOURCES", "SourcesButton", "How this is\nworked out", false, false, false);
-    // Choices.
-    (Object.keys(ANCHOR_HOSTS) as DemoAnchor[]).forEach((a) =>
-      this.setChoice(ANCHOR_HOSTS[a], this.anchor === a),
-    );
-    (Object.keys(ROPE_HOSTS) as Connector[]).forEach((r) =>
-      this.setChoice(ROPE_HOSTS[r], this.rope === r),
-    );
+    this.setChip("ANCHOR", "AnchorChip", this.anchor ? ANCHOR_NAMES[this.anchor] : "", false);
+    this.setChip("ROPE", "RopeChip", this.rope ? CONNECTOR_NAMES[this.rope] : "", this.ropeRefused);
+    this.setChip("DROP", "DropChip", this.dropValue, this.dropMessage !== null);
+    for (const a of ANCHORS) this.setChoice(ANCHOR_HOSTS[a], this.anchor === a);
+    for (const r of ROPES) this.setChoice(ROPE_HOSTS[r], this.rope === r);
     this.refreshStatus();
     this.idle = 0;
   }
 
   private refreshStatus(): void {
-    if (!this.status || !this.statusText) {
+    if (!this.status || !this.statusText || !this.statusPlate) {
       return;
     }
     // The chip can stand alone (a compact warning when the card steps aside, even with the row hidden).
     const show = this.ready && this.statusLine !== null && this.open === null && !this.sourcesOpen;
     this.status.enabled = show;
-    if (show) {
-      this.statusText.text = this.statusLine!;
-      setTextColor(this.statusText, this.statusColor);
-      if (this.statusPlate) {
-        const w = this.statusLine!.length * 0.95 * CHAR_WIDTH_PER_CAP + 1.8;
-        this.statusWidth = w;
-        this.statusPlate.size = new vec2(w, 2.6);
-        this.statusPlate
-          .getSceneObject()
-          .getTransform()
-          .setLocalPosition(new vec3(w / 2, 0, -0.3));
-      }
+    if (!show) {
+      return;
     }
+    this.statusText.text = this.statusLine!;
+    setTextColor(this.statusText, this.statusColor);
+    this.statusWidth = textWidth(this.statusLine!, 0.95) + 1.8;
+    this.statusPlate.size = new vec2(this.statusWidth, STATUS_HEIGHT);
+    this.statusPlate
+      .getSceneObject()
+      .getTransform()
+      .setLocalPosition(new vec3(this.statusWidth / 2, 0, -0.3));
+    this.status.getTransform().setLocalPosition(new vec3(this.statusLeft(), this.statusY(), 0));
   }
 
   private refreshReplay(): void {
@@ -1142,55 +1014,21 @@ export class TetherRailUI extends BaseScriptComponent {
     }
   }
 
-  /** Width of the status chip now showing, local units (0 when hidden). */
-  getStatusWidth(): number {
-    return this.status !== null && this.status.enabled ? this.statusWidth : 0;
-  }
-
-  private short(label: string): string {
-    return this.splitLabel(label, 9);
-  }
-
-  /** The anchor's name, short enough for a 7.4 cm chip. */
-  private anchorChipName(a: DemoAnchor): string {
-    return a === "FOOT" ? "At feet" : a === "POST" ? "Chest\npost" : "Overhead\nbeam";
-  }
-
-  private ropeChipName(r: Connector): string {
-    // The chip is narrow: the metric part of the rope's name, or "Lifeline".
-    if (r === "LIFELINE") {
-      return "Lifeline";
-    }
-    const i = this.lanyardLabel.indexOf(" (");
-    return i > 0 ? this.lanyardLabel.substring(0, i) : this.lanyardLabel;
-  }
-
-  private setChip(
-    key: ChipKey,
-    name: string,
-    value: string,
-    isSet: boolean,
-    warn: boolean,
-    dim: boolean,
-  ): void {
+  /** A chip's value and state: quiet when set, filled while its tray is open, amber on a warning. */
+  private setChip(key: RowKey, name: string, value: string, warn: boolean): void {
     const c = this.controls.get(name);
     const t = this.chipValue.get(key);
     if (!c || !t) {
       return;
     }
-    const open = this.open === key || (key === "SOURCES" && this.sourcesOpen);
-    t.text = value;
-    // Only the open chip glows; set chips are quiet; set-up summaries are dim.
-    const ringA = warn ? 1 : open ? 1 : dim ? 0.25 : 0.5;
-    c.plate.borderColor = withAlpha(warn ? COLOR.amber : COLOR.ice, ringA);
-    c.plate.backgroundColor = withAlpha(warn ? COLOR.amber : COLOR.ice, open ? 0.15 : 0);
-    setTextColor(t, warn ? COLOR.amber : isSet ? COLOR.text : COLOR.ice, dim ? 0.45 : 1);
-    const cap = this.chipCaption.get(key);
-    if (cap) {
-      setTextColor(cap, COLOR.text, dim ? 0.4 : 0.7);
-    }
+    const open = this.open === key;
+    const tint = warn ? COLOR.amber : COLOR.ice;
+    t.text = wrapLabel(value, OPTION_LINE_CHARS);
+    c.plate.borderColor = withAlpha(tint, warn || open ? 1 : 0.5);
+    c.plate.backgroundColor = withAlpha(tint, open ? 0.3 : 0);
+    setTextColor(t, warn ? COLOR.amber : COLOR.text);
     if (key === "DROP" && this.editGlyph) {
-      this.editGlyph.mainPass.baseColor = withAlpha(warn ? COLOR.amber : COLOR.ice, open ? 1 : 0.8);
+      this.editGlyph.mainPass.baseColor = withAlpha(tint, open ? 1 : 0.8);
     }
   }
 
@@ -1200,14 +1038,11 @@ export class TetherRailUI extends BaseScriptComponent {
       return;
     }
     // Options on show are the thing to press: bright outlines; the picked one filled.
-    c.plate.borderColor = withAlpha(COLOR.ice, 1);
     c.plate.backgroundColor = withAlpha(COLOR.ice, selected ? 0.25 : 0.06);
-    c.texts.forEach((t) => setTextColor(t, COLOR.text, 1));
-    if (c.glyph && c.glyphMat) {
-      showMesh(c.glyph, this.glyphMesh(c.glyphKind, selected), c.glyphMat).setRenderOrder(
+    if (c.glyph && c.glyphMat && c.glyphKind) {
+      showMesh(c.glyph, optionGlyph(c.glyphKind, selected), c.glyphMat).setRenderOrder(
         ORDER.hudText,
       );
-      c.glyphMat.mainPass.baseColor = COLOR.ice;
     }
   }
 
@@ -1216,6 +1051,7 @@ export class TetherRailUI extends BaseScriptComponent {
       return;
     }
     // Hover grows a control a little; a press shrinks it (direction section 3 states).
+    let anyHover = false;
     this.controls.forEach((c) => {
       const target = c.scale < 1 ? 0.95 : c.hovered ? 1.06 : 1;
       const v = c.host.getChild(0);
@@ -1224,19 +1060,13 @@ export class TetherRailUI extends BaseScriptComponent {
         const n = s + (target - s) * Math.min(1, getDeltaTime() * 18);
         v.getTransform().setLocalScale(new vec3(n, n, 1));
       }
+      anyHover = anyHover || (c.hovered && c.host.isEnabledInHierarchy);
     });
-    // An open tray folds after a few seconds without hover, once set-up is complete.
-    if (this.open !== null && this.open !== "SOURCES" && this.isComplete()) {
-      let anyHover = false;
-      this.controls.forEach((c) => {
-        if (c.hovered && c.host.isEnabledInHierarchy) {
-          anyHover = true;
-        }
-      });
+    // An open tray folds after a few seconds without hover.
+    if (this.open !== null) {
       this.idle = anyHover ? 0 : this.idle + getDeltaTime();
       if (this.idle > this.autoCloseSeconds) {
-        this.open = null;
-        this.refresh();
+        this.closeTray();
       }
     }
   }

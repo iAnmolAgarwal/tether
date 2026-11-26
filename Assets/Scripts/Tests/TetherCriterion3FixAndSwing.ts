@@ -8,7 +8,10 @@ import { expect } from "Leaf.lspkg/Utils/common/Expect";
 import { sleep } from "Leaf.lspkg/Utils/common/Utils";
 import { Tether, ensureDropThree } from "./TetherLeafHelpers";
 
-/** 3. The fix (overhead anchor + lifeline: Clear, figure rises), then the swing at about 1.0 m. */
+/**
+ * 3. The fix (overhead anchor + lifeline: the figure rises, then Clear; on the edge line the
+ * edge caution takes its place until the wearer steps back), then the swing at about 1.0 m.
+ */
 @component
 export class TetherCriterion3FixAndSwing extends Scenario {
   async run(): Promise<void> {
@@ -27,12 +30,10 @@ export class TetherCriterion3FixAndSwing extends Scenario {
     await sleep(150);
     const during = t.model.getShownFeetDepthM();
     t.log(
-      "c3 clear: primary=" +
+      "c3 rising: primary=" +
         t.primary() +
         " card=" +
         t.card.getTitle() +
-        " | " +
-        t.card.getBody() +
         " before=" +
         before.toFixed(2) +
         " during=" +
@@ -40,21 +41,37 @@ export class TetherCriterion3FixAndSwing extends Scenario {
     );
     expect(t.primary()).toBe("CLEAR");
     expect(t.audio.getLastAnnounced()).toBe("CLEAR");
+    // While the figure rises the card is neutral: no old warning, no Clear yet.
     expect(t.card.isShowing()).toBe(true);
-    expect(t.card.getTitle()).toBe("Clear");
-    expect(t.card.getBody()).toBe("0.41 m spare");
-    // No Clear chip while the Clear card says it; standing on the edge line, the edge caution shows.
-    t.log("c3 status=" + t.rail.getStatusLine());
-    expect(t.rail.getStatusLine().indexOf("Clear") < 0).toBe(true);
-    expect(t.rail.getStatusLine().indexOf("Deck edge ") === 0).toBe(true);
+    expect(t.card.getTitle()).toBe("Checking the change");
+    expect(t.card.getBody()).toBe("");
     expect(t.model.isVisible()).toBe(true);
     expect(before).toBeCloseTo(3.2, 2);
     expect(during).toBeGreaterThan(1.99); // rising, not jumped
     await sleep(1300);
     const after = t.model.getShownFeetDepthM();
-    t.log("c3 rise: after=" + after.toFixed(3) + " diff=" + t.model.getDifferenceLabel());
+    t.log(
+      "c3 rise: after=" +
+        after.toFixed(3) +
+        " diff=" +
+        t.model.getDifferenceLabel() +
+        " status=" +
+        t.rail.getStatusLine() +
+        " card=" +
+        t.card.isShowing(),
+    );
     expect(after).toBeCloseTo(1.98, 2); // the figure rose to the lifeline's 1.98 m
     expect(t.model.getDifferenceLabel()).toBe("0.41 m spare");
+    // On the edge line the amber caution wins: no mint Clear card or chip beside it.
+    expect(t.rail.getStatusLine()).toBe("At deck edge: step back");
+    expect(t.card.isShowing()).toBe(false);
+    // One step back from the edge the Clear verdict returns on the card.
+    await t.standAt(0, 0.35);
+    t.log("c3 stepped back: card=" + t.card.getTitle() + " | " + t.card.getBody());
+    expect(t.card.isShowing()).toBe(true);
+    expect(t.card.getTitle()).toBe("Clear");
+    expect(t.card.getBody().indexOf(" m spare") > 0).toBe(true);
+    expect(t.rail.getStatusLine()).toBe("");
 
     // Step back from the edge and along it: once the Clear card has gone, the Clear chip shows
     // and updates as the wearer moves (the swing uses some spare).
@@ -98,7 +115,7 @@ export class TetherCriterion3FixAndSwing extends Scenario {
     expect(t.cue.isVisible()).toBe(true);
     expect(t.model.isFront()).toBe(true);
     // Walk back: it clears.
-    await t.standAt(0.5, 0);
+    await t.standAt(0.5, 0.35);
     t.log("c3 back: primary=" + t.primary() + " card=" + t.card.getTitle());
     expect(t.primary()).toBe("CLEAR");
     expect(t.zone.isAmber()).toBe(false);

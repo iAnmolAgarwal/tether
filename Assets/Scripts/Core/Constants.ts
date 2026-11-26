@@ -17,6 +17,8 @@ export interface SourcedConstant {
   readonly valueMetres: number;
   /** Where the value comes from. */
   readonly source: string;
+  /** The reference alone, short enough for one line on a reading page. */
+  readonly citation: string;
   /** True when the wearer may change it in the Lens UI (all values can be overridden in code). */
   readonly adjustable: boolean;
 }
@@ -24,67 +26,74 @@ export interface SourcedConstant {
 /** Default deck height above the lower level, metres. Adjustable. */
 export const DECK_HEIGHT: SourcedConstant = {
   id: "deckHeight",
-  label: "Deck height above the lower level",
+  label: "Drop below the deck",
   valueMetres: 3.0,
   source:
     "Demo scene choice. Measured by sight on the stand-in floor and adjustable by hand: check it by hand",
+  citation: "Demo choice; check it by hand",
   adjustable: true,
 };
 
 /** Dorsal D-ring height above the deck, metres (5 ft). */
 export const D_RING_HEIGHT: SourcedConstant = {
   id: "dRingHeight",
-  label: "Dorsal D-ring height above the deck",
+  label: "D-ring height above the deck",
   valueMetres: 1.52,
   source: "OSHA Technical Manual Sec. V Ch. 4: often standardised as 5 ft for 6 ft workers",
+  citation: "OSHA Technical Manual Sec. V Ch. 4",
   adjustable: false,
 };
 
 /** Shock-absorbing lanyard length, metres (6 ft). */
 export const LANYARD_LENGTH: SourcedConstant = {
   id: "lanyardLength",
-  label: "Shock-absorbing lanyard length",
+  label: "Rope length",
   valueMetres: 1.83,
   source: "Standard 6 ft shock-absorbing lanyard (equipment choice for the demo)",
+  citation: "Standard 6 ft shock-absorbing lanyard",
   adjustable: false,
 };
 
 /** Maximum free fall the lanyard is rated for, metres (6 ft). */
 export const FREE_FALL_RATING: SourcedConstant = {
   id: "freeFallRating",
-  label: "Lanyard free-fall limit",
+  label: "Rope free-fall limit",
   valueMetres: 1.83,
   source: "OSHA 29 CFR 1926.502(d)(16)(iii): free fall no more than 6 ft (1.8 m)",
+  citation: "OSHA 29 CFR 1926.502(d)(16)(iii)",
   adjustable: false,
 };
 
 /** Shock absorber deceleration distance, metres (3.5 ft). */
 export const DECELERATION_DISTANCE: SourcedConstant = {
   id: "decelerationDistance",
-  label: "Lanyard deceleration distance",
+  label: "Rope absorber distance",
   valueMetres: 1.07,
   source:
     "OSHA 29 CFR 1926.502(d)(16)(iv): at most 3.5 ft (1.07 m). ANSI/ASSP Z359.13 allows 48 in (1.22 m); the lanyard's label governs",
+  citation: "OSHA 29 CFR 1926.502(d)(16)(iv); the label governs",
   adjustable: false,
 };
 
 /** Free fall before an overhead self-retracting lifeline locks, metres (2 ft). */
 export const LIFELINE_FREE_FALL: SourcedConstant = {
   id: "lifelineFreeFall",
-  label: "Lifeline free fall before it locks",
+  label: "Lifeline pay-out before it locks",
   valueMetres: 0.61,
   source:
     "OSHA Technical Manual Sec. V Ch. 4 method (its self-retracting example): 2 ft; OSHA 1926.502(d)(12) refers to devices limiting free fall to 2 ft",
+  citation: "OSHA Technical Manual Sec. V Ch. 4",
   adjustable: false,
 };
 
 /** Deceleration distance of the overhead self-retracting lifeline, metres (3.5 ft). */
 export const LIFELINE_DECELERATION: SourcedConstant = {
   id: "lifelineDeceleration",
-  label: "Lifeline deceleration distance",
+  label: "Lifeline stopping distance",
   valueMetres: 1.07,
   source:
     "OSHA Technical Manual Sec. V Ch. 4 method: 3.5 ft. ANSI/ASSP Z359.14-2021 max arrest distance 42 in (1.07 m) is NOT CONFIRMED against the standard (some sources say 32 in)",
+  citation: "OSHA Technical Manual Sec. V Ch. 4; ANSI unconfirmed",
   adjustable: false,
 };
 
@@ -94,6 +103,7 @@ export const HARNESS_STRETCH: SourcedConstant = {
   label: "Harness stretch and D-ring shift",
   valueMetres: 0.3,
   source: "OSHA Technical Manual Sec. V Ch. 4: often assumed to be 1 ft, but it can vary",
+  citation: "OSHA Technical Manual Sec. V Ch. 4; it can vary",
   adjustable: false,
 };
 
@@ -103,6 +113,7 @@ export const SAFETY_MARGIN: SourcedConstant = {
   label: "Safety margin",
   valueMetres: 0.61,
   source: "OSHA Technical Manual Sec. V Ch. 4: typically 2 ft. Some regulators use 3 ft",
+  citation: "OSHA Technical Manual Sec. V Ch. 4; some use 3 ft",
   adjustable: false,
 };
 
@@ -113,6 +124,7 @@ export const SWING_LIMIT: SourcedConstant = {
   valueMetres: 1.2,
   source:
     "Nova Scotia WH&S Regulations s.21.17(2)(b)(ii) and Alberta OHS Code s.145(c)/s.147, for self-retracting devices. A local rule, not universal; reading it as the extra vertical drop is this tool's interpretation",
+  citation: "Nova Scotia and Alberta rules; local, not universal",
   adjustable: true,
 };
 
@@ -239,9 +251,9 @@ export const DISCLAIMER =
 
 /** Stated assumptions and limits, in card order. */
 export const ASSUMPTIONS: readonly string[] = [
-  "Two connectors only: a 6 ft shock-absorbing lanyard and an overhead self-retracting lifeline.",
-  "Clearance follows the OSHA Technical Manual method for both connectors. Your equipment's label and manual override these values.",
-  "Swing drop for the lifeline is sqrt(h^2 + r^2) - h, as tabulated in a 3M/Capital Safety manual. A fixed lanyard adds no drop below its straight-down fall.",
+  "Two ropes only: the 1.8 m rope (a 6 ft shock-absorbing lanyard) and the retractable lifeline (overhead, self-retracting).",
+  "Clearance follows the OSHA Technical Manual method for both ropes. Your equipment's label and manual override these values.",
+  "Swing drop for the lifeline is sqrt(h^2 + r^2) - h, as tabulated in a 3M/Capital Safety manual. The 1.8 m rope adds no drop below its straight-down fall.",
   "Obstacle rule (this tool's own conservative assumption, no published source): any obstacle within r of the point under the anchor, on either side, is a strike. Obstacles are treated as lying in the swing plane at fall height, the wearer as a point, and an undamped swing as carrying through to the far side.",
   "Ignores worker weight, anchor strength, rescue, suspension, and the size of the worker and obstacles.",
   "Deck height is measured by sight and can be wrong. Check it by hand.",
@@ -264,7 +276,7 @@ export function describeSources(settings: Partial<Settings> = {}): SourcesCard {
     disclaimer: DISCLAIMER,
     entries,
     worked:
-      "17.5 ft (5.33 m) below the anchor: the OSHA Technical Manual method applied by this tool to a 6 ft lanyard with the anchor at D-ring height (6 + 3.5 + 1 + 5 + 2 ft).",
+      "17.5 ft (5.33 m) below the anchor: the OSHA Technical Manual method applied by this tool to the 1.8 m rope (6 ft) with the anchor at D-ring height (rope 6 + absorber 3.5 + stretch 1 + D-ring 5 + margin 2 ft).",
     workedTotalMetres,
     assumptions: ASSUMPTIONS,
   };
