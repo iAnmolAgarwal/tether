@@ -53,11 +53,11 @@ I'm the person on a warehouse maintenance crew who decides where everyone clips 
 
 ## Done criteria
 Each one can be checked in Lens Studio's preview.
-1. Clipped at my feet. I pinch the foot-level anchor and the 6-foot rope. The line turns amber and the card says the free fall is too long for this rope: 3.4 m against a 1.8 m limit.
-2. Clipped at chest height. I pinch the post anchor with the same rope. I hear "Clearance short", the card says short by 0.8 m, and in the small model the figure's legs go through the floor.
-3. The fix, and the swing. I pinch the overhead anchor and the retractable lifeline. I get "Clear" with 1.0 m spare and the figure rises. I walk sideways, and at about 1.5 m the line turns amber with "Swing hazard" and an arrow to the column. I walk back and it clears.
-4. Measuring the drop. I look at the floor below and pinch Measure, and it reads 3.0 m. I press minus to 2.5 m and the spare height drops by the same half metre.
-5. Showing the working. I press the sources button and see the assumptions, including the 17.5 ft example from the official manual. I press it again and it's gone.
+1. Clipped at my feet. I pinch the foot-level anchor and the 6-foot rope. The line turns amber and the card says the free fall is too long for this rope: 3.35 m against a 1.83 m limit.
+2. Clipped at chest height. I pinch the post anchor with the same rope. I hear "Clearance short", the card says short by 0.81 m, and in the small model the figure's legs go through the floor.
+3. The fix, and the swing. I pinch the overhead anchor and the retractable lifeline. I get "Clear" with 0.41 m spare and the figure rises. I walk sideways, and at about 1.0 m the line turns amber with "Swing hazard" and an arrow to the column. I walk back and it clears.
+4. Measuring the drop. I look at the floor below and pinch Measure, and it reads 3.0 m. With the overhead lifeline picked, I press minus to 2.5 m and the 0.41 m of spare becomes short by 0.09 m.
+5. Showing the working. I press the sources button and see the assumptions and where each number comes from, including the 17.5 ft total worked with the official manual's method. I press it again and it's gone.
 
 ## Out of scope
 - Voice commands.
@@ -71,7 +71,9 @@ Each one can be checked in Lens Studio's preview.
 - Measuring a floor 3 metres or more below by looking at it: logic proven in the preview against the stand-in floor, accuracy on real glasses unproven. The plus and minus buttons are the fallback.
 - The life-size figure is several metres away and below the edge, outside the comfortable viewing range. I kept it as a secondary view for the video. The small model carries the result.
 - Walking as the main input can only be checked by hand in the preview. The automated tests can press buttons but can't walk.
-- The swing-drop limit of 1.2 m comes from one province's rules, so it is shown as an adjustable assumption on the sources card, not as a universal standard.
+- The swing-drop limit of 1.2 m comes from two Canadian provinces' rules, so it is shown as an adjustable assumption on the sources card, not as a universal standard.
+- Manufacturers' charts for overhead lifelines give clearances between about 2.0 m and 2.65 m. This version uses the official manual's method, which gives 2.59 m, the cautious end.
+- Treating any obstacle within swing distance on either side as a strike is this tool's own cautious assumption. No published rule states it.
 - Comfort, tracking stability near an edge and readability in a bright warehouse: feel unproven.
 
 ## Numbers the Lens uses
@@ -79,14 +81,16 @@ All in metres. Every one of these appears on the sources card with where it come
 - Dorsal D-ring height above the deck: 1.52 (5 ft).
 - Rope length: 1.83 (6 ft). Its free-fall rating: 1.83.
 - Deceleration distance of the shock absorber: 1.07 (3.5 ft).
-- Arrest distance of the overhead retractable lifeline: 1.07.
+- Overhead retractable lifeline: free fall 0.61 (2 ft) plus deceleration 1.07 (3.5 ft), the official manual's method.
 - Harness stretch and D-ring shift: 0.30 (1 ft).
 - Safety margin: 0.61 (2 ft).
-- Swing-drop limit: 1.2, adjustable.
-- Anchors: foot level 0, post 1.52, beam 3.5 above the deck. Column 1.5 along the edge from the work spot.
+- Swing-drop limit: 1.2, adjustable. It comes from Nova Scotia's and Alberta's rules for retractable lifelines.
+- Anchors: foot level 0, post 1.52, beam 3.5 above the deck. Column with its near face 1.0 along the edge from the work spot.
 - Free fall for the rope = rope length + D-ring height − anchor height. If it is over the rating, report that and stop.
+- Mismatched picks are refused with a reason and no numbers: the rope on the overhead beam is "Anchor out of reach", and the retractable lifeline on an anchor below the D-ring is "Lifeline needs an overhead anchor".
+- Distances are shown to two decimals so a shortfall is never understated.
 - Clearance needed below the deck, rope = free fall + deceleration + stretch + margin.
-- Clearance needed below the deck, overhead lifeline = arrest distance + stretch + swing drop + margin.
+- Clearance needed below the deck, overhead lifeline = lifeline free fall + deceleration + stretch + swing drop + margin.
 - Swing drop, overhead lifeline = sqrt(h² + r²) − h, where h is the beam's height above the D-ring and r is how far sideways I am from under the beam.
 - The zone ends where the swing drop passes the limit or the spare height, or where an obstacle is within r of the spot under the anchor on either side.
 - The maths lives in plain TypeScript under `Assets/Scripts/Core/` with its own unit tests. Call it from the Lens scripts. Don't rewrite it.
