@@ -20,6 +20,8 @@ export class TetherCriterion2PostAnchor extends Scenario {
     await t.pick("RopeLanyardButton");
     await sleep(300);
     expect(t.model.isPlaying()).toBe(true); // the fall plays once
+    expect(t.model.isTagShowing()).toBe(true); // the "Slow-motion replay" pill, in its corner
+    expect(t.rail.isReplayShowing()).toBe(false); // Replay only after the fall has played
     await sleep(3200); // let the slow-motion fall finish
     t.log(
       "c2 primary=" +
@@ -52,6 +54,21 @@ export class TetherCriterion2PostAnchor extends Scenario {
     expect(t.model.getLabel("margin")).toBe("Margin 0.61 m");
     // Legs through the floor in the small model: feet 3.20 m down, floor 3.00 m down.
     expect(t.model.getFeetBelowFloorM()).toBeCloseTo(0.2, 2);
+    expect(t.life.isVisible()).toBe(true);
+    // After the fall: the pill goes, Replay shows on the model; the life-size figure, hanging
+    // 3 m below the edge, is far enough from the eyes to show.
+    expect(t.model.isTagShowing()).toBe(false);
+    expect(t.rail.isReplayShowing()).toBe(true);
+    expect(t.life.isFadedNear()).toBe(false);
+    t.log("c2 controls: " + t.controls().join(","));
+    // Replay plays the fall again.
+    await t.tap("ReplayButton");
+    expect(t.model.isPlaying()).toBe(true);
+    await sleep(3200);
+    // Standing at the edge, any part of the figure within 1.2 m of the eyes fades it out:
+    // here the head is 1.6 m above the deck and the figure hangs below, so it stays.
+    await t.standAt(0, 0.08, 0, 62);
+    t.log("c2 at edge: figure opacity=" + t.life.getOpacity().toFixed(2));
     expect(t.life.isVisible()).toBe(true);
   }
 }

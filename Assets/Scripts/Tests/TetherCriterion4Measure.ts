@@ -14,11 +14,20 @@ export class TetherCriterion4Measure extends Scenario {
     const t = new Tether();
     await sleep(1000);
     await t.reset();
+    // Set up first (the Drop chip is on the rail once set-up is complete).
+    await t.standAt(0, 0.5, 0, 0);
+    await t.pick("AnchorBeamButton");
+    await t.pick("RopeLifelineButton");
     // Start from a wrong value so the Measure result shows as a change. Look over the edge.
     await t.standAt(0, 0.5, 0, 60);
     await t.pick("DropPlusButton");
     await t.pick("DropPlusButton");
     const off = t.main.getSelection().deckHeightM;
+    // The Drop tray replaces the rail row (its own chip, minus, Measure, plus) and draws the
+    // Measure ray and floor reticle while open.
+    t.log("c4 tray controls: " + t.controls().join(","));
+    expect(t.controls().length <= 4).toBe(true);
+    expect(t.main.isMeasureVizShowing()).toBe(true);
     await t.pick("MeasureButton");
     t.log(
       "c4 measure: from " +
@@ -31,10 +40,12 @@ export class TetherCriterion4Measure extends Scenario {
     expect(off).toBeCloseTo(3.2, 2);
     expect(t.main.getSelection().deckHeightM).toBeCloseTo(3.0, 2);
     expect(t.rail.getDropReadout()).toBe("Drop below: 3.00 m");
+    // Folding the tray brings the row back and removes the ray.
+    await t.tap("DropChip");
+    expect(t.main.isMeasureVizShowing()).toBe(false);
+    expect(t.rail.isRowShowing()).toBe(true);
 
     await t.standAt(0, 0);
-    await t.pick("AnchorBeamButton");
-    await t.pick("RopeLifelineButton");
     await sleep(300);
     expect(t.headline()).toBe("Clear, 0.41 m spare");
     for (let i = 0; i < 5; i++) {

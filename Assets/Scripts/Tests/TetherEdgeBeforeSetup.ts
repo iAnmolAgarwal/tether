@@ -20,15 +20,14 @@ export class TetherEdgeBeforeSetup extends Scenario {
     const t = new Tether();
     await sleep(1000);
     await t.reset();
-    for (const name of [
-      "AnchorFootButton",
-      "AnchorPostButton",
-      "AnchorBeamButton",
-      "AnchorChip",
-      "DropChip",
-    ]) {
+    for (const name of ["AnchorFootButton", "AnchorPostButton", "AnchorBeamButton"]) {
       const it = findInteractableByName(name, undefined, true);
-      expect(it !== null && it.targetingMode === 3).toBe(true);
+      expect(it !== undefined && it.targetingMode === 3).toBe(true);
+    }
+    // The rail's chips exist (hidden during set-up) and are pinch-only too.
+    for (const name of ["AnchorChip", "DropChip"]) {
+      const it = findInteractableByName(name, undefined, false);
+      expect(it !== undefined && it.targetingMode === 3).toBe(true);
     }
     // Walk forward to the edge and along it: nothing is chosen.
     for (const [x, y] of [
@@ -49,6 +48,23 @@ export class TetherEdgeBeforeSetup extends Scenario {
     expect(t.card.getBody()).toBe("You are 0.20 m past the deck edge");
     expect(t.card.getThird()).toBe("Step back onto the deck");
     expect(t.audio.getLastAnnounced()).toBe("BEYOND_EDGE");
+    // While the edge warning is up the start card steps aside (no text over text).
+    expect(t.rail.isStartGuideShowing()).toBe(false);
+    expect(t.main.isEdgeWarningUp()).toBe(true);
+    // Off the slab's left side and its back: the same warning, with the distance past that edge.
+    await t.standAt(-2.8, 1.0, 0, 30);
+    t.log("edge left: " + t.card.getTitle() + " | " + t.card.getBody());
+    expect(t.card.getTitle()).toBe("Past the deck edge");
+    expect(t.card.getBody()).toBe("You are 0.30 m past the deck edge");
+    await t.standAt(0, 4.2, 0, 30);
+    t.log("edge back: " + t.card.getBody());
+    expect(t.card.getBody()).toBe("You are 0.20 m past the deck edge");
+    // Within 0.30 m of an edge, on the deck: a caution chip, no warning card.
+    await t.standAt(-2.25, 1.0, 0, 0);
+    await sleep(400);
+    t.log("edge caution: " + t.rail.getStatusLine() + " card=" + t.card.isShowing());
+    expect(t.rail.getStatusLine().indexOf("Deck edge ") === 0).toBe(true);
+    expect(t.main.isEdgeWarningUp()).toBe(false);
     // Back on the deck: it clears.
     await t.standAt(0, 0.5, 0, 20);
     await sleep(400);
