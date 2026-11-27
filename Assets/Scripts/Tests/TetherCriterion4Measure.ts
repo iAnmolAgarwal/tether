@@ -18,15 +18,17 @@ export class TetherCriterion4Measure extends Scenario {
     await t.standAt(0, 0.5, 0, 0);
     await t.pick("AnchorBeamButton");
     await t.pick("RopeLifelineButton");
-    // Start from a wrong value so the Measure result shows as a change. Look over the edge.
-    await t.standAt(0, 0.5, 0, 60);
+    // Start from a wrong value so the Measure result shows as a change (the steppers show
+    // while Measure is not aimed at the floor).
     await t.pick("DropPlusButton");
     await t.pick("DropPlusButton");
     const off = t.main.getSelection().deckHeightM;
-    // The Drop tray replaces the rail row (its own chip, minus, Measure, plus, Done) and draws
-    // the Measure ray and floor reticle while open.
+    // Look over the edge. The Drop tray replaces the rail row and draws the Measure laser and
+    // floor reticle while open; aimed at the floor, the steppers step aside (its own chip,
+    // Measure and Done remain).
+    await t.standAt(0, 0.5, 0, 60);
     t.log("c4 tray controls: " + t.controls().join(","));
-    expect(t.controls().length).toBe(5);
+    expect(t.controls().length).toBe(3);
     expect(t.main.isMeasureVizShowing()).toBe(true);
     await t.pick("MeasureButton");
     t.log(
