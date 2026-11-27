@@ -72,7 +72,7 @@ Scene: a 3.0 m mezzanine, a concrete floor, a steel column whose near face is 1.
 | 4 | Same, walking sideways | The column is 1.0 m away, so the zone ends there on both sides: "Swing hazard". With no column the zone would end where Δz = 0.41 m, at r = sqrt(2.39² − 1.98²) = 1.34 m. Setting the deck height to 2.5 m makes this set-up short by 0.09 m. |
 | 5 | Sources card | The 17.5 ft figure, labelled as the OSHA Technical Manual's method applied to this set-up. The manual's own worked examples total 13.5, 14.5 and 15.5 ft. |
 
-**Stated limits, shown in the Lens and the video.** Planning aid, not a certified device. The lower level's height is measured on the stand-in floor or entered by hand, not sensed from a real floor. Obstacles are treated as lying in the swing plane and the wearer as a point; an undamped swing is assumed to carry through to the far side. The staged deck, floor, column and anchors stand in for a real site and for recognition. Anchor strength, rescue and suspension are out of scope. Allowances are shown read-only with their sources; the deck height and the swing limit are adjustable.
+**Stated limits, shown in the Lens and the video.** Planning aid, not a certified device. The lower level's height is measured on the stand-in floor or entered by hand, not sensed from a real floor. Obstacles are treated as lying in the swing plane and the wearer as a point; an undamped swing is assumed to carry through to the far side. The staged deck, floor, column and anchors stand in for a real site and for recognition. Anchor strength, rescue and suspension are out of scope. Allowances are shown read-only with their sources; the deck height and the swing limit are adjustable. Readability in direct sunlight is unproven, and SPECS is an additive display that cannot darken the world, so text contrast over bright scenery is limited.
 
 ## 2. Hard rules from the contest
 
@@ -174,7 +174,8 @@ The rooftop staging was first deferred by the entrant on 26 Nov. On 27 Nov they 
 - The video opens with an outside view of a figure standing at the roof edge, then cuts to the wearer's view.
 - Add to the stated limits: readability in direct sunlight is unproven.
 - Update the design brief's wording (warehouse mezzanine to rooftop) when this is done.
+- Done 27 Nov 2026 (pull requests 7 and 8): the site sits on a real building front 9.1 m above the street instead of a 3.0 m building, with a drawn terrace 3.0 m below the fall edge so no number changes; the overhead anchor hangs from a gantry; the start pose and its camera commands are in `docs/progress/v7/README.md`. The limits line and the brief's wording are updated.
 
-**Video format, from `docs/research/past-winners.md`.** Preview as a rounded inset beside a text column, narration with captions, problem in the first 10 seconds, a tests-passing card, an honest-limits line, under 2:50.
+**Video format.** The owner wants an original, higher-quality video and not the round 1 winners' styling (27 Nov 2026); the notes from `docs/research/past-winners.md` below are evidence of what judges accepted, not a style guide. Preview as a rounded inset beside a text column, narration with captions, problem in the first 10 seconds, a tests-passing card, an honest-limits line, under 2:50.
 
 **README.** Add a "For judges" table mapping each judging criterion to evidence.
