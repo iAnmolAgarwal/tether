@@ -1120,12 +1120,12 @@ export class TetherSectionModel extends BaseScriptComponent {
     dim.addSegment(this.m(0, dy - 0.13), this.m(0, dy + 0.13), 0.12);
     dim.addSegment(this.m(w.nearFace, dy - 0.13), this.m(w.nearFace, dy + 0.13), 0.12);
     this.mesh(F, "ColumnDim", dim, "amberDim", COLOR.amber, ORDER.hudLine + 3);
-    // Strike mark: a bold X just outside the column's far line, level with where the body meets
+    // Strike mark: a bold X on the column's near (impact) face, level with where the body meets
     // it; shown only at the strike, drawn under the figure so it never hides the arm.
     const sy = this.strikeHeight(w);
     const strike = new LineMesh();
     const k = 0.9;
-    const c = this.m(colRight, sy).add(new vec3(k + 0.5, 0, 0));
+    const c = this.m(w.nearFace, sy);
     strike.addSegment(c.add(new vec3(-k, -k, 0)), c.add(new vec3(k, k, 0)), 0.4);
     strike.addSegment(c.add(new vec3(-k, k, 0)), c.add(new vec3(k, -k, 0)), 0.4);
     this.mesh(F, "Strike", strike, "amber", COLOR.amber, ORDER.hudLine + 5);

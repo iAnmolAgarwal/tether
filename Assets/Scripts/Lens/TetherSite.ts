@@ -182,6 +182,8 @@ export class TetherSite extends BaseScriptComponent {
   private ringLabels: Map<DemoAnchor, Text> = new Map();
   private dimmables: Dimmable[] = [];
   private ringCentres: Map<DemoAnchor, vec3> = new Map();
+  /** Offsets from each ring's centre to points round its outer rim (local, unscaled). */
+  private ringRims: Map<DemoAnchor, vec3[]> = new Map();
   private chosen: DemoAnchor | null = null;
   private mats: Map<string, Material> = new Map();
   private built = false;
@@ -248,13 +250,18 @@ export class TetherSite extends BaseScriptComponent {
       if (!centre) {
         return;
       }
-      const world = this.sceneObject.getTransform().getWorldTransform().multiplyPoint(centre);
+      const toWorld = this.sceneObject.getTransform().getWorldTransform();
+      const world = toWorld.multiplyPoint(centre);
       const near = Math.max(0, Math.min(1, (world.distance(eye) - 25) / 20));
-      // Behind the interface a ring is hidden, so nothing shows through a card or the model
-      // (tested at its centre and both sides: a ring is 8 cm across).
-      const side = vec3.up().cross(world.sub(eye)).normalize().uniformScale(4.5);
-      const behind =
-        blocked && (blocked(world) || blocked(world.add(side)) || blocked(world.sub(side))) ? 0 : 1;
+      // Behind the interface (or within its margin) a ring is hidden, so nothing shows through
+      // or cuts across a card, the model or the console (tested at its centre and round its rim).
+      const rim = this.ringRims.get(a);
+      const o = this.ringObjs.get(a);
+      const k = o ? o.getTransform().getLocalScale().x : 1;
+      const samples = rim
+        ? rim.map((d) => toWorld.multiplyPoint(centre.add(d.uniformScale(k))))
+        : [];
+      const behind = blocked && [world].concat(samples).some((p) => blocked(p)) ? 0 : 1;
       const alpha = this.ringAlpha(a) * near * behind;
       m.mainPass.baseColor = withAlpha(COLOR.ice, alpha);
       this.ringShown.set(a, alpha > 0.01);
@@ -700,17 +707,26 @@ export class TetherSite extends BaseScriptComponent {
     this.solid(S, "Post", post, "postSteel", WORLD.postSteel);
     const arm = new LineMesh();
     const rim = (RING_RADIUS_CM + RING_WIDTH_CM / 2) / 100;
-    this.box(
-      arm,
-      P(postX, POST_RING_Y - 0.015, ringH - 0.015),
-      P(-rim, POST_RING_Y + 0.015, ringH + 0.015),
-    );
+    const armMin = P(postX, POST_RING_Y - 0.015, ringH - 0.015);
+    const armMax = P(-rim, POST_RING_Y + 0.015, ringH + 0.015);
+    this.box(arm, armMin, armMax);
     this.postArm = this.solid(S, "PostArm", arm, "postSteel", WORLD.postSteel);
     this.postArm.enabled = this.chosen === "POST";
+    // Tested down the post, along the arm and at the arm's eight corners: seen end-on from
+    // close by, the arm is a slab much wider than its centre line.
+    const armCorners: vec3[] = [];
+    for (const x of [armMin.x, armMax.x]) {
+      for (const y of [armMin.y, armMax.y]) {
+        for (const z of [armMin.z, armMax.z]) {
+          armCorners.push(new vec3(x, y, z));
+        }
+      }
+    }
     this.dimmable(
       "postSteel",
       this.along(P(postX, POST_RING_Y, 0), P(postX, POST_RING_Y, ringH)).concat(
         this.along(P(postX, POST_RING_Y, ringH), P(-0.04, POST_RING_Y, ringH)),
+        armCorners,
       ),
     );
 
@@ -821,6 +837,16 @@ export class TetherSite extends BaseScriptComponent {
       this.rings.set(which, mat);
       this.ringObjs.set(which, o);
       this.ringCentres.set(which, center);
+      const n = axis.normalize();
+      const u = n.cross(Math.abs(n.y) < 0.9 ? vec3.up() : vec3.right()).normalize();
+      const v = n.cross(u);
+      const r = RING_RADIUS_CM + RING_WIDTH_CM / 2;
+      const rim: vec3[] = [];
+      for (let i = 0; i < 12; i++) {
+        const t = (2 * Math.PI * i) / 12;
+        rim.push(u.uniformScale(r * Math.cos(t)).add(v.uniformScale(r * Math.sin(t))));
+      }
+      this.ringRims.set(which, rim);
       this.ringLabels.set(which, this.ringLabel(which));
     };
     ring("FOOT", this.getAnchorLocal("FOOT").add(new vec3(0, 1.5, 6)), up);

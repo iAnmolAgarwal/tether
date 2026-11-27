@@ -87,6 +87,14 @@ import { TetherFollow } from "./TetherFollow";
 import { TetherMeasureViz } from "./TetherMeasureViz";
 import { COLOR, withAlpha } from "./TetherTheme";
 
+/**
+ * Margin round the console, card, model and sources card, in the interface
+ * plane's units (about 2.5 degrees), inside which the site's dimmable pieces
+ * (the post with its bracket, the beam, the column) fade, so a near, wide
+ * piece never cuts across or crowds a panel. Rings fade by their whole rim.
+ */
+const SITE_FADE_MARGIN = 4;
+
 /** Measure ray width, cm (thin: it only shows where the head ray lands). */
 
 function capitalised(text: string): string {
@@ -967,7 +975,7 @@ export class TetherMain extends BaseScriptComponent {
         guide,
       );
       // The badge captions the stand-in whenever it is in view (behind the interface it hides).
-      this.site.dimBehind((p: vec3) => this.behindInterface(eye, p));
+      this.site.dimBehind((p: vec3) => this.behindInterface(eye, p, SITE_FADE_MARGIN));
       this.site.setBadgeBlocked(
         (p: vec3) => this.behindInterface(eye, p) || !this.insideWindow(camT, p),
       );
@@ -1207,10 +1215,11 @@ export class TetherMain extends BaseScriptComponent {
 
   /**
    * The out-of-view cue: off the slab it points back to the nearest point of
-   * the deck (whichever side the wearer left by); near an edge it points into
-   * the roof (the caution's words stay direction-neutral); otherwise it marks
-   * the column with a strike (not an arrow) while it is the swing hazard. The
-   * column's amber shell follows the hazard.
+   * the deck (whichever side the wearer left by), red-orange like the "Past
+   * the roof edge" card; near an edge it points into the roof (the caution's
+   * words stay direction-neutral); otherwise it names the column strike and
+   * points to the column while it is the swing hazard. The column's amber
+   * shell follows the hazard.
    */
   private updateCue(off: BeyondEdgeFailure | null, ev: Evaluation | null): void {
     const obstacle = ev ? ev.hazardObstacle : null;
@@ -1225,7 +1234,7 @@ export class TetherMain extends BaseScriptComponent {
     const headHeight = localToHeight(worldToLocal(this.siteRoot, eye));
     if (off && this.site) {
       const deck = nearestDeckPoint(this.site.getDeckRect(), this.wearer);
-      this.cue.setTarget(deckToWorld(this.siteRoot, deck, headHeight), "Back to roof");
+      this.cue.setTarget(deckToWorld(this.siteRoot, deck, headHeight), "Back to roof", COLOR.alert);
     } else if (this.nearEdge() && this.site) {
       const r = this.site.getDeckRect();
       const middle = vec2((r.minX + r.maxX) / 2, (r.minY + r.maxY) / 2);
@@ -1233,8 +1242,7 @@ export class TetherMain extends BaseScriptComponent {
     } else if (obstacle) {
       this.cue.setTarget(
         deckToWorld(this.siteRoot, obstacle.position, headHeight),
-        capitalised(obstacle.label ? obstacle.label : "obstacle"),
-        "strike",
+        capitalised(obstacle.label ? obstacle.label : "obstacle") + " strike",
       );
     } else {
       this.cue.setTarget(null);
@@ -1257,13 +1265,13 @@ export class TetherMain extends BaseScriptComponent {
    * True when the line from the eye to `p` passes through anything of the
    * interface now showing (the console, the rail row or a tray, the status
    * chip, the result card, the model, the sources card), so a ring, label or
-   * cue there would show through or collide with it.
+   * cue there would show through or collide with it. `pad` widens each panel
+   * all round, in the interface plane's units.
    */
-  private behindInterface(eye: vec3, p: vec3): boolean {
+  private behindInterface(eye: vec3, p: vec3, pad: number = 1.5): boolean {
     if (!this.hudFollow || !this.hudFollow.getSceneObject().enabled) {
       return false;
     }
-    const pad = 1.5;
     const hud: { x0: number; x1: number; y0: number; y1: number }[] = [];
     const controls = this.rail ? this.rail.getShownRect() : null;
     if (controls) {
