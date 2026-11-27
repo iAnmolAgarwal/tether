@@ -98,3 +98,10 @@ Decisions only the owner can make (they change approved designs):
 - A. Level gaze. All three reviewers in rounds 5 and 6 mark the clipped anchor buttons at level gaze as a major or blocker. The approved design keeps the centre of view clear with a low console. Option: raise the console about 7 degrees so the three buttons fit inside the window at level gaze while the view's centre stays clear above it.
 - B. Start view. The round 6 builder turned the start 22 degrees right to take the post ring out of the centre; now the wearer sees a white building and a palm tree and none of the site. The cold test suggests starting about 2 m back from the edge, facing it, so the edge and all three anchors are in view. The video opens on the roof, so this is a framing choice.
 - C. Target. Scores have sat at 5 to 6 for four rounds while each round's reviewers find new polish items. Options: keep iterating towards 7; or do the owner's hands-on test now and fix only what the owner sees, then start the video.
+
+## Round 7 outcome (27 Nov)
+
+- Owner said "start fix round"; decisions A (console about 7 degrees higher) and B (start 2 m back facing the edge, now reset, setPosition 1428, 910, 225, yaw -90) were applied as recommended. Merged as pull request 10; all seven LEAF scenarios rerun by the orchestrator and passing, 64 unit tests, type-check and format check pass.
+- Scores: cold test 5 (1 blocker), states 6 (3 blockers), UI and UX 5 (3 blockers). No improvement, so by the stop rule the loop stops for the owner's decision.
+- Agreed by two or more reviewers: arrows point down when the roof is behind the wearer; the "Column X" cue reads as a close button; anchor rings and the post's grey slab cut across result panels; the rail covers the edge stripe at the edge and when looking 55 degrees down. The UI review also found anchor buttons punching black quads through the roof deck at 55 degrees down.
+- Rejected again: dark scrims (cold test), moving Replay, hiding disabled Back and Next.
