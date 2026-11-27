@@ -14,7 +14,10 @@
  * goes higher; when the wearer looks more than `pitchDeadZoneDeg` below where
  * the row should sit and holds it, the row glides down to `pitchRestAboveDeg`
  * above the centre of the view (the lower half stays clear for the roof), and
- * back to its home once the gaze comes back up and holds. Meanwhile it never
+ * back to its home once the gaze comes back up and holds. Looking further
+ * down than `steepLookDeg` (towards the edge from back on the roof), it eases
+ * on down to `steepRestAboveDeg`, so the edge stripe and the foot ring, high
+ * in the view then, are not covered. Meanwhile it never
  * rises past the top of the SPECS window: the content is lowered just enough
  * to stay below the top edge (and, when asked, above the bottom edge).
  * The plane always faces the eyes, level, with no roll.
@@ -127,6 +130,20 @@ export class TetherFollow extends BaseScriptComponent {
     "Once it has followed the gaze down, the rail row rests this far above the view centre, degrees (the lower half stays clear for the roof)",
   )
   pitchRestAboveDeg: number = 13;
+
+  @input
+  @widget(new SliderWidget(30, 70, 1))
+  @hint(
+    "Looking further down than this, degrees, the rail row eases lower in the view (over the next 10 degrees), so the roof edge stripe and the foot ring above it stay clear",
+  )
+  steepLookDeg: number = 45;
+
+  @input
+  @widget(new SliderWidget(-10, 20, 0.5))
+  @hint(
+    "Rail row's rest above the view centre once the gaze is 10 degrees past steepLookDeg, degrees",
+  )
+  steepRestAboveDeg: number = 4;
   @ui.group_end
   @ui.separator
   @ui.group_start("Window")
@@ -368,10 +385,13 @@ export class TetherFollow extends BaseScriptComponent {
 
   /** Where the rail row rests for a gaze pitch (radians): its home, or lower when looking well down. */
   private railRestFor(gazePitch: number): number {
-    return Math.min(
-      TetherFollow.rad(this.railElevationDeg),
-      gazePitch + TetherFollow.rad(this.pitchRestAboveDeg),
+    const steep = Math.max(
+      0,
+      Math.min(1, (-gazePitch - TetherFollow.rad(this.steepLookDeg)) / TetherFollow.rad(10)),
     );
+    const above =
+      this.pitchRestAboveDeg + (this.steepRestAboveDeg - this.pitchRestAboveDeg) * steep;
+    return Math.min(TetherFollow.rad(this.railElevationDeg), gazePitch + TetherFollow.rad(above));
   }
 
   /**
