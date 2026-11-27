@@ -46,7 +46,8 @@ export class TetherCriterion5Sources extends Scenario {
     expect(t.sources.getText().indexOf("Clipped on is not always safe") >= 0).toBe(true);
     expect(t.sources.getText().indexOf("Not a certified safety device") >= 0).toBe(true);
     expect(all.indexOf("Safety margin: 0.61 m") >= 0).toBe(true);
-    expect(all.indexOf("Swing-drop limit: 1.20 m (adjustable)") >= 0).toBe(true);
+    expect(all.indexOf("Swing-drop limit: 1.20 m") >= 0).toBe(true);
+    expect(all.indexOf("Swing-drop limit: 1.20 m (adjustable)") < 0).toBe(true);
     expect(all.indexOf("sqrt(") < 0).toBe(true);
     expect(all.indexOf("√(h² + r²) − h") >= 0).toBe(true);
     // The tray and the result card are hidden while it is open.
