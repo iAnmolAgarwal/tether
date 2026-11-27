@@ -57,7 +57,7 @@ export class TetherFollow extends BaseScriptComponent {
   @input
   @widget(new SliderWidget(-45, 0, 0.5))
   @hint("Rail row elevation at rest, degrees (negative is below eye level)")
-  railElevationDeg: number = -19.5;
+  railElevationDeg: number = -12.5;
 
   @input
   @widget(new SliderWidget(-30, 0, 0.5))
@@ -196,6 +196,20 @@ export class TetherFollow extends BaseScriptComponent {
     const det = c.near * (y * sin + eyeZ * cos);
     const t = (c.near * (c.y * sin + cos * (eyeZ - c.z))) / det;
     return new vec2((t * x) / c.near, (y * (eyeZ - c.z) - eyeZ * c.y) / det);
+  }
+
+  /** Where the line of sight meets this plane, in its local units (the view's centre on it). */
+  viewCentre(): vec2 {
+    const cam = this.cameraObject.getTransform();
+    const inv = this.getTransform().getInvertedWorldTransform();
+    const eye = cam.getWorldPosition();
+    const o = inv.multiplyPoint(eye);
+    const d = inv.multiplyPoint(eye.sub(cam.forward)).sub(o);
+    if (Math.abs(d.z) < 1e-6) {
+      return new vec2(0, 0);
+    }
+    const t = -o.z / d.z;
+    return new vec2(o.x + d.x * t, o.y + d.y * t);
   }
 
   /** Units-per-cm of the plane: distance / design distance. */

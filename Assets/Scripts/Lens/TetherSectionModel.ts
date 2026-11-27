@@ -18,9 +18,10 @@
  * D-ring: the fall before the rope tightens (amber) against the rating (ice).
  * Front elevation (swing hazard): the figure swings along a dashed amber arc
  * into the column, the strike point marked, "Column 1.00 m from the anchor".
- * The fall and the swing play once in slow motion (a small "Slow-motion
- * replay" pill in the plate's top-left band); Replay, an icon button on the
- * plate's top-right corner drawn by the rail's control layer, plays them again.
+ * The fall and the swing play once in slow motion (a plain "Slow motion"
+ * caption in the plate's top-left band, not a button); Replay, a labelled
+ * button on the plate's top-right corner drawn by the rail's control layer,
+ * plays them again.
  * The plate is sized from the drawing AND every label (with a margin), so no
  * label or mark ever spills outside it.
  * Inputs: lit body material, flat material. Lives in the interface plane.
@@ -46,6 +47,7 @@ import {
   CHAR_WIDTH_PER_CAP,
   COLOR,
   ORDER,
+  PLATE_FILL,
   asInterface,
   child,
   easeInOut,
@@ -59,7 +61,7 @@ import {
 const LABEL_CAP = CAP.modelLabel;
 const STACK_CAP = CAP.modelLabel * 0.95;
 /** Closest two stack labels may sit, local units (below this a label would leave its segment). */
-const STACK_LABEL_GAP = 1.45;
+const STACK_LABEL_GAP = 1.8;
 /** Stack labels start this far right of the stack's centre line, local units (clear of its end ticks). */
 const STACK_LABEL_OUT = 1.3;
 /** The left "Margin" label: its right end this far (m) left of the Drop stem, and its lift above the dashed line (caps). */
@@ -75,7 +77,7 @@ const SIDE_DROP_X = -0.6;
 const FREE_DROP_X = 0.45;
 /** Margin kept between every label or mark and the plate's edge, local units. */
 const PLATE_MARGIN = 1.0;
-/** Height of the band at the top of the plate that holds the "Slow-motion replay" pill. */
+/** Height of the band at the top of the plate that holds the "Slow motion" caption and Replay. */
 const TAG_BAND = 2.8;
 /** The Replay icon's drawn size, local units: small and muted (its pinch target is larger, 6 cm at reach). */
 export const REPLAY_ICON = 2.8;
@@ -199,7 +201,6 @@ export class TetherSectionModel extends BaseScriptComponent {
   private frontFigure: FigureParts | null = null;
   private freeFigure: FigureParts | null = null;
   private slowTag: SceneObject | null = null;
-  private slowPlate: RoundedRectangle | null = null;
   private plate: RoundedRectangle | null = null;
   private visible = false;
   private mode: "side" | "front" | "free" = "side";
@@ -503,7 +504,7 @@ export class TetherSectionModel extends BaseScriptComponent {
     return t;
   }
 
-  /** The dark plate, and moves the drawing so the plate's bottom-left is this object's origin. */
+  /** The (unfilled) plate, and moves the drawing so the plate's bottom-left is this object's origin. */
   private setPlate(r: PlateRect): void {
     if (!this.content) {
       return;
@@ -513,7 +514,7 @@ export class TetherSectionModel extends BaseScriptComponent {
       this.plate = obj.createComponent(RoundedRectangle.getTypeName()) as RoundedRectangle;
       this.plate.cornerRadius = 1.4;
       this.plate.blendMode = 1;
-      this.plate.backgroundColor = withAlpha(COLOR.plate, 0.97);
+      this.plate.backgroundColor = PLATE_FILL;
       this.plate.initialize();
       asInterface(this.plate, ORDER.hudPlate);
     }
@@ -557,17 +558,11 @@ export class TetherSectionModel extends BaseScriptComponent {
     );
   }
 
-  /** The "Slow-motion replay" pill: in the top-left band of the plate, clear of the drawing and totals. */
+  /** The "Slow motion" caption: in the top-left band of the plate, clear of the drawing and totals. */
   private placeTag(): void {
-    if (!this.slowTag || !this.slowPlate) {
+    if (!this.slowTag) {
       return;
     }
-    const w = labelWidth("Slow-motion replay", CAP.chipCaption) + 1.6;
-    this.slowPlate.size = new vec2(w, 2.0);
-    this.slowPlate
-      .getSceneObject()
-      .getTransform()
-      .setLocalPosition(new vec3(w / 2, 0, -0.1));
     this.slowTag
       .getTransform()
       .setLocalPosition(new vec3(this.plateRect.left + 0.6, this.plateRect.top - 0.6 - 1.0, 0.25));
@@ -578,17 +573,7 @@ export class TetherSectionModel extends BaseScriptComponent {
       return;
     }
     this.slowTag = child(this.content, "SlowMotionTag");
-    const plateObj = child(this.slowTag, "TagPlate");
-    this.slowPlate = plateObj.createComponent(RoundedRectangle.getTypeName()) as RoundedRectangle;
-    this.slowPlate.cornerRadius = 1.0;
-    this.slowPlate.blendMode = 1;
-    this.slowPlate.backgroundColor = withAlpha(COLOR.ice, 0.14);
-    this.slowPlate.border = true;
-    this.slowPlate.borderSize = 0.12;
-    this.slowPlate.borderColor = withAlpha(COLOR.ice, 0.5);
-    this.slowPlate.initialize();
-    asInterface(this.slowPlate, ORDER.hudPlate + 2);
-    const t = makeText(child(this.slowTag, "TagText"), "Slow-motion replay", {
+    const t = makeText(child(this.slowTag, "TagText"), "Slow motion", {
       capCm: CAP.chipCaption,
       color: withAlpha(COLOR.text, 0.85),
       align: "left",
@@ -600,7 +585,7 @@ export class TetherSectionModel extends BaseScriptComponent {
     this.applyMode();
   }
 
-  /** True while the "Slow-motion replay" pill is on show. */
+  /** True while the "Slow motion" caption is on show. */
   isTagShowing(): boolean {
     return this.slowTag !== null && this.slowTag.isEnabledInHierarchy;
   }
@@ -829,13 +814,18 @@ export class TetherSectionModel extends BaseScriptComponent {
     this.dyn.set(0, this.m(0, r.anchorH), this.m(fx + 0.11, dRingY), 0.25);
     this.dyn.set(1, vec3.zero(), vec3.zero(), 0);
     this.dyn.commit();
+    // The floor-hit ring: a flat ellipse round the feet where the figure lands, only for a
+    // short result that has finished moving (never while "Checking the change" or when spare).
     const strike = child(P, "FloorStrike");
-    if (through) {
+    const hit = through && this.anim !== "rise" && r.required > D;
+    if (hit) {
+      const feet = this.m(fx, -this.shownDepth);
       const sr = new LineMesh();
-      sr.addRing(this.m(this.outFromEdgeM, -D), new vec3(0, 0, 1), 1.25, 0.3, 20);
+      sr.addRing(feet, new vec3(0, 0, 1), 1.1, 0.3, 24);
+      sr.transformAll((p) => new vec3(p.x, feet.y + (p.y - feet.y) * 0.35, p.z));
       this.mesh(P, "FloorStrike", sr, "amber", COLOR.amber, ORDER.hudLine + 7);
     }
-    strike.enabled = through;
+    strike.enabled = hit;
 
     // The stack: segments from the deck down, scaled to the shown need.
     const x = this.stackOutM;
@@ -844,14 +834,15 @@ export class TetherSectionModel extends BaseScriptComponent {
     const stackAlt = new LineMesh();
     const lx = x * this.s + STACK_LABEL_OUT;
     const lay = this.stackLayout(r, this.s, this.shownNeed);
-    // A short leader from each bar's midpoint to its label (labels are pushed apart, bars are not).
+    // A short leader from each bar's midpoint to its label (labels are pushed apart, bars are
+    // not): level where it can be, so the leaders fan out instead of crossing.
     const leaders = new LineMesh();
     const leader = (fromY: number, toY: number): void => {
-      leaders.addSegment(
-        new vec3((x + STACK_HALF_M) * this.s + 0.15, fromY, 0),
-        new vec3(lx - 0.25, toY, 0),
-        0.08,
-      );
+      const x0 = (x + STACK_HALF_M) * this.s + 0.15;
+      const x1 = lx - 0.25;
+      const bend = Math.abs(toY - fromY) < 0.2 ? x1 : x0 + 0.3;
+      leaders.addSegment(new vec3(x0, fromY, 0), new vec3(bend, fromY, 0), 0.08);
+      leaders.addSegment(new vec3(bend, fromY, 0), new vec3(x1, toY, 0), 0.08);
     };
     let y = 0;
     r.segments.forEach((seg, i) => {
@@ -894,8 +885,8 @@ export class TetherSectionModel extends BaseScriptComponent {
       new vec3(bx - 0.4, hi, 0),
     );
     this.mesh(P, "DifferenceBlock", block, "block", verdict, ORDER.hudLine + 5);
-    // The spare (or short) bar is named by the result line below, on its own leader.
-    leader((lo + hi) / 2, lay.diffY);
+    // The spare (or short) bar is named by the result line below in its own colour (no leader
+    // across the divider).
     this.mesh(P, "StackLeaders", leaders, "divider", withAlpha(COLOR.steel, 0.9), ORDER.hudLine);
 
     // Labels right of the stack (nothing else is drawn there), kept apart.
@@ -1129,14 +1120,14 @@ export class TetherSectionModel extends BaseScriptComponent {
     dim.addSegment(this.m(0, dy - 0.13), this.m(0, dy + 0.13), 0.12);
     dim.addSegment(this.m(w.nearFace, dy - 0.13), this.m(w.nearFace, dy + 0.13), 0.12);
     this.mesh(F, "ColumnDim", dim, "amberDim", COLOR.amber, ORDER.hudLine + 3);
-    // Strike mark: on the column's centre line at the height the body meets it; shown only at the
-    // strike, drawn under the figure so it never hides the arm.
+    // Strike mark: a bold X just outside the column's far line, level with where the body meets
+    // it; shown only at the strike, drawn under the figure so it never hides the arm.
     const sy = this.strikeHeight(w);
     const strike = new LineMesh();
-    const c = this.m(w.nearFace + w.obstacleWidth / 2, sy);
-    const k = Math.min(0.55, (w.obstacleWidth * this.s) / 2 + 0.25);
-    strike.addSegment(c.add(new vec3(-k, -k, 0)), c.add(new vec3(k, k, 0)), 0.26);
-    strike.addSegment(c.add(new vec3(-k, k, 0)), c.add(new vec3(k, -k, 0)), 0.26);
+    const k = 0.9;
+    const c = this.m(colRight, sy).add(new vec3(k + 0.5, 0, 0));
+    strike.addSegment(c.add(new vec3(-k, -k, 0)), c.add(new vec3(k, k, 0)), 0.4);
+    strike.addSegment(c.add(new vec3(-k, k, 0)), c.add(new vec3(k, -k, 0)), 0.4);
     this.mesh(F, "Strike", strike, "amber", COLOR.amber, ORDER.hudLine + 5);
     this.label(
       F,

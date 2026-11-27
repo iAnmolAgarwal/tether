@@ -8,6 +8,7 @@
     - !<own> d6c68ce4-624f-4209-8a55-a431c4cf2ce9
     - !<own> 703575d0-1165-4230-8aea-cbe8aedcc18e
     - !<own> f6e3caff-2722-402c-a315-db27b3152250
+    - !<own> 90f11ee9-4763-4825-86c6-74c1a162b1a5
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       - id: 1
@@ -1901,6 +1902,21 @@
     - !<own> 8cb3dd13-6ebf-41e6-9a23-94a69dd96f87
   Components:
     []
+- !<SceneObject/90f11ee9-4763-4825-86c6-74c1a162b1a5>
+  PrefabRemaps:
+    []
+  Name: LEAF Plugin Bridge
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> d87ed9cc-e509-4788-a848-fc71cd6319ba
 - !<SceneObject/9468c53c-f76f-49b7-8a49-b5ec6af1c5a3>
   PrefabRemaps:
     []
@@ -2017,7 +2033,7 @@
     "":
       cameraObject: !<reference.SceneObject> 00000000-0000-0065-0000-000000000064
       distanceCm: !<float> 95.000000
-      railElevationDeg: -19.500000
+      railElevationDeg: -12.500000
       railLocalY: !<float> -13.000000
       designDistanceCm: !<float> 90.000000
       controlLayer: !<reference.SceneObject> 20524f10-5c21-4dda-ad6e-661ed7244e90
@@ -2096,10 +2112,7 @@
   ScriptInputsDefault:
     placeSiteAtStart: true
     eyeHeightM: true
-    homeBackM: true
     editorPlaceOnRoof: true
-    lookOverHideDeg: true
-    lookOverShowDeg: true
     edgeCautionM: true
     dropStepM: true
     dropMinM: true
@@ -2107,7 +2120,6 @@
     measureRangeM: true
     clearDelayS: true
     clearModelSeconds: true
-    debugLog: true
     debugStartAnchor: true
     debugStartRope: true
     debugStartDropM: true
@@ -2132,10 +2144,10 @@
       debugPose: !<MappingBased.AssignableType_11> 2714e977-8138-4e32-b8b3-ef291e84645e
       placeSiteAtStart: true
       eyeHeightM: 1.600000
-      homeBackM: 0.500000
+      homeBackM: !<float> 2.000000
       editorPlaceOnRoof: true
-      lookOverHideDeg: !<float> 58.000000
-      lookOverShowDeg: !<float> 52.000000
+      lookOverHideDeg: !<float> 32.000000
+      lookOverShowDeg: !<float> 26.000000
       edgeCautionM: 0.300000
       resultsTopCm: 22.500000
       dropStepM: 0.100000
@@ -2144,7 +2156,7 @@
       measureRangeM: !<float> 25.000000
       clearDelayS: 0.300000
       clearModelSeconds: !<float> 4.000000
-      debugLog: true
+      debugLog: false
       debugStartAnchor: ""
       debugStartRope: ""
       debugStartDropM: !<float> 0.000000
@@ -2748,6 +2760,22 @@
   Name: LeafIndex
   Enabled: true
   ScriptAsset: !<reference> a4a9c878-c160-496b-baff-71ee597a7568
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
+- !<ScriptComponent/d87ed9cc-e509-4788-a848-fc71cd6319ba>
+  PrefabRemaps:
+    []
+  Name: MessagingBridge
+  Enabled: true
+  ScriptAsset: !<reference> 9aa407db-2872-4afc-a162-cf7faf2a0f29
   ScriptInputsDefault:
     {}
   ScriptTypesDefault:
