@@ -236,6 +236,12 @@ test("reading pages: four pages, symbols not ASCII, the worked link line, short 
   assert.ok(pages[0].paragraphs[1].indexOf("Not a certified safety device") >= 0);
   const all = pages.map((p) => p.paragraphs.join(" ") + p.rows.map((r) => r.value).join(" "));
   assert.ok(all.every((t) => t.indexOf("sqrt(") < 0 && t.indexOf("^2") < 0));
+  // "(adjustable)" only on what the Lens has a control for: the drop, not the swing-drop limit.
+  const marked = pages
+    .flatMap((p) => p.rows)
+    .filter((r) => r.value.indexOf("(adjustable)") >= 0)
+    .map((r) => r.label);
+  assert.deepEqual(marked, ["Drop below the roof"]);
   const worked = pages[3];
   assert.ok(worked.paragraphs[0].indexOf("17.5 ft (5.33 m)") >= 0);
   assert.equal(

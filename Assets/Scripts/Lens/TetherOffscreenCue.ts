@@ -3,19 +3,26 @@
  * pointing at something that needs attention but is out of view (the column,
  * or the deck when the wearer has stepped off it).
  *
- * Owns: one unit, a dark pill carrying the target's name with a chevron beside
- * it (on the side the target is) turned to point at the target; placing it
+ * Owns: one unit, an amber outlined pill (no fill: the additive display cannot
+ * draw dark) carrying the target's name with a mark beside it (on the side the
+ * target is): a tailed arrow turned to point where to go, or, for a hazard, a
+ * strike X like the section model's (an arrow would read as "go there"); placing it
  * each frame; showing it only while
  * the target is outside the comfortable view cone; and moving it round the
  * view's rim, as one unit, to the nearest spot that is clear of the interface
  * and inside the window (TetherMain says which points are blocked), so it
- * never lands on the model. The chevron keeps pointing at the target.
+ * never lands on the model. Its spot starts low in the view, on the target's
+ * side (never across the centre), and the unit eases after the head instead of
+ * being locked to it. The arrow keeps pointing at the target.
  * Inputs: camera object, unlit material, colour, cone and placement. This
  * object sits under the camera so the cue stays at the edge of the view.
  * Must not: decide what is a hazard (TetherMain passes the target and its name).
  */
 import { LineMesh, showMesh, tintedMaterial } from "./TetherGeom";
-import { CHAR_WIDTH_PER_CAP, COLOR, ORDER, PLATE_FILL, child, makeText } from "./TetherTheme";
+import { CHAR_WIDTH_PER_CAP, COLOR, ORDER, child, makeText } from "./TetherTheme";
+
+/** What the mark beside the name shows: where to go (arrow) or a hazard (strike). */
+export type CueMark = "arrow" | "strike";
 
 /** Label cap height and the pill around it, cm at the cue's distance. */
 const LABEL_CAP = 1.2;
@@ -26,6 +33,10 @@ const CHEVRON_GAP = 0.9;
 /** Steps round the rim tried when the cue's own spot is blocked, degrees, and how far it may go. */
 const TURN_STEP_DEG = 15;
 const TURN_MAX_DEG = 150;
+/** How far below the view centre the rim runs at the bottom, degrees (the cue's usual spot). */
+const LOW_RIM_DEG = 15;
+/** Seconds the unit takes to catch up with a turn of the head. */
+const EASE_SECONDS = 0.3;
 
 @component
 export class TetherOffscreenCue extends BaseScriptComponent {
@@ -70,16 +81,22 @@ export class TetherOffscreenCue extends BaseScriptComponent {
   color: vec4 = new vec4(1.0, 0.62, 0.1, 1);
   @ui.group_end
   private arrow: SceneObject | null = null;
+  private arrowMark: SceneObject | null = null;
+  private strikeMark: SceneObject | null = null;
+  private mark: CueMark = "arrow";
   private pill: SceneObject | null = null;
   private label: Text | null = null;
   private pillMaterial: Material | null = null;
+  private outlineMaterial: Material | null = null;
   private pillWidth = 0;
   private target: vec3 | null = null;
   private blocked: ((world: vec3) => boolean) | null = null;
   private visible = false;
   private shownFor = 0;
-  /** How far round the rim the cue sits from the target's true direction, radians. */
+  /** How far round the rim the cue sits from its low starting spot, radians. */
   private turn = 0;
+  /** Where the pill's centre has eased to, world (null: not shown yet). */
+  private eased: vec3 | null = null;
 
   onAwake(): void {
     this.arrow = child(this.sceneObject, "OffscreenCueArrow");
@@ -91,26 +108,51 @@ export class TetherOffscreenCue extends BaseScriptComponent {
     });
     if (this.unlitMaterial) {
       const s = this.sizeCm;
-      const m = new LineMesh();
-      // Chevron pointing along +X: two strokes, no shaft.
-      m.addSegment(new vec3(s * 0.5, 0, 0), new vec3(-s * 0.2, s * 0.6, 0), s * 0.22);
-      m.addSegment(new vec3(s * 0.5, 0, 0), new vec3(-s * 0.2, -s * 0.6, 0), s * 0.22);
       // Drawn with the interface (late, no depth), so the site never draws over the cue.
-      showMesh(
-        this.arrow,
-        m.build(),
-        tintedMaterial(this.unlitMaterial, this.color, true),
-      ).setRenderOrder(ORDER.hudLine);
-      this.pillMaterial = tintedMaterial(this.unlitMaterial, PLATE_FILL, true);
-      this.pillMaterial.mainPass.blendMode = BlendMode.Normal;
+      this.pillMaterial = tintedMaterial(this.unlitMaterial, this.color, true);
+      this.outlineMaterial = tintedMaterial(this.unlitMaterial, COLOR.text, true);
+      // A tailed arrow pointing along +X: shaft and head.
+      const arrow: [vec3, vec3][] = [
+        [new vec3(-s * 0.5, 0, 0), new vec3(s * 0.42, 0, 0)],
+        [new vec3(s * 0.5, 0, 0), new vec3(s * 0.08, s * 0.38, 0)],
+        [new vec3(s * 0.5, 0, 0), new vec3(s * 0.08, -s * 0.38, 0)],
+      ];
+      // A strike X, as on the section model.
+      const strike: [vec3, vec3][] = [
+        [new vec3(-s * 0.4, -s * 0.4, 0), new vec3(s * 0.4, s * 0.4, 0)],
+        [new vec3(-s * 0.4, s * 0.4, 0), new vec3(s * 0.4, -s * 0.4, 0)],
+      ];
+      this.arrowMark = this.outlinedMark("Arrow", arrow);
+      this.strikeMark = this.outlinedMark("Strike", strike);
     }
     this.setShown(false);
     this.createEvent("LateUpdateEvent").bind(() => this.tick());
   }
 
-  /** World point to point at with its name on the pill, or null for nothing. */
-  setTarget(world: vec3 | null, name: string = ""): void {
+  /** A mark of bright strokes with a pale rim (outlined), under the cue's mark object. */
+  private outlinedMark(name: string, strokes: [vec3, vec3][]): SceneObject {
+    const s = this.sizeCm;
+    const o = child(this.arrow!, name);
+    const rim = new LineMesh();
+    const core = new LineMesh();
+    for (const [a, b] of strokes) {
+      rim.addSegment(a, b, s * 0.3);
+      core.addSegment(a, b, s * 0.18);
+    }
+    showMesh(child(o, "Rim"), rim.build(), this.outlineMaterial!).setRenderOrder(ORDER.hudLine);
+    showMesh(child(o, "Core"), core.build(), this.pillMaterial!).setRenderOrder(ORDER.hudLine + 1);
+    return o;
+  }
+
+  /**
+   * World point to point at with its name on the pill, or null for nothing;
+   * `mark` says whether it is where to go (arrow) or a hazard (strike).
+   */
+  setTarget(world: vec3 | null, name: string = "", mark: CueMark = "arrow"): void {
     this.target = world;
+    this.mark = mark;
+    if (this.arrowMark) this.arrowMark.enabled = mark === "arrow";
+    if (this.strikeMark) this.strikeMark.enabled = mark === "strike";
     if (world && this.label && this.label.text !== name) {
       this.label.text = name;
       this.buildPill(name);
@@ -133,7 +175,7 @@ export class TetherOffscreenCue extends BaseScriptComponent {
     return this.target !== null && this.directionTo(this.target) !== null;
   }
 
-  /** The dark pill behind the name: a rectangle with round ends, sized to the text. */
+  /** The pill round the name: an amber outline with round ends, sized to the text, no fill. */
   private buildPill(name: string): void {
     if (!this.pill || !this.pillMaterial) {
       return;
@@ -141,17 +183,20 @@ export class TetherOffscreenCue extends BaseScriptComponent {
     this.pillWidth = name.length * LABEL_CAP * CHAR_WIDTH_PER_CAP + PILL_PAD * 2;
     const half = this.pillWidth / 2 - PILL_HEIGHT / 2;
     const r = PILL_HEIGHT / 2;
-    const facing = new vec3(0, 0, 1);
+    const outline: vec3[] = [];
+    for (let i = 0; i <= 12; i++) {
+      const a = -Math.PI / 2 + (Math.PI * i) / 12;
+      outline.push(new vec3(half + r * Math.cos(a), r * Math.sin(a), 0));
+    }
+    for (let i = 0; i <= 12; i++) {
+      const a = Math.PI / 2 + (Math.PI * i) / 12;
+      outline.push(new vec3(-half + r * Math.cos(a), r * Math.sin(a), 0));
+    }
     const m = new LineMesh();
-    m.addQuad(
-      new vec3(-half, -r, 0),
-      new vec3(half, -r, 0),
-      new vec3(half, r, 0),
-      new vec3(-half, r, 0),
+    m.addPolyline(outline, 0.18, true);
+    showMesh(child(this.pill, "Outline"), m.build(), this.pillMaterial).setRenderOrder(
+      ORDER.hudPlate + 3,
     );
-    m.addDisc(new vec3(-half, 0, 0), facing, r, 16);
-    m.addDisc(new vec3(half, 0, 0), facing, r, 16);
-    showMesh(this.pill, m.build(), this.pillMaterial).setRenderOrder(ORDER.hudPlate + 3);
   }
 
   /** Unit direction (in the view plane) towards a target outside the view cone, or null when it is in view. */
@@ -181,9 +226,15 @@ export class TetherOffscreenCue extends BaseScriptComponent {
     return new vec2(dir.x * c - dir.y * sn, dir.x * sn + dir.y * c);
   }
 
-  /** A point of this object's space, `reach` cm from the view centre along `at`. */
-  private rimPoint(at: vec2, reach: number): vec3 {
-    return new vec3(at.x * reach, at.y * reach, -this.distanceCm);
+  /**
+   * A point of this object's space on the rim along `at`, moved `inset` cm in:
+   * the rim is `edgeOffsetCm` out at the sides and top, and LOW_RIM_DEG below
+   * the view centre at the bottom.
+   */
+  private rimPoint(at: vec2, inset: number): vec3 {
+    const low = this.distanceCm * Math.tan((LOW_RIM_DEG * Math.PI) / 180);
+    const ry = at.y < 0 ? low : this.edgeOffsetCm;
+    return new vec3(at.x * (this.edgeOffsetCm - inset), at.y * (ry - inset), -this.distanceCm);
   }
 
   /** How far the chevron's centre is from the pill's, cm (the chevron sits beside the pill). */
@@ -196,7 +247,7 @@ export class TetherOffscreenCue extends BaseScriptComponent {
     const reach =
       Math.abs(at.x) * (this.chevronOut() + this.sizeCm * 0.6) +
       Math.abs(at.y) * (this.sizeCm * 0.6);
-    return this.rimPoint(at, this.edgeOffsetCm - reach);
+    return this.rimPoint(at, reach);
   }
 
   /** Centre of the chevron: beside the pill, on the side the target is. */
@@ -226,15 +277,24 @@ export class TetherOffscreenCue extends BaseScriptComponent {
     return points.some((p) => this.blocked!(toWorld.multiplyPoint(p)));
   }
 
+  /** The unit's starting spot on the rim: low in the view, on the target's side. */
+  private lowered(dir: vec2): vec2 {
+    const x = dir.x;
+    const y = Math.min(dir.y, 0) - 1.2;
+    const n = Math.sqrt(x * x + y * y);
+    return new vec2(x / n, y / n);
+  }
+
   /** The turn to use: the current one while it is clear, else the smallest clear one. */
   private clearTurn(dir: vec2): number {
-    if (!this.touchesBlocked(this.turned(dir, this.turn), dir)) {
+    const base = this.lowered(dir);
+    if (!this.touchesBlocked(this.turned(base, this.turn), dir)) {
       return this.turn;
     }
     const step = (TURN_STEP_DEG * Math.PI) / 180;
     for (let i = 0; i * TURN_STEP_DEG <= TURN_MAX_DEG; i++) {
       for (const a of i === 0 ? [0] : [-i * step, i * step]) {
-        if (!this.touchesBlocked(this.turned(dir, a), dir)) {
+        if (!this.touchesBlocked(this.turned(base, a), dir)) {
           return a;
         }
       }
@@ -250,20 +310,35 @@ export class TetherOffscreenCue extends BaseScriptComponent {
     if (dir && !this.visible) {
       this.shownFor = 0;
       this.turn = 0;
+      this.eased = null;
     }
     this.setShown(dir !== null);
     if (!dir) {
       return;
     }
     this.turn = this.clearTurn(dir);
-    const at = this.turned(dir, this.turn);
-    // The chevron slides 2 cm out and back twice, then holds still.
+    const at = this.turned(this.lowered(dir), this.turn);
+    // The arrow slides 2 cm out and back twice, then holds still; a strike stays square.
     this.shownFor += getDeltaTime();
+    const pointing = this.mark === "arrow";
     const slide =
-      this.shownFor < 1.2 ? 2 * Math.abs(Math.sin((this.shownFor / 1.2) * 2 * Math.PI)) : 0;
+      pointing && this.shownFor < 1.2
+        ? 2 * Math.abs(Math.sin((this.shownFor / 1.2) * 2 * Math.PI))
+        : 0;
+    // Ease: the unit lags the head a little in the world, then settles on its spot.
+    const pillAt = this.pillCentre(at);
+    const self = this.getTransform();
+    const want = self.getWorldTransform().multiplyPoint(pillAt);
+    const k = this.eased ? 1 - Math.exp(-getDeltaTime() / EASE_SECONDS) : 1;
+    this.eased = this.eased ? this.eased.add(want.sub(this.eased).uniformScale(k)) : want;
+    const lag = self.getInvertedWorldTransform().multiplyPoint(this.eased).sub(pillAt);
     const t = this.arrow.getTransform();
-    t.setLocalPosition(this.chevronCentre(at, dir).add(new vec3(dir.x * slide, dir.y * slide, 0)));
-    t.setLocalRotation(quat.angleAxis(Math.atan2(dir.y, dir.x), new vec3(0, 0, 1)));
-    this.pill.getTransform().setLocalPosition(this.pillCentre(at));
+    t.setLocalPosition(
+      this.chevronCentre(at, dir)
+        .add(new vec3(dir.x * slide, dir.y * slide, 0))
+        .add(lag),
+    );
+    t.setLocalRotation(quat.angleAxis(pointing ? Math.atan2(dir.y, dir.x) : 0, new vec3(0, 0, 1)));
+    this.pill.getTransform().setLocalPosition(pillAt.add(lag));
   }
 }

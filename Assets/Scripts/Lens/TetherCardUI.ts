@@ -65,6 +65,10 @@ export class TetherCardUI extends BaseScriptComponent {
   private body: Text | null = null;
   private third: Text | null = null;
   private color: vec4 = COLOR.amber;
+  /** Past the roof edge: red-orange heading and a bright red-orange outline. */
+  private alert = false;
+  /** The card's spot in its parent as authored, before any centring. */
+  private home: vec3 | null = null;
   private thirdColor: vec4 = FIX_LINE;
   private showing = false;
   private clear = false;
@@ -82,6 +86,32 @@ export class TetherCardUI extends BaseScriptComponent {
   showWarning(title: string, consequence: string, fix: string = "", noFix: boolean = false): void {
     this.thirdColor = noFix ? COLOR.amber : FIX_LINE;
     this.show(title, consequence, fix, COLOR.amber, false);
+  }
+
+  /** The alert (past the roof edge): as a warning, with a red-orange heading and outline. */
+  showAlert(title: string, consequence: string, fix: string): void {
+    this.thirdColor = FIX_LINE;
+    this.show(title, consequence, fix, COLOR.alert, false);
+  }
+
+  /**
+   * Puts the card's centre at (x, y) in its parent's local units; a null
+   * keeps that axis at the authored spot.
+   */
+  placeAt(x: number | null, y: number | null): void {
+    const t = this.getTransform();
+    if (!this.home) {
+      this.home = t.getLocalPosition();
+    }
+    const h = this.home;
+    const at = new vec3(
+      x === null ? h.x : x - this.widthCm / 2,
+      y === null ? h.y : y + this.height / 2,
+      h.z,
+    );
+    if (!at.equal(t.getLocalPosition())) {
+      t.setLocalPosition(at);
+    }
   }
 
   /** Clear: "Clear" and "0.41 m spare"; holds, then fades. */
@@ -152,6 +182,7 @@ export class TetherCardUI extends BaseScriptComponent {
       this.getThird() === third;
     const wasClear = this.clear;
     this.color = color;
+    this.alert = color === COLOR.alert;
     this.clear = clear;
     this.showing = true;
     if (!same) {
@@ -265,7 +296,11 @@ export class TetherCardUI extends BaseScriptComponent {
     }
     this.root.enabled = a > 0.001;
     this.root.getTransform().setLocalPosition(new vec3(0, dy, 0));
-    if (this.plate) this.plate.opacity = a;
+    if (this.plate) {
+      this.plate.borderColor = this.alert ? this.color : PLATE_BORDER;
+      this.plate.borderSize = this.alert ? PLATE_BORDER_SIZE * 2.5 : PLATE_BORDER_SIZE;
+      this.plate.opacity = a;
+    }
     if (this.bar) {
       this.bar.backgroundColor = this.color;
       this.bar.opacity = a;

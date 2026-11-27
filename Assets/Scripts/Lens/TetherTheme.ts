@@ -23,14 +23,14 @@ export const COLOR = {
   mint: hex("#5CF2A0"),
   /** Caution: failed state. */
   amber: hex("#FFA826"),
+  /** Alert: past the roof edge (red-orange, brighter than the caution). */
+  alert: hex("#FF5A36"),
   /** Stand-in site only. */
   steel: hex("#C9D1DC"),
   /** Text. */
   text: hex("#F4F7FA"),
   /** Figure body. */
   bone: hex("#FFE2B8"),
-  /** Preview plate behind text and the model (dark, so invisible on the additive device). */
-  plate: hex("#0B1016"),
 };
 
 /** A colour with a new alpha. */
@@ -39,11 +39,11 @@ export function withAlpha(c: vec4, a: number): vec4 {
 }
 
 /**
- * The dark backing every card, model and control row sits on: dense enough
- * that nothing behind reads through it, with a thin pale border so its edge
- * shows against dark geometry.
+ * The backing every card, model and control row sits on: no fill at all (the
+ * additive SPECS display cannot draw dark, so a dark plate does nothing on the
+ * glasses), only a thin pale border; legibility comes from bright, outlined text.
  */
-export const PLATE_FILL = withAlpha(COLOR.plate, 0.97);
+export const PLATE_FILL = new vec4(0, 0, 0, 0);
 export const PLATE_BORDER = withAlpha(COLOR.steel, 0.4);
 export const PLATE_BORDER_SIZE = 0.12;
 

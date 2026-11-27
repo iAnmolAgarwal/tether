@@ -171,7 +171,7 @@ export class TetherLifeFigure extends BaseScriptComponent {
 
   /** Fades every part of the figure (body, hat, harness, rope, ring) to `a`. */
   private applyFade(a: number): void {
-    const show = a > 0.01;
+    const show = a > 0.01 && !this.held;
     if (this.parts) this.parts.root.enabled = this.visible && show;
     if (this.ropeObj) this.ropeObj.enabled = this.visible && show;
     this.mats.forEach((m) => {
@@ -222,6 +222,17 @@ export class TetherLifeFigure extends BaseScriptComponent {
   isVisible(): boolean {
     return this.visible;
   }
+
+  /** Steps the figure aside (while Measure is aimed) without changing whether it is shown. */
+  setHeld(held: boolean): void {
+    if (held === this.held) {
+      return;
+    }
+    this.held = held;
+    this.applyFade(this.fade);
+  }
+
+  private held = false;
 
   private tick(): void {
     if (!this.visible) {
@@ -297,11 +308,20 @@ export class TetherLifeFigure extends BaseScriptComponent {
     if (from.y > 0 && dRing.y < 0) {
       from = vec3.lerp(from, dRing, from.y / (from.y - dRing.y));
     }
-    const parts = splitAroundPoint(from, dRing, eye, this.eyeClearanceCm);
     const none = vec3.zero();
     this.ropeSet.set(0, none, none, 0);
     this.ropeSet.set(1, none, none, 0);
-    parts.forEach((p, k) => this.ropeSet!.set(k, p[0], p[1], 0.4));
+    // With the D-ring hidden under the roof (the line of sight to it crosses the deck), the
+    // rope would only be a stray stub at the lip: draw none.
+    const underRoof =
+      eye !== null &&
+      eye.y > 0 &&
+      dRing.y < 0 &&
+      eye.z + ((dRing.z - eye.z) * eye.y) / (eye.y - dRing.y) > 0;
+    if (!underRoof) {
+      const parts = splitAroundPoint(from, dRing, eye, this.eyeClearanceCm);
+      parts.forEach((p, k) => this.ropeSet!.set(k, p[0], p[1], 0.4));
+    }
     this.ropeSet.commit();
   }
 
