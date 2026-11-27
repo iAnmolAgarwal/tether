@@ -24,6 +24,7 @@ Do not let a reviewer call `PreviewInteractTool` or `InjectPreviewGesture`: on L
 | 4 | Start console, round 3 fixes | v5 | not run | 6 | not run | 0 + 2 + 0 |
 | 5 | Rooftop staging (Sunlit Outdoor) | v6 | 5 | 6 | 6 | 2 + 4 + 3 |
 | 6 | Round 5 rooftop fixes | v7 | 5.5 | 6 | 5 | 0 + 3 + 3 |
+| 7 | Round 6 fixes, new start pose | v8 | 5 | 6 | 5 | 1 + 3 + 3 |
 
 In round 1 the cold tester identified the app's purpose from the start view with 9/10 confidence (round 0: about 25%).
 
@@ -36,7 +37,7 @@ After round 3 the loop was stopped for a decision. Two scores were flat, and suc
 Run from this machine with Lens Studio open on `Tether.esproj` and the Antigravity CLI (`agy`) connected to Lens Studio's MCP server (`agy mcp list` should show `lens-studio`; the token changes when Lens Studio restarts, so re-add it from `.mcp.json` if calls fail).
 
 1. Confirm the Lens compiles and runs, and that `Packages/AiPreviewAgentInteract.lspkg` does not exist.
-2. Set the preview to the roof start pose: camera reset, then position (1278, 910, 225), then yaw -68 (the prompts tell the reviewers the same). The preview scene must be Sunlit Outdoor.
+2. Set the preview to the roof start pose: camera reset, then position (1428, 910, 225), then yaw -90 (the prompts tell the reviewers the same). The preview scene must be Sunlit Outdoor.
 3. Make three new empty folders outside the repo. Copy the latest `docs/progress/vN/` images and README into the second and third.
 4. Cold test, from the first folder:
    `agy --new-project --settings '{"permissions":{"allow":["mcp(*)"]}}' --model gemini-4-neon-xhigh --print-timeout 28m -p "$(cat docs/reviews/cold-test-prompt.txt)"`
