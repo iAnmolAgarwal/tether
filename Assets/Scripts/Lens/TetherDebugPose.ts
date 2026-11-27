@@ -9,6 +9,7 @@
  * preview (WASD) is the real input and is untouched while this is off.
  */
 import { Vec2, vec2 } from "../Core/index";
+import { EDITOR_ROOF, deckToWorld } from "./TetherSiteMap";
 
 /** A named capture pose (deck metres, degrees) and the set-up staged with it. */
 export interface CapturePreset {
@@ -31,7 +32,7 @@ export interface CapturePreset {
 
 /** DEBUG capture presets for the review walk (docs/progress/v3 to v6). */
 const PRESETS: { [name: string]: CapturePreset } = {
-  start: { x: 0, y: 0.5, yaw: 0, pitch: 0 },
+  start: { x: 0, y: EDITOR_ROOF.startBackM, yaw: 0, pitch: 0 },
   yaw25: { x: 0, y: 0.5, yaw: 25, pitch: 10 },
   yawL45: { x: 0, y: 0.5, yaw: -45, pitch: 0 },
   yawR45: { x: 0, y: 0.5, yaw: 45, pitch: 0 },
@@ -219,7 +220,6 @@ const PRESETS: { [name: string]: CapturePreset } = {
   cautionLeft: { x: -2.25, y: 1.0, yaw: 0, pitch: 20 },
   zoneOutside: { x: 1.4, y: 0.4, yaw: -110, pitch: 62, anchor: "BEAM", rope: "LIFELINE" },
 };
-import { deckToWorld } from "./TetherSiteMap";
 
 @component
 export class TetherDebugPose extends BaseScriptComponent {
