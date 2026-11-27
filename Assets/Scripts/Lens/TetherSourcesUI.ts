@@ -365,18 +365,19 @@ export class TetherSourcesUI extends BaseScriptComponent {
       const valueW = r.value.length * cap * CHAR_WIDTH_PER_CAP * 1.06;
       this.place(this.text(n++), r.label, cap, left, y, "left", COLOR.text, width - valueW - 1);
       const h = this.place(this.text(n++), r.value, cap, right, y, "right", COLOR.ice, 0);
-      y -= Math.max(h, this.lines(r.label, cap, width - valueW - 1) * cap * LINE_PER_CAP) + 0.2;
+      // The citation sits under its title, smaller and dimmer, with a clear gap before the next row.
+      y -= Math.max(h, this.lines(r.label, cap, width - valueW - 1) * cap * LINE_PER_CAP) + 0.35;
       y -=
         this.place(
           this.text(n++),
           r.source,
-          cap * 0.95,
+          cap * 0.85,
           left,
           y,
           "left",
           withAlpha(COLOR.text, 0.7),
           width,
-        ) + 0.7;
+        ) + 1.1;
     }
     for (const p of page.paragraphs) {
       y -= this.place(this.text(n++), p, cap, left, y, "left", COLOR.text, width) + 0.7;

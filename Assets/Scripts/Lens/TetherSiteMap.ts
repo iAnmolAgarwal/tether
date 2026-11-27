@@ -30,6 +30,11 @@ export const EDITOR_ROOF = {
   edgeX: 1228,
   /** The work spot along that edge: world z. */
   workSpotZ: 225,
+  /**
+   * The start eye: this far back from the fall edge (metres), behind the work
+   * spot, facing the edge; the preview camera starts at world x = edgeX + 200.
+   */
+  startBackM: 2.0,
 };
 
 /** SiteRoot's world position in the editor: the work spot, on the fall edge, at roof level. */

@@ -84,11 +84,10 @@ import { TetherAudio } from "./TetherAudio";
 import { TetherOffscreenCue } from "./TetherOffscreenCue";
 import { TetherDebugPose } from "./TetherDebugPose";
 import { TetherFollow } from "./TetherFollow";
-import { LineMesh, SegmentSet, showMesh } from "./TetherGeom";
-import { COLOR, ORDER, flatMaterial, withAlpha } from "./TetherTheme";
+import { TetherMeasureViz } from "./TetherMeasureViz";
+import { COLOR, withAlpha } from "./TetherTheme";
 
 /** Measure ray width, cm (thin: it only shows where the head ray lands). */
-const MEASURE_RAY_WIDTH_CM = 0.3;
 
 function capitalised(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
@@ -132,7 +131,7 @@ export class TetherMain extends BaseScriptComponent {
   @ui.group_start("Settings")
   @input
   @hint(
-    "At Lens start, place the stand-in site so the wearer stands at the home pose (0.5 m back from the edge, facing it). Refresh the preview to reset.",
+    "At Lens start, place the stand-in site so the wearer stands at the home pose (homeBackM back from the edge, facing it). Refresh the preview to reset.",
   )
   placeSiteAtStart: boolean = true;
 
@@ -143,8 +142,8 @@ export class TetherMain extends BaseScriptComponent {
 
   @input
   @widget(new SliderWidget(0, 2, 0.05))
-  @hint("Home pose: metres back from the edge")
-  homeBackM: number = 0.5;
+  @hint("Home pose: metres back from the edge (the editor's start eye is EDITOR_ROOF.startBackM)")
+  homeBackM: number = 2.0;
 
   @input
   @hint(
@@ -153,14 +152,16 @@ export class TetherMain extends BaseScriptComponent {
   editorPlaceOnRoof: boolean = true;
 
   @input
-  @widget(new SliderWidget(40, 80, 1))
-  @hint("Looking down past this many degrees, the card and model step aside (the drop stays clear)")
-  lookOverHideDeg: number = 58;
+  @widget(new SliderWidget(20, 80, 1))
+  @hint(
+    "Looking down past this many degrees, the card and model step aside and the verdict shows as one line (the roof edge and the drop stay clear)",
+  )
+  lookOverHideDeg: number = 32;
 
   @input
-  @widget(new SliderWidget(30, 80, 1))
+  @widget(new SliderWidget(15, 80, 1))
   @hint("They come back when the wearer looks up past this many degrees")
-  lookOverShowDeg: number = 52;
+  lookOverShowDeg: number = 26;
 
   @input
   @widget(new SliderWidget(0.1, 1, 0.05))
@@ -252,9 +253,7 @@ export class TetherMain extends BaseScriptComponent {
   private sceneEdge = false;
   private edgeUp = false;
   private toEdge = Infinity;
-  private measureRay: SegmentSet | null = null;
-  private measureRing: SceneObject | null = null;
-  private measureRingMat: Material | null = null;
+  private measureViz: TetherMeasureViz | null = null;
   private debugThenDone = false;
   private startTime = 0;
   private lastDetail = "";
@@ -421,7 +420,7 @@ export class TetherMain extends BaseScriptComponent {
 
   /** True while the Measure ray and reticle are drawn (Drop tray open). */
   isMeasureVizShowing(): boolean {
-    return this.measureRing !== null && this.measureRing.enabled;
+    return this.measureViz !== null && this.measureViz.isReticleShown();
   }
 
   /** True while the scene's edge warning (any side of the slab) is up. */
@@ -662,7 +661,7 @@ export class TetherMain extends BaseScriptComponent {
   /** The edge card: which edge is past, by how much, and the way back (the same on every side). */
   private showEdgeCard(off: BeyondEdgeFailure): void {
     if (this.card) {
-      this.card.showWarning(
+      this.card.showAlert(
         FIXED_LINES.BEYOND_EDGE,
         formatConsequence(off),
         formatFix({ kind: "RETURN_TO_DECK", beyondBy: off.beyondBy }),
@@ -950,6 +949,7 @@ export class TetherMain extends BaseScriptComponent {
         this.resultsRoot.enabled = want;
       }
     }
+    this.placeCard();
     this.updateReplay();
     this.updateMeasureViz();
     if (this.site) {
@@ -957,6 +957,7 @@ export class TetherMain extends BaseScriptComponent {
       // Ring labels name the options during set-up (all three, wherever they are in view).
       const guide = this.rail ? this.rail.isConsoleShowing() : false;
       this.updateGlanceCue(camT, guide);
+      this.site.setHoveredAnchor(this.rail ? this.rail.getHoveredAnchor() : null);
       this.site.updateLabels(
         eye,
         camT.forward.uniformScale(-1),
@@ -965,11 +966,10 @@ export class TetherMain extends BaseScriptComponent {
         (p: vec3) => this.behindInterface(eye, p) || !this.insideWindow(camT, p),
         guide,
       );
-      // The badge captions the stand-in while the console is up; afterwards it would only
-      // add a sign among the result's cards (and behind the interface it always hides).
+      // The badge captions the stand-in whenever it is in view (behind the interface it hides).
       this.site.dimBehind((p: vec3) => this.behindInterface(eye, p));
       this.site.setBadgeBlocked(
-        (p: vec3) => !guide || this.behindInterface(eye, p) || !this.insideWindow(camT, p),
+        (p: vec3) => this.behindInterface(eye, p) || !this.insideWindow(camT, p),
       );
     }
     this.updateExtents();
@@ -1024,6 +1024,28 @@ export class TetherMain extends BaseScriptComponent {
       this.rail.isRowShowing() &&
       this.rail.getOpenChip() === "DROP";
     return this.lookingOver || measuring;
+  }
+
+  /**
+   * The card's spot: "Past the roof edge" centred in the view; a card with no
+   * model beside it centred across; otherwise where it was authored.
+   */
+  private placeCard(): void {
+    if (!this.card) {
+      return;
+    }
+    if (
+      this.card.isShowing() &&
+      this.card.getTitle() === FIXED_LINES.BEYOND_EDGE &&
+      this.hudFollow
+    ) {
+      const c = this.hudFollow.viewCentre();
+      this.card.placeAt(c.x, c.y);
+      return;
+    }
+    const modelShown =
+      this.section !== undefined && this.section !== null && this.section.isVisible();
+    this.card.placeAt(modelShown ? null : 0, null);
   }
 
   /** Replay sits on the model's top-right corner, only after a fall (or swing) has played. */
@@ -1186,8 +1208,9 @@ export class TetherMain extends BaseScriptComponent {
   /**
    * The out-of-view cue: off the slab it points back to the nearest point of
    * the deck (whichever side the wearer left by); near an edge it points into
-   * the roof (the caution's words stay direction-neutral); otherwise at the
-   * column while it is the swing hazard. The column's amber shell follows the hazard.
+   * the roof (the caution's words stay direction-neutral); otherwise it marks
+   * the column with a strike (not an arrow) while it is the swing hazard. The
+   * column's amber shell follows the hazard.
    */
   private updateCue(off: BeyondEdgeFailure | null, ev: Evaluation | null): void {
     const obstacle = ev ? ev.hazardObstacle : null;
@@ -1211,11 +1234,18 @@ export class TetherMain extends BaseScriptComponent {
       this.cue.setTarget(
         deckToWorld(this.siteRoot, obstacle.position, headHeight),
         capitalised(obstacle.label ? obstacle.label : "obstacle"),
+        "strike",
       );
     } else {
       this.cue.setTarget(null);
     }
-    this.cue.setBlocked((p: vec3) => this.behindInterface(eye, p) || !this.insideWindow(camT, p));
+    const site = this.site;
+    this.cue.setBlocked(
+      (p: vec3) =>
+        this.behindInterface(eye, p) ||
+        !this.insideWindow(camT, p) ||
+        (site ? site.coversGuardrail(eye, p) : false),
+    );
     const visible = this.cue.isVisible();
     if (visible && !this.cueWasVisible && this.audio) {
       this.audio.attention();
@@ -1297,9 +1327,9 @@ export class TetherMain extends BaseScriptComponent {
   }
 
   /**
-   * While the Drop tray is open: a thin ray from just below the tray (under
-   * the Measure button) to where the head ray lands, and a floor reticle
-   * there (amber on the lower floor, so it holds on the terrace; steel on the deck).
+   * While the Drop tray is open: the Measure laser, reticle and live distance
+   * (TetherMeasureViz). While it is aimed at the floor the steppers and the
+   * life-size figure step aside, so the laser and the reading stand alone.
    */
   private updateMeasureViz(): void {
     const on =
@@ -1308,51 +1338,27 @@ export class TetherMain extends BaseScriptComponent {
       this.rail.isRowShowing() &&
       this.rail.getOpenChip() === "DROP" &&
       !this.spectatorShown;
-    if (!on) {
-      if (this.measureRing) this.measureRing.enabled = false;
-      if (this.measureRay) {
-        this.measureRay.set(0, vec3.zero(), vec3.zero(), 0);
-        this.measureRay.commit();
-      }
-      return;
-    }
     const base = this.site ? this.site.unlitMaterial : null;
-    if (!base) {
+    if (on && base && !this.measureViz) {
+      this.measureViz = new TetherMeasureViz(this.sceneObject, base);
+    }
+    const hit = on ? this.castMeasureRay() : null;
+    const aiming = hit !== null && hit.kind === "floor";
+    if (this.rail) this.rail.setAiming(aiming);
+    if (this.lifeFigure) this.lifeFigure.setHeld(aiming);
+    if (!this.measureViz) {
       return;
     }
-    if (!this.measureRay) {
-      const rayObj = global.scene.createSceneObject("MeasureRay");
-      rayObj.setParent(this.sceneObject);
-      this.measureRay = new SegmentSet(1);
-      const rayMat = flatMaterial(base, COLOR.ice, true);
-      showMesh(rayObj, this.measureRay.getMesh(), rayMat).setRenderOrder(ORDER.world + 6);
-      this.measureRing = global.scene.createSceneObject("MeasureReticle");
-      this.measureRing.setParent(this.sceneObject);
-      const ring = new LineMesh();
-      ring.addRing(vec3.zero(), vec3.up(), 9, 1.6, 28);
-      ring.addDisc(vec3.zero(), vec3.up(), 1.4, 12);
-      this.measureRingMat = flatMaterial(base, COLOR.ice, true);
-      showMesh(this.measureRing, ring.build(), this.measureRingMat).setRenderOrder(ORDER.world + 6);
+    if (!hit) {
+      this.measureViz.hide();
+      return;
     }
-    const hit = this.castMeasureRay();
-    const start = this.rail!.getMeasureRayStart();
-    // A miss draws nothing (seen end-on it would only be a stray dash); the hint says where to look.
-    const drawn = hit.kind !== "none" && start !== null;
-    this.measureRay.set(
-      0,
-      drawn ? start : vec3.zero(),
-      hit.position,
-      drawn ? MEASURE_RAY_WIDTH_CM : 0,
+    this.measureViz.update(
+      this.rail!.getMeasureRayStart(),
+      hit,
+      this.cameraObject.getTransform().getWorldPosition(),
+      this.siteRoot.getTransform().getWorldRotation(),
     );
-    this.measureRay.commit();
-    if (this.measureRing && this.measureRingMat) {
-      this.measureRing.enabled = hit.kind !== "none";
-      this.measureRing.getTransform().setWorldPosition(hit.position.add(new vec3(0, 1.5, 0)));
-      this.measureRing
-        .getTransform()
-        .setWorldRotation(this.siteRoot.getTransform().getWorldRotation());
-      this.measureRingMat.mainPass.baseColor = hit.kind === "floor" ? COLOR.amber : COLOR.steel;
-    }
   }
 
   /** DEBUG staging: a set-up change some seconds after start (for the fix-rise frames). */
