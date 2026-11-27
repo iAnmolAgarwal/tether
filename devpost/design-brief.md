@@ -4,10 +4,12 @@ status: approved
 
 # Design brief: T.E.T.H.E.R.
 
+> Staging updated 27 Nov 2026, approved by the owner: the stand-in site moved from an indoor warehouse mezzanine to a rooftop in Lens Studio's "Sunlit Outdoor" preview scene. The working roof sits on a real building front 9.1 m above the street, with a lower terrace 3.0 m below the fall edge, so every number below is unchanged. Only the setting's wording changed here.
+
 T.E.T.H.E.R. stands for Tie-off Evaluation and Trajectory Hazard Early Readout.
 
 ## The one spatial moment
-I'm the person on a warehouse maintenance crew who decides where everyone clips on. I'm standing on a mezzanine 3 metres up, I've picked a retractable lifeline on the beam above me, and there's a line on the floor around me. I walk sideways along the edge towards the job. For the first metre or so nothing changes. Then the line under my feet turns amber, I hear a chime, and a short message tells me why: from here a fall would swing me into the steel column. I haven't touched anything. I only walked, and it worked that out from where I'm standing.
+I'm the person on a roofing crew who decides where everyone clips on. I'm standing on a flat roof with a lower terrace 3 metres below the edge, I've picked a retractable lifeline on the beam above me, and there's a line on the roof around me. I walk sideways along the edge towards the job. For the first metre or so nothing changes. Then the line under my feet turns amber, I hear a chime, and a short message tells me why: from here a fall would swing me into the steel column. I haven't touched anything. I only walked, and it worked that out from where I'm standing.
 
 ## Why it belongs on glasses
 - Uses: shares your view (it knows where I'm standing and looking), draws in the world (the line is on the floor I'm walking on), leaves your body free (my hands are busy with the harness and the gear).
@@ -17,14 +19,14 @@ I'm the person on a warehouse maintenance crew who decides where everyone clips 
 - Type: overlay. The line, the small model, the figure and the warnings are the product, and they sit on a real platform.
 - What the real version would sense: the platform edge, the anchor points, obstacles beside the edge, and how far down the lower floor is.
 - Stand-in for the preview:
-  - The Lens draws its own stand-in site: a platform edge, the floor 3 metres below, one steel column beside the edge, and three anchor points at the work spot (one at foot level on the deck, one at shoulder height on a post, one on a beam overhead). The site is solid and looks like a real place, a small warehouse mezzanine with a drop, so the demo shows the situation the tool is for. It stays clearly separate from the tool: the place is solid and muted, the tool is thin bright lines, and a small caption on the deck says it is a stand-in site.
+  - The Lens draws its own stand-in site: a roof edge, a lower terrace 3 metres below, one steel column beside the edge, and three anchor points at the work spot (one at foot level on the deck, one at shoulder height on a post, one on a beam overhead). The site is solid and looks like a real place, a flat roof on a real building in the preview's street scene, with a drop to a lower terrace, so the demo shows the situation the tool is for. It stays clearly separate from the tool: the place is solid and muted, the tool is thin bright lines, and a small sign on the roof says it is a stand-in site.
   - I don't want to pretend the glasses found the anchor by themselves. Each anchor has a big marker and I pinch the one I'm using. That's my "found it" step.
   - The rope type is picked from two big buttons: 6-foot shock-absorbing rope, or overhead retractable lifeline.
   - For the height of the drop, I look at the floor below and pinch Measure, and the Lens works out the height from where my look lands. In the preview the measurement lands on the stand-in floor. Plus and minus buttons next to the number let me correct it by hand, because I don't trust any sensor completely at that distance.
 
 ## Where things live
 - Where the user is looking during the main task: ahead and slightly down, at the floor a metre or two in front of them, a few steps back from the edge.
-- Safe-zone line: on the deck. I only need the part in front of me, a metre or two ahead where I'm about to walk, not the whole loop at once. About 3 cm wide (default).
+- Safe-zone line: on the roof. I only need the part in front of me, a metre or two ahead where I'm about to walk, not the whole loop at once. About 3 cm wide (default).
 - Warning card: about 1 metre in front of me, a little below eye level, one line saying what's wrong and by how much. About 30 cm wide (default).
 - Small model: next to the card, about 40 cm across, at about 1 metre. It shows the platform edge, the drop and a little figure hanging where I'd end up. This is the main way I see the result, because nobody should have to go near the edge to understand a warning.
 - Life-size figure: at the real position below the edge. It's secondary. It's there if I choose to look, and it's the shot for the video.
@@ -74,7 +76,7 @@ Each one can be checked in Lens Studio's preview.
 - The swing-drop limit of 1.2 m comes from two Canadian provinces' rules, so it is shown as an adjustable assumption on the sources card, not as a universal standard.
 - Manufacturers' charts for overhead lifelines give clearances between about 2.0 m and 2.65 m. This version uses the official manual's method, which gives 2.59 m, the cautious end.
 - Treating any obstacle within swing distance on either side as a strike is this tool's own cautious assumption. No published rule states it.
-- Comfort, tracking stability near an edge and readability in a bright warehouse: feel unproven.
+- Comfort, tracking stability near an edge and readability in direct sunlight: unproven.
 
 ## Numbers the Lens uses
 All in metres. Every one of these appears on the sources card with where it comes from.
