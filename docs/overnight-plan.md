@@ -68,3 +68,33 @@ Short, leading with whether the checkpoint (items 1 to 4) is met. Then: scores p
 ## After the checkpoint (not overnight)
 
 Owner's hands-on test; demo video (original direction, proposed to the owner first; OpenAI credits are available for narration and stills; free tools researched on 27 Nov: HyperFrames or Remotion for motion graphics, Cap for recording); replace placeholder voice clips; README with a "For judges" table; share the repo with testing@devpost.com and jholmes@devpost.com; post progress to the Devpost Discord by 2 Dec for the 3 Dec live review; submit by 7 Dec (deadline 8 Dec 03:30 IST).
+
+## Outcome of the night (written 05:50 IST, 27 Nov)
+
+- Round 6 fix build (Opus 5.5) merged as pull request 8. All seven LEAF scenarios rerun by the orchestrating session and passing; 64 unit tests, type-check and format check pass; compile and run clean.
+- Round 6 scores: cold test 5.5 (no blocker), states 6 (3 blockers), UI and UX 5 (3 blockers; was 6). The UI score dropped, so by the rule above the night stopped here instead of running round 7.
+- Step 6 done: the brief's wording is updated to the rooftop, and the sunlight and additive-display limit is in the build plan's stated limits.
+- Checkpoint: item 2 met; items 1, 3 (captures exist for each criterion except a fresh one of criterion 5's pages 1, 2 and 4) and 5 not met; item 4 met once pull request 9 merges.
+
+## Round 7, drafted, waiting for the owner's decisions
+
+Accepted findings for the next fix build (from `gemini-cold-test-v6.md`, `gemini-states-review-v7.md`, `gemini-uiux-review-v6.md`):
+
+1. Arrows read as tick marks: draw a tailed arrow for "Away from edge" and "Back to roof"; do not use the same amber arrow for the Column cue.
+2. Dark fills fail on an additive display: replace the dark pills and the section model's dark backplate with bright outlined pills; lift "Away from edge" off the yellow guardrail band.
+3. Section model: hide the floor-hit ring once "Checking" or "spare" shows; land the figure with its hit ring; untangle the diagonal leader lines; one replay style.
+4. Post anchor: a smooth ring (not faceted) on a slender post, the arm ending at the ring's rim, the label centred above and hidden when the ring is hidden; stop the fading post cutting a notch out of the ring.
+5. Measure: hide the life-size figure and the plus and minus steppers while aiming; show the measured distance beside the reticle; the laser styled unlike the rope; remove the stray cyan line in capture 50.
+6. "Past the roof edge": centred in view with a stronger alert treatment; the off-screen cue eases at the lower edge of the view instead of being head-locked.
+7. The "Stand-in site" plaque is disabled at run time (cold test found `enabled: false`): make it show.
+8. Black scene roofs slicing across the deck at some positions: investigate and fix.
+9. Same edit cue on every editable rail chip; "Done" in every tray.
+10. Sources page 3: citations below titles, gloss "D-ring", drop "(adjustable)" where a value is not adjustable.
+
+Rejected again: dark scrims; moving Start over; shrinking "?"; moving Replay; green "spare" while the edge caution shows; dropping the divider the owner approved.
+
+Decisions only the owner can make (they change approved designs):
+
+- A. Level gaze. All three reviewers in rounds 5 and 6 mark the clipped anchor buttons at level gaze as a major or blocker. The approved design keeps the centre of view clear with a low console. Option: raise the console about 7 degrees so the three buttons fit inside the window at level gaze while the view's centre stays clear above it.
+- B. Start view. The round 6 builder turned the start 22 degrees right to take the post ring out of the centre; now the wearer sees a white building and a palm tree and none of the site. The cold test suggests starting about 2 m back from the edge, facing it, so the edge and all three anchors are in view. The video opens on the roof, so this is a framing choice.
+- C. Target. Scores have sat at 5 to 6 for four rounds while each round's reviewers find new polish items. Options: keep iterating towards 7; or do the owner's hands-on test now and fix only what the owner sees, then start the video.
