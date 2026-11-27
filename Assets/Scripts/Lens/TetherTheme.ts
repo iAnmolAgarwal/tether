@@ -146,12 +146,18 @@ export function pinchOnly(button: ButtonLike): void {
  * rectangle with small corners behind the button; this project draws its own
  * rounded pill, so the kit's backing showed as square dark corners poking out
  * behind the rounded outline. The button keeps its collider and events.
+ * UI Kit switches the backing back on whenever the button's object is
+ * re-enabled (a tray opening, the console's step changing), so disabling it
+ * is not enough: its pass also writes no colour and no depth, or the dark
+ * backing blacks out the roof drawn after it.
  */
 export function hideButtonBacking(button: unknown): void {
   const b = button as { visual?: { renderMeshVisual?: RenderMeshVisual } };
   const rmv = b.visual ? b.visual.renderMeshVisual : undefined;
   if (rmv && !isNull(rmv)) {
     rmv.enabled = false;
+    rmv.mainPass.colorMask = new vec4b(false, false, false, false);
+    rmv.mainPass.depthWrite = false;
   }
 }
 
