@@ -37,7 +37,7 @@ export const DECK_HEIGHT: SourcedConstant = {
 /** Dorsal D-ring height above the deck, metres (5 ft). */
 export const D_RING_HEIGHT: SourcedConstant = {
   id: "dRingHeight",
-  label: "D-ring height above the roof",
+  label: "D-ring (harness back clip) height above the roof",
   valueMetres: 1.52,
   source: "OSHA Technical Manual Sec. V Ch. 4: often standardised as 5 ft for 6 ft workers",
   citation: "OSHA Technical Manual Sec. V Ch. 4",

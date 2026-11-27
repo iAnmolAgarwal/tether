@@ -396,11 +396,14 @@ const READING_PAGES: readonly {
  * on the card from describeSources), the worked example, and the limits. Every
  * row and sentence comes from the card itself; only the page titles, the
  * problem statement, the symbol rewrite and the worked-example link line are
- * added here.
+ * added here. A value is marked "(adjustable)" only when it is adjustable and
+ * listed in `controlledIds`, the settings the Lens has a control for (by
+ * default the drop height, set with Drop below).
  */
 export function readingPages(
   card: ReadingCardLike,
   settings: Partial<Settings> = {},
+  controlledIds: readonly string[] = ["deckHeight"],
 ): SourcesPage[] {
   const s = resolveSettings(settings);
   return READING_PAGES.map((p) => {
@@ -409,7 +412,9 @@ export function readingPages(
       .filter((e) => e !== undefined)
       .map((e) => ({
         label: e.label,
-        value: e.text.substring(e.text.indexOf(": ") + 2) + (e.adjustable ? " (adjustable)" : ""),
+        value:
+          e.text.substring(e.text.indexOf(": ") + 2) +
+          (e.adjustable && controlledIds.indexOf(e.id) >= 0 ? " (adjustable)" : ""),
         source: e.citation,
       }));
     return {
