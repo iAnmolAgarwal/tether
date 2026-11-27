@@ -3,26 +3,25 @@
  * pointing at something that needs attention but is out of view (the column,
  * or the deck when the wearer has stepped off it).
  *
- * Owns: one unit, an amber outlined pill (no fill: the additive display cannot
- * draw dark) carrying the target's name with a mark beside it (on the side the
- * target is): a tailed arrow turned to point where to go, or, for a hazard, a
- * strike X like the section model's (an arrow would read as "go there"); placing it
- * each frame; showing it only while
+ * Owns: one unit, an outlined pill (no fill: the additive display cannot
+ * draw dark; amber unless TetherMain names another colour) carrying the
+ * target's name with a mark beside it (on the side the target is): a tailed
+ * arrow pointing ahead (up in the view) or to the side of the shorter turn,
+ * never down, or a curved U-turn arrow when the target is more than about
+ * 100 degrees round from where the wearer faces; placing it each frame;
+ * showing it only while
  * the target is outside the comfortable view cone; and moving it round the
  * view's rim, as one unit, to the nearest spot that is clear of the interface
  * and inside the window (TetherMain says which points are blocked), so it
  * never lands on the model. Its spot starts low in the view, on the target's
  * side (never across the centre), and the unit eases after the head instead of
- * being locked to it. The arrow keeps pointing at the target.
+ * being locked to it. The arrow keeps pointing the way to turn.
  * Inputs: camera object, unlit material, colour, cone and placement. This
  * object sits under the camera so the cue stays at the edge of the view.
  * Must not: decide what is a hazard (TetherMain passes the target and its name).
  */
 import { LineMesh, showMesh, tintedMaterial } from "./TetherGeom";
-import { CHAR_WIDTH_PER_CAP, COLOR, ORDER, child, makeText } from "./TetherTheme";
-
-/** What the mark beside the name shows: where to go (arrow) or a hazard (strike). */
-export type CueMark = "arrow" | "strike";
+import { CHAR_WIDTH_PER_CAP, COLOR, ORDER, child, makeText, setTextColor } from "./TetherTheme";
 
 /** Label cap height and the pill around it, cm at the cue's distance. */
 const LABEL_CAP = 1.2;
@@ -37,6 +36,21 @@ const TURN_MAX_DEG = 150;
 const LOW_RIM_DEG = 15;
 /** Seconds the unit takes to catch up with a turn of the head. */
 const EASE_SECONDS = 0.3;
+/**
+ * Heading off the wearer's facing, degrees, beyond which the cue says "turn
+ * round" (a U-turn arrow) instead of pointing; it goes back to pointing below
+ * the second figure, so it does not flicker at the boundary.
+ */
+const TURN_ROUND_DEG = 100;
+const TURN_ROUND_EXIT_DEG = 90;
+/** Within this many degrees of straight behind, the U-turn keeps the side it had. */
+const BEHIND_HOLD_DEG = 20;
+
+/** Where the cue says to go: a view-plane direction (never down), or turn round to one side. */
+interface Steer {
+  dir: vec2;
+  turnRound: boolean;
+}
 
 @component
 export class TetherOffscreenCue extends BaseScriptComponent {
@@ -82,8 +96,11 @@ export class TetherOffscreenCue extends BaseScriptComponent {
   @ui.group_end
   private arrow: SceneObject | null = null;
   private arrowMark: SceneObject | null = null;
-  private strikeMark: SceneObject | null = null;
-  private mark: CueMark = "arrow";
+  /** U-turn arrows turning right (index 0) and left (index 1). */
+  private uTurnMarks: SceneObject[] = [];
+  private turningRound = false;
+  /** The side the U-turn turns to: 1 right, -1 left. */
+  private turnSide = 1;
   private pill: SceneObject | null = null;
   private label: Text | null = null;
   private pillMaterial: Material | null = null;
@@ -117,13 +134,11 @@ export class TetherOffscreenCue extends BaseScriptComponent {
         [new vec3(s * 0.5, 0, 0), new vec3(s * 0.08, s * 0.38, 0)],
         [new vec3(s * 0.5, 0, 0), new vec3(s * 0.08, -s * 0.38, 0)],
       ];
-      // A strike X, as on the section model.
-      const strike: [vec3, vec3][] = [
-        [new vec3(-s * 0.4, -s * 0.4, 0), new vec3(s * 0.4, s * 0.4, 0)],
-        [new vec3(-s * 0.4, s * 0.4, 0), new vec3(s * 0.4, -s * 0.4, 0)],
-      ];
       this.arrowMark = this.outlinedMark("Arrow", arrow);
-      this.strikeMark = this.outlinedMark("Strike", strike);
+      this.uTurnMarks = [
+        this.outlinedMark("UTurnRight", this.uTurn(1)),
+        this.outlinedMark("UTurnLeft", this.uTurn(-1)),
+      ];
     }
     this.setShown(false);
     this.createEvent("LateUpdateEvent").bind(() => this.tick());
@@ -145,17 +160,44 @@ export class TetherOffscreenCue extends BaseScriptComponent {
   }
 
   /**
-   * World point to point at with its name on the pill, or null for nothing;
-   * `mark` says whether it is where to go (arrow) or a hazard (strike).
+   * A U-turn arrow, as on a road sign: up from the bottom, over the top and
+   * back down, turning to `side` (1 right, -1 left).
    */
-  setTarget(world: vec3 | null, name: string = "", mark: CueMark = "arrow"): void {
+  private uTurn(side: number): [vec3, vec3][] {
+    const s = this.sizeCm;
+    const r = s * 0.34;
+    const top = s * 0.1;
+    const p = (x: number, y: number): vec3 => new vec3(side * x, y, 0);
+    const strokes: [vec3, vec3][] = [[p(-r, -s * 0.45), p(-r, top)]];
+    // Fine steps, so the bend shows no notches between its strokes.
+    const n = 24;
+    for (let i = 0; i < n; i++) {
+      const a0 = Math.PI - (Math.PI * i) / n;
+      const a1 = Math.PI - (Math.PI * (i + 1)) / n;
+      strokes.push([
+        p(r * Math.cos(a0), top + r * Math.sin(a0)),
+        p(r * Math.cos(a1), top + r * Math.sin(a1)),
+      ]);
+    }
+    strokes.push([p(r, top), p(r, -s * 0.4)]);
+    strokes.push([p(r, -s * 0.45), p(r - s * 0.2, -s * 0.2)]);
+    strokes.push([p(r, -s * 0.45), p(r + s * 0.2, -s * 0.2)]);
+    return strokes;
+  }
+
+  /**
+   * World point to show the way to, with its name on the pill, or null for
+   * nothing; `color` tints the pill, its name and the arrow (amber by default).
+   */
+  setTarget(world: vec3 | null, name: string = "", color: vec4 = this.color): void {
     this.target = world;
-    this.mark = mark;
-    if (this.arrowMark) this.arrowMark.enabled = mark === "arrow";
-    if (this.strikeMark) this.strikeMark.enabled = mark === "strike";
     if (world && this.label && this.label.text !== name) {
       this.label.text = name;
       this.buildPill(name);
+    }
+    if (world && this.label && this.pillMaterial) {
+      this.pillMaterial.mainPass.baseColor = color;
+      setTextColor(this.label, color);
     }
     this.tick();
   }
@@ -172,7 +214,7 @@ export class TetherOffscreenCue extends BaseScriptComponent {
 
   /** True when there is a target and it is outside the view cone. */
   isTargetOutOfView(): boolean {
-    return this.target !== null && this.directionTo(this.target) !== null;
+    return this.target !== null && this.steerTo(this.target) !== null;
   }
 
   /** The pill round the name: an amber outline with round ends, sized to the text, no fill. */
@@ -199,18 +241,41 @@ export class TetherOffscreenCue extends BaseScriptComponent {
     );
   }
 
-  /** Unit direction (in the view plane) towards a target outside the view cone, or null when it is in view. */
-  private directionTo(world: vec3): vec2 | null {
+  /**
+   * Where to steer for a target outside the view cone, or null when it is in
+   * view. The heading off the wearer's facing (on the level) decides: more
+   * than about 100 degrees round is "turn round" to the shorter side; less is
+   * the target's direction in the view, never pointing down (a target to the
+   * side points sideways, one ahead points up).
+   */
+  private steerTo(world: vec3): Steer | null {
     if (!this.cameraObject) {
       return null;
     }
-    const local = this.cameraObject.getTransform().getInvertedWorldTransform().multiplyPoint(world);
+    const camT = this.cameraObject.getTransform();
+    const local = camT.getInvertedWorldTransform().multiplyPoint(world);
     const lateral = Math.sqrt(local.x * local.x + local.y * local.y);
-    const angle = Math.atan2(lateral, -local.z);
-    if (angle < (this.inViewHalfAngleDeg * Math.PI) / 180) {
+    if (Math.atan2(lateral, -local.z) < (this.inViewHalfAngleDeg * Math.PI) / 180) {
       return null;
     }
-    return lateral > 1e-3 ? new vec2(local.x / lateral, local.y / lateral) : new vec2(1, 0);
+    // Heading on the level: the facing is the view's forward, or its up when looking straight down.
+    const look = camT.forward.uniformScale(-1);
+    const fwd = Math.abs(look.y) < 0.99 ? look : camT.up;
+    const ahead = new vec3(fwd.x, 0, fwd.z).normalize();
+    const right = new vec3(-ahead.z, 0, ahead.x);
+    const to = world.sub(camT.getWorldPosition());
+    const heading = (Math.atan2(to.dot(right), to.dot(ahead)) * 180) / Math.PI;
+    const limit = this.turningRound ? TURN_ROUND_EXIT_DEG : TURN_ROUND_DEG;
+    this.turningRound = Math.abs(heading) > limit;
+    if (this.turningRound) {
+      if (Math.abs(heading) < 180 - BEHIND_HOLD_DEG) {
+        this.turnSide = heading >= 0 ? 1 : -1;
+      }
+      return { dir: new vec2(this.turnSide, 0), turnRound: true };
+    }
+    const up = Math.max(local.y, 0);
+    const n = Math.sqrt(local.x * local.x + up * up);
+    return { dir: n > 1e-3 ? new vec2(local.x / n, up / n) : new vec2(0, 1), turnRound: false };
   }
 
   private setShown(on: boolean): void {
@@ -306,21 +371,26 @@ export class TetherOffscreenCue extends BaseScriptComponent {
     if (!this.arrow || !this.pill) {
       return;
     }
-    const dir = this.target ? this.directionTo(this.target) : null;
-    if (dir && !this.visible) {
+    const steer = this.target ? this.steerTo(this.target) : null;
+    if (steer && !this.visible) {
       this.shownFor = 0;
       this.turn = 0;
       this.eased = null;
     }
-    this.setShown(dir !== null);
-    if (!dir) {
+    this.setShown(steer !== null);
+    if (!steer) {
       return;
     }
+    const dir = steer.dir;
+    const pointing = !steer.turnRound;
+    if (this.arrowMark) this.arrowMark.enabled = pointing;
+    this.uTurnMarks.forEach((m, i) => {
+      m.enabled = steer.turnRound && i === (dir.x > 0 ? 0 : 1);
+    });
     this.turn = this.clearTurn(dir);
     const at = this.turned(this.lowered(dir), this.turn);
-    // The arrow slides 2 cm out and back twice, then holds still; a strike stays square.
+    // The arrow slides 2 cm out and back twice, then holds still; a U-turn stays put.
     this.shownFor += getDeltaTime();
-    const pointing = this.mark === "arrow";
     const slide =
       pointing && this.shownFor < 1.2
         ? 2 * Math.abs(Math.sin((this.shownFor / 1.2) * 2 * Math.PI))

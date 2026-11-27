@@ -2024,6 +2024,8 @@
     trackPosition: true
     followSeconds: true
     pitchDeadZoneDeg: true
+    steepLookDeg: true
+    steepRestAboveDeg: true
     windowHalfHeightDeg: true
     windowMarginDeg: true
     windowHalfWidthDeg: true
@@ -2046,6 +2048,8 @@
       followSeconds: 0.350000
       pitchDeadZoneDeg: !<float> 12.000000
       pitchRestAboveDeg: !<float> 13.000000
+      steepLookDeg: !<float> 45.000000
+      steepRestAboveDeg: !<float> 4.000000
       windowHalfHeightDeg: 18.500000
       windowMarginDeg: 1.500000
       windowHalfWidthDeg: 15.700000
