@@ -25,6 +25,7 @@ Do not let a reviewer call `PreviewInteractTool` or `InjectPreviewGesture`: on L
 | 5 | Rooftop staging (Sunlit Outdoor) | v6 | 5 | 6 | 6 | 2 + 4 + 3 |
 | 6 | Round 5 rooftop fixes | v7 | 5.5 | 6 | 5 | 0 + 3 + 3 |
 | 7 | Round 6 fixes, new start pose | v8 | 5 | 6 | 5 | 1 + 3 + 3 |
+| 8 | Five agreed bugs | v9 | 4.5 | 6 | 7 | 3 + 2 + 1 |
 
 In round 1 the cold tester identified the app's purpose from the start view with 9/10 confidence (round 0: about 25%).
 
