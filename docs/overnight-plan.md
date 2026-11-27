@@ -105,3 +105,12 @@ Decisions only the owner can make (they change approved designs):
 - Scores: cold test 5 (1 blocker), states 6 (3 blockers), UI and UX 5 (3 blockers). No improvement, so by the stop rule the loop stops for the owner's decision.
 - Agreed by two or more reviewers: arrows point down when the roof is behind the wearer; the "Column X" cue reads as a close button; anchor rings and the post's grey slab cut across result panels; the rail covers the edge stripe at the edge and when looking 55 degrees down. The UI review also found anchor buttons punching black quads through the roof deck at 55 degrees down.
 - Rejected again: dark scrims (cold test), moving Replay, hiding disabled Back and Next.
+
+## Round 8 outcome (27 Nov)
+
+- Owner approved one last short round limited to the five bugs two or more round 7 reviewers agreed on. Merged as pull request 12; all seven LEAF scenarios rerun by the orchestrator and passing; tests, type-check and format check pass.
+- Scores: cold test 4.5 (3 blockers), states 6 (2 blockers), UI and UX 7 (1 blocker).
+- The states and UI blockers on capture 27 (a downward arrow while the Drop tray is open) come from a capture copied over from round 7 and not retaken; check it in the owner's hands-on test.
+- Real bug found by the cold test: since round 7 widened the drawn deck past the side and back kerbs, the edge cautions fire while the wearer still stands on drawn deck.
+- Still asked for and not done: one primary button style per tray, the Measure tray reflow, a terrace-aware rail at steep looks, one merged edge alert. Rejected again: dark scrims, moving Replay.
+- Next, per the owner: the owner's hands-on test, then the demo video.
