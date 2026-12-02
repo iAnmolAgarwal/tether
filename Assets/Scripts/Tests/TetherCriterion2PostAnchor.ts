@@ -55,6 +55,13 @@ export class TetherCriterion2PostAnchor extends Scenario {
     // Legs through the floor in the small model: feet 3.20 m down, floor 3.00 m down.
     expect(t.model.getFeetBelowFloorM()).toBeCloseTo(0.2, 2);
     expect(t.life.isVisible()).toBe(true);
+    // The full-size ladder and the words at the floor carry the core's numbers.
+    t.log("c2 ghost: " + t.life.getWords() + " | " + t.life.getLadderLabels().join(","));
+    expect(t.life.getWords()).toBe("0.81 m short");
+    expect(t.life.getLadderLabels().join(",")).toBe(
+      "Free fall 1.83 m,Absorber 1.07 m,Stretch 0.30 m,Margin 0.61 m",
+    );
+    expect(t.life.isSwinging()).toBe(false);
     // After the fall: the pill goes, Replay shows on the model; the life-size figure, hanging
     // 3 m below the edge, is far enough from the eyes to show.
     expect(t.model.isTagShowing()).toBe(false);

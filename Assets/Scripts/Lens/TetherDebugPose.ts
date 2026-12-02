@@ -23,6 +23,8 @@ export interface CapturePreset {
   page?: number;
   chip?: "ANCHOR" | "ROPE" | "DROP";
   spectator?: boolean;
+  /** A third-person view: the camera goes here (deck x, y, height above deck; yaw, look-down). */
+  view?: { x: number; y: number; h: number; yaw: number; pitch: number };
   /** Hold this animation at a fraction of its length (frame captures). */
   freezeAnim?: "fall" | "rise" | "swing";
   freeze?: number;
@@ -234,7 +236,25 @@ const PRESETS: { [name: string]: CapturePreset } = {
     freezeAnim: "swing",
     freeze: 0.7,
   },
-  tetherPost: { x: 0.7, y: 1.3, yaw: -32, pitch: 34, anchor: "POST", rope: "LANYARD" },
+  // Seen from beside the wearer: the post, the rope to their harness and the ring under them.
+  tetherPost: {
+    x: 0.8,
+    y: 1.2,
+    yaw: -27,
+    pitch: 20,
+    anchor: "POST",
+    rope: "LANYARD",
+    view: { x: -1.7, y: 3.4, h: 2.1, yaw: 38, pitch: 23 },
+  },
+  tetherOutOfReach: {
+    x: 1.6,
+    y: 1.6,
+    yaw: -40,
+    pitch: 20,
+    anchor: "POST",
+    rope: "LANYARD",
+    view: { x: -1.7, y: 3.6, h: 2.2, yaw: 44, pitch: 23 },
+  },
   zoneOutside: { x: 1.4, y: 0.4, yaw: -110, pitch: 62, anchor: "BEAM", rope: "LIFELINE" },
 };
 
@@ -328,7 +348,12 @@ export class TetherDebugPose extends BaseScriptComponent {
       this.wearerYM = p.y;
       this.yawDeg = p.yaw;
       this.pitchDownDeg = p.pitch;
-      this.spectator = p.spectator === true;
+      this.spectator = p.spectator === true || p.view !== undefined;
+      if (p.view) {
+        this.spectatorPosM = new vec3(p.view.x, p.view.y, p.view.h);
+        this.spectatorYawDeg = p.view.yaw;
+        this.spectatorPitchDownDeg = p.view.pitch;
+      }
       print("[TETHER] DEBUG capture preset " + this.preset);
     }
     if (this.cameraObject) {

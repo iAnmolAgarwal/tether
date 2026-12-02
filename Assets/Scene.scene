@@ -442,7 +442,6 @@
     fenceRangeM: true
     footRingCm: true
     tetherCm: true
-    eyeClearanceCm: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -456,7 +455,7 @@
       fenceRangeM: 1.500000
       footRingCm: !<float> 30.000000
       tetherCm: 1.200000
-      eyeClearanceCm: !<float> 45.000000
+      eyeClearanceCm: !<float> 60.000000
   ScriptTypes:
     "":
       {}

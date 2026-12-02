@@ -62,6 +62,8 @@ export class TetherCriterion3FixAndSwing extends Scenario {
     );
     expect(after).toBeCloseTo(1.98, 2); // the figure rose to the lifeline's 1.98 m
     expect(t.model.getDifferenceLabel()).toBe("0.41 m spare");
+    expect(t.life.isVisible()).toBe(true);
+    expect(t.life.getWords()).toBe("0.41 m spare");
     // On the edge line the amber caution wins: no mint Clear card or chip beside it.
     expect(t.rail.getStatusLine()).toBe("At roof edge: move away");
     expect(t.card.isShowing()).toBe(false);
@@ -114,6 +116,10 @@ export class TetherCriterion3FixAndSwing extends Scenario {
     );
     expect(t.cue.isVisible()).toBe(true);
     expect(t.model.isFront()).toBe(true);
+    // In the world the full-size ghost swings into the column.
+    expect(t.life.isVisible()).toBe(true);
+    expect(t.life.isSwinging()).toBe(true);
+    expect(t.life.getWords()).toBe("Column strike");
     // Walk back: it clears.
     await t.standAt(0.5, 0.35);
     t.log("c3 back: primary=" + t.primary() + " card=" + t.card.getTitle());
@@ -122,5 +128,6 @@ export class TetherCriterion3FixAndSwing extends Scenario {
     expect(t.card.getTitle()).toBe("Clear");
     expect(t.audio.getLastAnnounced()).toBe("CLEAR");
     expect(t.cue.isVisible()).toBe(false);
+    expect(t.life.isSwinging()).toBe(false);
   }
 }

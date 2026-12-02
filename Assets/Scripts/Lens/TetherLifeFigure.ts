@@ -57,6 +57,10 @@ export interface GhostOutcome {
 
 /** The drawn figure's half width, so its side meets the column's face, metres. */
 const HALF_BODY_M = 0.24;
+/** The ladder and the words show while the ghost is within this of the gaze, degrees. */
+const READ_DEG = 22;
+/** The wearer is looking at the ghost (the roof graphics step back) within this, degrees. */
+const WATCH_DEG = 21;
 
 @component
 export class TetherLifeFigure extends BaseScriptComponent {
@@ -251,6 +255,11 @@ export class TetherLifeFigure extends BaseScriptComponent {
   /** True when the ghost is on screen: shown and not stepped aside. */
   isDrawn(): boolean {
     return this.visible && !this.held;
+  }
+
+  /** True while the ghost is drawn and the wearer is looking at it. */
+  isWatched(): boolean {
+    return this.isDrawn() && this.gazeAngleDeg() < WATCH_DEG;
   }
 
   isSwinging(): boolean {
@@ -512,6 +521,20 @@ export class TetherLifeFigure extends BaseScriptComponent {
     };
   }
 
+  /** The angle between the gaze and the ghost's middle, degrees. */
+  private gazeAngleDeg(): number {
+    if (!this.cameraObject) {
+      return 0;
+    }
+    const head = this.head();
+    const to = this.dRingAt
+      .add(new vec3(0, -50, 0))
+      .sub(head.eye)
+      .normalize();
+    const cos = Math.max(-1, Math.min(1, -to.dot(head.back)));
+    return (Math.acos(cos) * 180) / Math.PI;
+  }
+
   /** Shows or hides the whole ghost and fades the body, rope and floor ring by the near fade. */
   private applyShown(): void {
     if (this.root) this.root.enabled = this.visible && !this.held;
@@ -535,12 +558,15 @@ export class TetherLifeFigure extends BaseScriptComponent {
     this.drawRope(this.cameraObject ? head.eye : null);
     const landed = this.fallT >= 1 || (o.hits && this.shownDepth >= this.floorDepth - 1e-3);
     const dt = getDeltaTime();
-    this.floor.update(head, landed, dt);
+    // Words out at the edge of the view would only clutter it: they show when looked towards.
+    const read = this.gazeAngleDeg() < READ_DEG;
+    this.floor.update(head, landed, dt, read);
     if (o.swing && this.plan) {
       // The words sit under the end of the swing, between the ghost and the column.
       const low = this.swingPoint(this.plan.end).sub(this.body!.dRing);
-      this.swingMarks.update(head, this.impact, low.add(new vec3(0, -20, 0)), dt);
+      this.swingMarks.update(head, this.impact, low.add(new vec3(0, -20, 0)), dt, read);
     } else {
+      this.ladder.setShown(read);
       // The ladder stands towards +x: the ghost's right as seen from the roof.
       this.ladder.update(
         deckToLocal(vec2(this.rest.x + this.ladderSideM, this.rest.y - this.outFromEdgeM), 0),

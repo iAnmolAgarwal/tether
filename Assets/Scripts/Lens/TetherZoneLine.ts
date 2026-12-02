@@ -43,6 +43,10 @@ const FENCE_REBUILD_M = 0.06;
 const TETHER_SEGMENTS = 64;
 const DASH_CM = 14;
 const GAP_CM = 10;
+/** The solid rope is drawn in lengths of at most this, cm. */
+const PIECE_CM = 20;
+/** Within this of the eyes the rope thins in proportion, cm. */
+const THIN_WITHIN_CM = 160;
 
 @component
 export class TetherZoneLine extends BaseScriptComponent {
@@ -100,7 +104,7 @@ export class TetherZoneLine extends BaseScriptComponent {
   @input
   @widget(new SliderWidget(0, 80, 1))
   @hint("Tether gap around the eyes, cm")
-  eyeClearanceCm: number = 45;
+  eyeClearanceCm: number = 60;
   @ui.group_end
   private mode: Mode = "hidden";
   private rim: vec3[] = [];
@@ -212,8 +216,8 @@ export class TetherZoneLine extends BaseScriptComponent {
   }
 
   /**
-   * Looking down over the edge: the fill, the rim, the status ring and the
-   * tether step back, so the ghost below reads through them.
+   * Looking at the ghost below the edge: the fill, the rim, the status ring
+   * and the tether step back, so it reads through them.
    */
   setLookingOver(over: boolean): void {
     this.lookingOver = over;
@@ -235,7 +239,16 @@ export class TetherZoneLine extends BaseScriptComponent {
     }
     const pieces: [vec3, vec3][] = [];
     const add = (a: vec3, b: vec3): void => {
-      splitAroundPoint(a, b, eye, this.eyeClearanceCm).forEach((p) => pieces.push(p));
+      // In short lengths, so the rope can thin as it comes near the eyes.
+      const n = Math.max(1, Math.ceil(a.distance(b) / PIECE_CM));
+      for (let i = 0; i < n; i++) {
+        splitAroundPoint(
+          vec3.lerp(a, b, i / n),
+          vec3.lerp(a, b, (i + 1) / n),
+          eye,
+          this.eyeClearanceCm,
+        ).forEach((p) => pieces.push(p));
+      }
     };
     // An anchor on the deck is drawn from the rim's height, clear of the deck paint.
     const from = new vec3(anchor.x, Math.max(anchor.y, this.liftCm + 1), anchor.z);
@@ -255,8 +268,13 @@ export class TetherZoneLine extends BaseScriptComponent {
     const none = vec3.zero();
     for (let i = 0; i < TETHER_SEGMENTS; i++) {
       const p = i < pieces.length ? pieces[i] : null;
-      this.coreSet.set(i, p ? p[0] : none, p ? p[1] : none, p ? this.tetherCm : 0);
-      this.glowSet.set(i, p ? p[0] : none, p ? p[1] : none, p ? this.tetherCm * 2.8 : 0);
+      // Close to the eyes the rope is drawn finer, so it never looks like a post.
+      const near =
+        p && eye
+          ? Math.max(0.3, Math.min(1, vec3.lerp(p[0], p[1], 0.5).distance(eye) / THIN_WITHIN_CM))
+          : 1;
+      this.coreSet.set(i, p ? p[0] : none, p ? p[1] : none, p ? this.tetherCm * near : 0);
+      this.glowSet.set(i, p ? p[0] : none, p ? p[1] : none, p ? this.tetherCm * 2.8 * near : 0);
     }
     this.coreSet.commit();
     this.glowSet.commit();

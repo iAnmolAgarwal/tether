@@ -23,8 +23,11 @@ export class TetherCriterion5Sources extends Scenario {
     // The rail (and its "?" chip) shows once set-up is complete.
     await t.pick("AnchorFootButton");
     await t.pick("RopeLanyardButton");
+    expect(t.life.isDrawn()).toBe(true);
     await t.tap("SourcesButton");
     await sleep(300);
+    // The ghost steps aside for the reading card.
+    expect(t.life.isDrawn()).toBe(false);
     // The card has its own controls in the rail's place; the rail is hidden: three controls.
     expect(t.rail.isRowShowing()).toBe(false);
     for (const name of ["SourcesBackButton", "SourcesNextButton", "SourcesCloseButton"]) {
@@ -72,5 +75,6 @@ export class TetherCriterion5Sources extends Scenario {
     t.log("c5 closed: showing=" + t.sources.isShowing());
     expect(t.sources.isShowing()).toBe(false);
     expect(t.rail.isRowShowing()).toBe(true);
+    expect(t.life.isDrawn()).toBe(true);
   }
 }

@@ -49,6 +49,9 @@ export class TetherEdgeBeforeSetup extends Scenario {
     expect(t.card.getTitle()).toBe("Past the roof edge");
     expect(t.card.getBody()).toBe("You are 0.20 m past the roof edge");
     expect(t.card.getThird()).toBe("Return to the roof");
+    // No set-up: nothing is drawn on the roof or below it.
+    expect(t.life.isVisible()).toBe(false);
+    expect(t.zone.isShown()).toBe(false);
     expect(t.audio.getLastAnnounced()).toBe("BEYOND_EDGE");
     // Facing away from the deck, the cue points back to it.
     expect(t.cue.isVisible()).toBe(true);
