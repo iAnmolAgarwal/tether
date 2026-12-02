@@ -13,7 +13,8 @@ Read this first after any restart, compaction or usage-limit reset. Brief: `docs
 - Never AskUserQuestion, never request new permissions or full-screen control.
 - Never share the repo, post to Discord or Devpost, submit, publish, spend money, sign up, or change permission/security settings.
 - Never use PreviewInteractTool or InjectPreviewGesture (they install a package that breaks compilation).
-- No Claude subagents (not asked for in this run). Gemini reviews via `agy` are allowed (existing practice).
+- Orchestration allowed: owner asked at 04:20 on 3 Dec ('use best orchestration wherever possible'). Main session orchestrates and judges; builders are Sonnet 5.5 agents (Opus 5.5 only if Sonnet fails a task); never a Fable agent without the owner. Only ONE agent drives Lens Studio at a time. Gemini reviews via `agy` allowed.
+- Watch memory and disk (8 GB RAM; swap was 3.4 of 4 GB used at 04:20): check `memory_pressure` before starting another agent.
 - Lens Studio deletes `.agents` on project open: run `git checkout -- .agents`.
 - Never save test-only values (debug preset must be "" in the saved scene).
 - Fall-arrest numbers and their sources stay correct. Interface stays minimal, nothing overlapping.
@@ -45,4 +46,5 @@ Read this first after any restart, compaction or usage-limit reset. Brief: `docs
 - Share repo with testing@devpost.com and jholmes@devpost.com; record and upload video; submit.
 
 ## Log
+- 04:20 disk cleanup agent started (caches only). Preview switched to Evening Outdoor (far better contrast). Lens Studio preview panel is 'Preview 2'.
 - 04:05 setup. Baseline today: Design 4.5, Technical 7.5, Innovation 8, Presentation 0. LEAF 7/7, unit 64/64.
