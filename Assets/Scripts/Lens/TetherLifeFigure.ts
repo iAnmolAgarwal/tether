@@ -49,6 +49,8 @@ export interface GhostOutcome {
     reach: number | null;
     /** +1 or -1: the way along the edge the column (or the swing) lies. */
     side: number;
+    /** The column struck (deck plane, metres), or null. */
+    column: { position: Vec2; radius: number } | null;
     words: string;
   } | null;
 }
@@ -319,11 +321,12 @@ export class TetherLifeFigure extends BaseScriptComponent {
         // segment near its lower end, closer to the ghost and below the controls.
         const from = limit && limit.metres > at && limit.metres < end ? limit.metres : at;
         const below = at >= this.floorDepth - 1e-3;
-        const share = at === 0 ? 0.88 : 0.5;
+        const past = from > at;
+        const share = past ? 0.65 : at === 0 ? 0.88 : 0.5;
         labels.push({
           depth: from + (end - from) * share,
           text: s.text,
-          kind: below ? "short" : s.key,
+          kind: below ? "short" : past ? "over" : s.key,
         });
         at = end;
       }
@@ -355,6 +358,12 @@ export class TetherLifeFigure extends BaseScriptComponent {
         ? new vec3((this.rest.x + s.side * (s.reach as number)) * 100, stop.y - 28, stop.z)
         : null;
       this.swingMarks.set(plan, (u) => this.swingPoint(u), strike, s.words);
+      const c = s.column;
+      this.swingMarks.setColumn(
+        c ? deckToLocal(c.position, 0) : null,
+        c ? c.radius * 100 : 0,
+        this.floorDepth * 100,
+      );
       if (this.startBody) {
         this.startBody.setColor(COLOR.amber);
         const from = this.swingPoint(-plan.r);
@@ -528,9 +537,9 @@ export class TetherLifeFigure extends BaseScriptComponent {
     const dt = getDeltaTime();
     this.floor.update(head, landed, dt);
     if (o.swing && this.plan) {
+      // The words sit under the end of the swing, between the ghost and the column.
       const low = this.swingPoint(this.plan.end).sub(this.body!.dRing);
-      low.x = this.rest.x * 100 + o.swing.side * this.plan.end * 50;
-      this.swingMarks.update(head, this.impact, low.add(new vec3(0, -25, 0)), dt);
+      this.swingMarks.update(head, this.impact, low.add(new vec3(0, -20, 0)), dt);
     } else {
       // The ladder stands towards +x: the ghost's right as seen from the roof.
       this.ladder.update(

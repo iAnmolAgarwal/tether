@@ -79,7 +79,7 @@ export function depthSolid(base: Material, shade: number = 1, color: vec4 = COLO
 }
 
 /** Lets a material draw each pixel once per `ref`: it draws where the stencil is not `ref`, then marks it. */
-function oncePerPixel(m: Material, ref: number): void {
+export function oncePerPixel(m: Material, ref: number): void {
   const s = m.mainPass.stencilState;
   s.enabled = true;
   s.stencilCompareFunction = StencilFunction.NotEqual;

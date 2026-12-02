@@ -5,13 +5,14 @@
  * - FloorTarget: the ring at floor depth under the ghost (solid and see-through
  *   passes); when the fall hits, a pulsing double ring with short burst spikes;
  *   and the large result words ("0.81 m short") below it on screen.
- * - SwingMarks: the dashed swing path, its arrow head, and at the column the
- *   impact burst with the "Column strike" words.
+ * - SwingMarks: the dashed swing path, its arrow head, the column shown
+ *   through the roof, and at its face the impact burst with the "Column
+ *   strike" words.
  * Must not: compute any length; they come from the caller.
  */
 import { SwingPlan } from "./TetherGhostLayout";
 import { LineMesh, SegmentSet, showMesh } from "./TetherGeom";
-import { Tinted, depthSolid, seeThrough } from "./TetherGhostBody";
+import { Tinted, depthSolid, oncePerPixel, seeThrough } from "./TetherGhostBody";
 import { Head, View, WorldLabel, capAt, viewFrom } from "./TetherWorldLabel";
 import { COLOR, child } from "./TetherTheme";
 
@@ -45,20 +46,28 @@ function burst(
   length: number,
   t: number,
   width: number,
+  clear: vec3 | null = null,
 ): void {
   for (let i = 0; i < SPIKES; i++) {
     const angle = (2 * Math.PI * (i + 0.5)) / SPIKES;
     const d = a.uniformScale(Math.cos(angle)).add(b.uniformScale(Math.sin(angle)));
-    const long = i % 2 === 0 ? 1 : 0.55;
+    // None towards `clear`, where words stand.
+    const long = clear !== null && d.dot(clear) > 0.8 ? 0 : i % 2 === 0 ? 1 : 0.55;
     const from = inner + length * 0.6 * t;
     set.set(
       i,
       centre.add(d.uniformScale(from)),
       centre.add(d.uniformScale(from + length * long * (1 - 0.35 * t))),
-      width * (1 - 0.5 * t),
+      long > 0 ? width * (1 - 0.5 * t) : 0,
     );
   }
   set.commit();
+}
+
+/** The level direction that is down the screen: where the result words stand. */
+function towardsFeet(view: View): vec3 {
+  const flat = new vec3(-view.up.x, 0, -view.up.z);
+  return flat.length > 1e-3 ? flat.normalize() : vec3.forward();
 }
 
 export class FloorTarget {
@@ -134,6 +143,7 @@ export class FloorTarget {
         16,
         (this.clock * 1.1) % 1,
         4,
+        this.text === "" ? null : towardsFeet(viewFrom(head, this.centre)),
       );
     }
     if (!landed || this.text === "") {
@@ -143,7 +153,7 @@ export class FloorTarget {
     // Below the rings as seen from the eyes.
     const view = viewFrom(head, this.centre);
     const cap = capAt(view.dist, RESULT_DEG);
-    const drop = (this.hit ? OUTER_RING_CM + 27 : RING_CM + 6) + cap * 0.8;
+    const drop = (this.hit ? OUTER_RING_CM + 12 : RING_CM + 6) + cap * 0.8;
     this.words.set(this.text, this.color);
     this.words.place(this.centre.sub(view.up.uniformScale(drop)), view, cap);
   }
@@ -161,6 +171,10 @@ export class SwingMarks {
   private text = "";
   private clock = 0;
   private order: number;
+  private column: SceneObject;
+  private columnEdges: SceneObject;
+  private columnTint: Tinted;
+  private edgeTint: Tinted;
 
   constructor(parent: SceneObject, base: Material, order: number) {
     this.root = child(parent, "SwingMarks");
@@ -168,10 +182,16 @@ export class SwingMarks {
     this.spikeTint = seeThrough(base, 1, 1, COLOR.alert);
     this.path = child(this.root, "SwingPath");
     this.spikes = child(this.root, "StrikeBurst");
+    // Before the body, so the spikes burst out from behind the worker instead of across them.
     showMesh(this.spikes, this.spikeSet.getMesh(), this.spikeTint.material).setRenderOrder(
-      order + 8,
+      order + 2,
     );
     this.order = order;
+    this.column = child(this.root, "ColumnSeeThrough");
+    this.columnEdges = child(this.root, "ColumnEdges");
+    this.columnTint = seeThrough(base, 0.34, 1, COLOR.amber);
+    oncePerPixel(this.columnTint.material, 7);
+    this.edgeTint = seeThrough(base, 0.75, 1, COLOR.amber);
     this.words = new WorldLabel(this.root, "StrikeWords");
     this.root.enabled = false;
   }
@@ -207,6 +227,36 @@ export class SwingMarks {
     return this.root.enabled ? this.text : "";
   }
 
+  /**
+   * The struck column, seen through the roof: without it the ghost swings into
+   * nothing, since the roof hides the real one.
+   * @param foot the column's centre on the deck plane, local cm, or null
+   */
+  setColumn(foot: vec3 | null, radiusCm: number, depthCm: number): void {
+    this.column.enabled = foot !== null;
+    this.columnEdges.enabled = foot !== null;
+    if (!foot) {
+      return;
+    }
+    const fill = new LineMesh();
+    fill.addCylinder(foot.x, foot.z, -depthCm, 0, radiusCm, 20);
+    showMesh(this.column, fill.build(), this.columnTint.material).setRenderOrder(this.order);
+    const edges = new LineMesh();
+    for (const dx of [-radiusCm, radiusCm]) {
+      edges.addSegment(
+        new vec3(foot.x + dx, -depthCm, foot.z),
+        new vec3(foot.x + dx, 0, foot.z),
+        2,
+      );
+    }
+    for (const y of [-depthCm, -depthCm * 0.66, -depthCm * 0.33, 0]) {
+      edges.addRing(new vec3(foot.x, y, foot.z), vec3.up(), radiusCm, 1.6, 28);
+    }
+    showMesh(this.columnEdges, edges.build(), this.edgeTint.material).setRenderOrder(
+      this.order + 1,
+    );
+  }
+
   /** @param impact 0..1 while the ghost is held on the column, else -1 */
   update(head: Head, impact: number, wordsAt: vec3, dt: number): void {
     this.clock += dt;
@@ -216,13 +266,13 @@ export class SwingMarks {
     if (this.strikeAt) {
       view = viewFrom(head, this.strikeAt);
       if (struck) {
-        burst(this.spikeSet, this.strikeAt, view.right, view.up, 10, 30, (impact * 2.2) % 1, 5);
+        burst(this.spikeSet, this.strikeAt, view.right, view.up, 14, 22, (impact * 2.2) % 1, 4);
       }
     }
     // The words stay up through the whole loop, so a single glance reads them.
     view = viewFrom(head, wordsAt);
     const cap = capAt(view.dist, STRIKE_DEG);
     this.words.set(this.text, this.strikeAt ? COLOR.alert : COLOR.amber);
-    this.words.place(wordsAt, view, cap, "center");
+    this.words.place(wordsAt.sub(view.up.uniformScale(cap)), view, cap, "center");
   }
 }

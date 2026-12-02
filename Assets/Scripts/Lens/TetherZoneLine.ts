@@ -212,8 +212,8 @@ export class TetherZoneLine extends BaseScriptComponent {
   }
 
   /**
-   * Looking down over the edge: the fill, the status ring and the tether step
-   * back, so the ghost below reads through them. The rim stays as it is.
+   * Looking down over the edge: the fill, the rim, the status ring and the
+   * tether step back, so the ghost below reads through them.
    */
   setLookingOver(over: boolean): void {
     this.lookingOver = over;
@@ -397,7 +397,7 @@ export class TetherZoneLine extends BaseScriptComponent {
     const lost = this.mode === "lost";
     const quiet = this.lookingOver ? 1 : 0;
     this.tint(this.fill, color, (this.amber ? FILL_WARN : FILL_SAFE) * (1 - 0.35 * quiet));
-    this.tint(this.line, color, lost ? 0.4 : 1);
+    this.tint(this.line, color, lost ? 0.4 : 1 - 0.45 * quiet);
     this.tint(this.fenceLow, color, FENCE_LOW);
     this.tint(this.fenceHigh, color, FENCE_HIGH);
     this.tint(this.footRing, color, 0.7 - 0.38 * quiet);

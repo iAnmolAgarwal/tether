@@ -222,13 +222,13 @@ const PRESETS: { [name: string]: CapturePreset } = {
   // the tether from the post.
   ghostShort: { x: -0.45, y: 0.8, yaw: 22, pitch: 69, anchor: "POST", rope: "LANYARD" },
   ghostClear: { x: -0.45, y: 0.8, yaw: 22, pitch: 69, anchor: "BEAM", rope: "LIFELINE" },
-  ghostFree: { x: -0.45, y: 0.8, yaw: 22, pitch: 69, anchor: "FOOT", rope: "LANYARD" },
+  ghostFree: { x: -0.45, y: 0.8, yaw: 22, pitch: 67, anchor: "FOOT", rope: "LANYARD" },
   ghostEdge: { x: -0.35, y: 0.3, yaw: 18, pitch: 72, anchor: "POST", rope: "LANYARD" },
   ghostSwing: {
-    x: 0.6,
-    y: 1.1,
-    yaw: -22,
-    pitch: 62,
+    x: 0.3,
+    y: 1.24,
+    yaw: 24,
+    pitch: 56,
     anchor: "BEAM",
     rope: "LIFELINE",
     freezeAnim: "swing",

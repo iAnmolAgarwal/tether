@@ -28,6 +28,8 @@ const CAP_DEG = 0.85;
 const LINE_CAPS = 1.8;
 /** Half the width kept clear for the ghost between its middle and a label, cm. */
 const GHOST_CLEAR_CM = 50;
+/** Half the width of the glasses' window a label should stay inside, degrees. */
+const WINDOW_HALF_DEG = 14.5;
 
 /** A colour for each kind of bar. */
 const KIND_COLOR: { [kind: string]: vec4 } = {
@@ -54,6 +56,11 @@ export interface LadderData {
   /** A rated limit drawn as a tick across the ladder, metres below the deck. */
   limit: number | null;
   floorDepth: number;
+}
+
+/** "Free fall 1.83 m" on two lines: the words, then the number with its unit. */
+function fold(text: string): string {
+  return text.replace(/ (?=\d+\.\d+ m$)/, "\n");
 }
 
 export class FallLadder {
@@ -157,7 +164,7 @@ export class FallLadder {
     const limited = data.limit !== null && revealM >= data.limit;
     if (limited) {
       const l = at(data.limit as number);
-      this.limitTick.set(0, l.add(x(-28)), l.add(x(14)), 3);
+      this.limitTick.set(0, l.add(x(-28)), l.add(x(7)), 3);
     } else {
       this.limitTick.set(0, none, none, 0);
     }
@@ -181,14 +188,27 @@ export class FallLadder {
     const middle = onScreen(ghost).u;
     const side = middle <= 0 ? 1 : -1;
     const flat = data.labels.slice(0, LABEL_SLOTS).map((l) => onScreen(at(l.depth)));
+    const gap = cap * 1.5;
+    // Where the gaze meets the plane, and how far the window reaches either side of it.
+    const gaze = onScreen(head.eye.sub(head.back.uniformScale(100))).u;
+    const half = view.dist * Math.tan((WINDOW_HALF_DEG * Math.PI) / 180);
+    const placed = data.labels.slice(0, LABEL_SLOTS).map((l, i) => {
+      // Between the ghost and the bar when the words fit there, else on the far side;
+      // folded onto two lines when they would run out of the window.
+      const room = (flat[i].u - middle) * side - GHOST_CLEAR_CM - gap;
+      const out = room >= widthOf(l.text, cap) ? -side : side;
+      const start = flat[i].u + out * gap;
+      const over = (start + out * widthOf(l.text, cap) - gaze) * out > half;
+      return { out, start, text: over ? fold(l.text) : l.text };
+    });
+    const tall = placed.some((p) => p.text.indexOf("\n") >= 0);
     const rows = spreadLabels(
       flat.map((f) => f.v),
-      cap * LINE_CAPS,
+      cap * (tall ? LINE_CAPS * 1.7 : LINE_CAPS),
     );
     const none = vec3.zero();
     const onPlane = (u: number, v: number): vec3 =>
       ref.add(view.right.uniformScale(u)).add(view.up.uniformScale(v));
-    const gap = cap * 1.5;
     for (let i = 0; i < LABEL_SLOTS; i++) {
       const l = i < data.labels.length ? data.labels[i] : null;
       if (!l || revealM < l.depth) {
@@ -196,11 +216,8 @@ export class FallLadder {
         this.leaders.set(i, none, none, 0);
         continue;
       }
-      // Between the ghost and the bar when the words fit there, else on the far side.
-      const room = (flat[i].u - middle) * side - GHOST_CLEAR_CM - gap;
-      const out = room >= widthOf(l.text, cap) ? -side : side;
-      const start = flat[i].u + out * gap;
-      this.labels[i].set(l.text, KIND_COLOR[l.kind] ?? COLOR.text);
+      const { out, start, text } = placed[i];
+      this.labels[i].set(text, KIND_COLOR[l.kind] ?? COLOR.text);
       this.labels[i].place(onPlane(start, rows[i]), view, cap, out > 0 ? "left" : "right");
       this.leaders.set(
         i,
