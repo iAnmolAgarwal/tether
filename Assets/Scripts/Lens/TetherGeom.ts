@@ -136,6 +136,16 @@ export class LineMesh {
     }
   }
 
+  /** Filled triangle a-b-c (any winding; the material is two-sided). */
+  addTriangle(a: vec3, b: vec3, c: vec3): void {
+    const n = b.sub(a).cross(c.sub(a));
+    const base = this.count;
+    this.pushVertex(a, n);
+    this.pushVertex(b, n);
+    this.pushVertex(c, n);
+    this.indices.push(base, base + 1, base + 2);
+  }
+
   /** Filled quad a-b-c-d (any winding; the material is two-sided). */
   addQuad(a: vec3, b: vec3, c: vec3, d: vec3): void {
     {

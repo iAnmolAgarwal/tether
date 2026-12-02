@@ -65,6 +65,7 @@ import {
 } from "../Core/index";
 import { TetherSelection } from "./TetherSelection";
 import {
+  deckToLocal,
   deckToWorld,
   editorOverEdge,
   editorSiteOrigin,
@@ -95,7 +96,8 @@ import { COLOR, withAlpha } from "./TetherTheme";
  */
 const SITE_FADE_MARGIN = 4;
 
-/** Measure ray width, cm (thin: it only shows where the head ray lands). */
+/** Where the tether meets the wearer: a point under the head at this height above the deck, metres. */
+const HARNESS_HEIGHT_M = 1.0;
 
 function capitalised(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
@@ -261,6 +263,7 @@ export class TetherMain extends BaseScriptComponent {
   private sceneEdge = false;
   private edgeUp = false;
   private toEdge = Infinity;
+  private onSlab = true;
   private measureViz: TetherMeasureViz | null = null;
   private debugThenDone = false;
   private startTime = 0;
@@ -746,6 +749,7 @@ export class TetherMain extends BaseScriptComponent {
       : { minX: -1e6, maxX: 1e6, minY: DEMO_EDGE.point.y, maxY: 1e6 };
     const st = deckRectStatus(rect, this.wearer);
     this.toEdge = st.onDeck ? st.toEdge : 0;
+    this.onSlab = st.onDeck;
     if (st.onDeck || !Number.isFinite(st.beyondBy)) {
       return null;
     }
@@ -945,6 +949,28 @@ export class TetherMain extends BaseScriptComponent {
     }
   }
 
+  /** The status ring under the wearer and the rope from the chosen anchor to their harness. */
+  private updateTether(camT: Transform): void {
+    if (!this.zoneLine) {
+      return;
+    }
+    this.zoneLine.setOnDeck(this.onSlab);
+    const anchor = this.selection.anchor;
+    if (!this.setup || !anchor || !this.site || !Number.isFinite(this.wearer.x)) {
+      this.zoneLine.hideTether();
+      return;
+    }
+    const outOfReach =
+      this.lastEval !== null &&
+      this.lastEval.failures.some((f) => f.code === "ANCHOR_OUT_OF_REACH");
+    this.zoneLine.setTether(
+      this.site.getAnchorLocal(anchor),
+      deckToLocal(this.wearer, HARNESS_HEIGHT_M),
+      worldToLocal(this.siteRoot, camT.getWorldPosition()),
+      outOfReach,
+    );
+  }
+
   /** Who shows: console or rail row, Replay, the measure ray, ring labels, and the tag-along extents. */
   private updateLayers(camT: Transform): void {
     this.logChip();
@@ -960,6 +986,7 @@ export class TetherMain extends BaseScriptComponent {
     this.placeCard();
     this.updateReplay();
     this.updateMeasureViz();
+    this.updateTether(camT);
     if (this.site) {
       const eye = camT.getWorldPosition();
       // Ring labels name the options during set-up (all three, wherever they are in view).
