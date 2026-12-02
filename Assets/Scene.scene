@@ -1234,6 +1234,8 @@
   ScriptAsset: !<reference> 48a1fb94-78aa-4906-9b7b-8bade7b91363
   ScriptInputsDefault:
     outFromEdgeM: true
+    swingOutM: true
+    swingSeconds: true
     moveSeconds: true
     eyeClearanceCm: true
     nearFadeM: true
@@ -1242,10 +1244,12 @@
     {}
   ScriptInputs:
     "":
-      bodyMaterial: !<reference.Material> 48b481ef-b13b-4309-91e2-86eff2f6a525
       unlitMaterial: !<reference.Material> 48b481ef-b13b-4309-91e2-86eff2f6a525
       cameraObject: !<reference.SceneObject> 00000000-0000-0065-0000-000000000064
       outFromEdgeM: 0.350000
+      swingOutM: 0.220000
+      ladderSideM: 0.400000
+      swingSeconds: 2.400000
       moveSeconds: 0.600000
       eyeClearanceCm: !<float> 40.000000
       nearFadeM: 1.200000

@@ -1,58 +1,100 @@
 /**
- * TetherLifeFigure: the life-size hanging figure below the edge (secondary view).
+ * TetherLifeFigure: the full-size fall ghost below the edge
+ * (docs/overnight/SPEC-1). "See your fall before you take it."
  *
- * Owns: one life-size figure (TetherFigure, "life" detail) placed where the
- * core says the feet end up (Evaluation.figure), pushed a body-depth out from
- * the deck face and facing back towards the deck; the rope from the anchor to
- * the D-ring; the figure turning amber and an amber ring on the floor when the
- * feet pass through the lower floor. Moves between results over 600 ms.
- * Inputs: lit body material, flat material, camera (for the rope's eye gap
- * and the near fade).
- * Depth (round 3): the figure, rope and floor ring are depth tested against
- * the site, so the deck slab and its edge hide whatever is behind them: from
- * the deck it is seen only past and below the edge. They draw after the site
- * and before the interface, and the interface draws without depth, so the
- * figure is never in front of any card, chip or button. Whenever any part of
- * the figure is within `nearFadeM` of the eyes it fades out entirely (so it
- * never fills the view at the start of the fall).
- * Lives under SiteRoot. Must not: compute the feet depth (it comes from Core/evaluate).
+ * Owns: the worker hanging where the core says (under the anchor, a body depth
+ * out from the edge), seen through the roof (TetherGhostBody); the rope from
+ * the anchor to the D-ring; the measured ladder beside it (TetherFallLadder);
+ * the floor target and the result words (TetherGhostMarks); the fall played
+ * once from the core's keyframes; and, for a swing hazard, the ghost swinging
+ * along the edge into the column on a loop. Mint when clear, amber when
+ * failing, red-orange when it hits.
+ * Whenever any part of the body is within `nearFadeM` of the eyes it fades out
+ * (so it never fills the view at the start of the fall). Everything draws after
+ * the site and before the interface.
+ * Inputs: flat material, camera (rope eye gap, near fade, facing the labels).
+ * Lives under SiteRoot. Must not: compute a fall-arrest number (it all comes
+ * from Core through TetherMain).
  */
 import { FallKeyframe, Vec2, vec2 } from "../Core/index";
 import { deckToLocal } from "./TetherSiteMap";
-import { LineMesh, SegmentSet, showMesh, splitAroundPoint } from "./TetherGeom";
-import { FigureParts, buildFigure } from "./TetherFigure";
-import { COLOR, ORDER, child, easeInOut, flatMaterial } from "./TetherTheme";
+import { SegmentSet, showMesh, splitAroundPoint } from "./TetherGeom";
+import { GHOST_ORDER, GhostBody, Tinted, depthSolid, seeThrough } from "./TetherGhostBody";
+import { SwingPlan, ladderBars, planSwing, swingAt, swingRise } from "./TetherGhostLayout";
+import { FallLadder, LadderLabel } from "./TetherFallLadder";
+import { FloorTarget, SwingMarks } from "./TetherGhostMarks";
+import { Head } from "./TetherWorldLabel";
+import { COLOR, child, easeInOut } from "./TetherTheme";
+
+/** What the core's result means for the ghost; every length is the core's. */
+export interface GhostOutcome {
+  /** A check failed. */
+  failing: boolean;
+  /** The fall reaches the floor. */
+  hits: boolean;
+  /** The measured ladder from deck level down, or null for none. */
+  ladder: {
+    segments: { key: string; metres: number; text: string }[];
+    /** The rated free-fall limit, or null. */
+    limit: { metres: number; text: string } | null;
+  } | null;
+  /** The result in large words at the floor ("0.81 m short"), or "". */
+  words: string;
+  /** A swing hazard: the ghost swings along the edge instead of falling. */
+  swing: {
+    /** Swing radius and swing drop from the core, metres. */
+    r: number;
+    drop: number;
+    /** Distance from under the anchor to the column's face, metres, or null. */
+    reach: number | null;
+    /** +1 or -1: the way along the edge the column (or the swing) lies. */
+    side: number;
+    words: string;
+  } | null;
+}
+
+/** The drawn figure's half width, so its side meets the column's face, metres. */
+const HALF_BODY_M = 0.24;
 
 @component
 export class TetherLifeFigure extends BaseScriptComponent {
-  @ui.label(
-    '<span style="color: #60A5FA;">TetherLifeFigure – life-size figure below the edge</span>',
-  )
+  @ui.label('<span style="color: #60A5FA;">TetherLifeFigure – the full-size fall ghost</span>')
   @ui.separator
   @ui.group_start("References")
   @input
-  @hint("Lit material for the body (tinted bone)")
-  bodyMaterial: Material;
-
-  @input
-  @hint("Flat material for the harness, rope and floor ring")
+  @hint("Flat (unlit) material for the ghost, rope, ladder and floor target")
   unlitMaterial: Material;
 
   @input
   @allowUndefined
-  @hint("The camera (head): the rope leaves a gap where it passes the eyes")
+  @hint("The camera (head): the rope leaves a gap round the eyes and the labels face them")
   cameraObject: SceneObject;
   @ui.group_end
   @ui.separator
   @ui.group_start("Settings")
   @input
   @widget(new SliderWidget(0, 1, 0.05))
-  @hint("How far out from the deck face the figure hangs, metres (body depth)")
+  @hint("How far out from the deck face the ghost hangs, metres (body depth)")
   outFromEdgeM: number = 0.35;
 
   @input
+  @widget(new SliderWidget(0, 1, 0.05))
+  @hint("How far out from the deck face the swing is drawn, metres (the column stands on the edge)")
+  swingOutM: number = 0.22;
+
+  @input
+  @widget(new SliderWidget(0.2, 1, 0.05))
+  @hint("The measured ladder stands this far to one side of the ghost, metres")
+  ladderSideM: number = 0.4;
+
+  @input
+  @widget(new SliderWidget(1, 5, 0.1))
+  @hint("Seconds for one loop of the swing")
+  swingSeconds: number = 2.4;
+
+  @input
   @widget(new SliderWidget(0.1, 2, 0.05))
-  @hint("Seconds for the figure to move to a new result (direction: 0.6)")
+  @hint("Seconds for the ghost to move to a new result")
   moveSeconds: number = 0.6;
 
   @input
@@ -62,7 +104,7 @@ export class TetherLifeFigure extends BaseScriptComponent {
 
   @input
   @widget(new SliderWidget(0.5, 3, 0.1))
-  @hint("Fade the figure out while any part of it is closer than this to the eyes, metres")
+  @hint("Fade the body out while any part of it is closer than this to the eyes, metres")
   nearFadeM: number = 1.2;
 
   @input
@@ -70,10 +112,15 @@ export class TetherLifeFigure extends BaseScriptComponent {
   @hint("Seconds the near fade takes")
   fadeSeconds: number = 0.2;
   @ui.group_end
-  private parts: FigureParts | null = null;
-  private ropeObj: SceneObject | null = null;
-  private ringObj: SceneObject | null = null;
-  private ropeSet: SegmentSet | null = null;
+  private root: SceneObject | null = null;
+  private body: GhostBody | null = null;
+  private startBody: GhostBody | null = null;
+  private ladder: FallLadder | null = null;
+  private floor: FloorTarget | null = null;
+  private swingMarks: SwingMarks | null = null;
+  private rope: { set: SegmentSet; tint: Tinted; width: number }[] = [];
+  private outcome: GhostOutcome | null = null;
+  private plan: SwingPlan | null = null;
   private fromDepth = 0;
   private shownDepth = 0;
   private targetDepth = 0;
@@ -82,24 +129,39 @@ export class TetherLifeFigure extends BaseScriptComponent {
   private anchorLocal: vec3 = vec3.zero();
   private floorDepth = 3;
   private visible = false;
-  private ringDepthDrawn = -1;
+  private held = false;
   private fall: FallKeyframe[] = [];
   private fallT = 1;
   private fallSeconds = 2.7;
   private out = 1;
   private fade = 1;
-  private mats: Material[] = [];
   private near = false;
-
   private freezeAt = -1;
+  private swingClock = 0;
+  private impact = -1;
+  private dRingAt: vec3 = vec3.zero();
+  private toneDrawn: vec4 | null = null;
 
-  /** DEBUG staging: hold the fall at a fraction of its length (frame captures only). */
+  onAwake(): void {
+    if (this.unlitMaterial) {
+      this.build();
+    }
+    this.setVisible(false);
+    this.createEvent("UpdateEvent").bind(() => this.tick());
+    this.createEvent("LateUpdateEvent").bind(() => this.draw());
+  }
+
+  /** DEBUG staging: hold the fall, or the swing's loop, at a fraction of its length. */
   debugFreeze(at: number): void {
     this.freezeAt = Math.max(0, Math.min(1, at));
   }
 
-  /** Plays the fall (same keyframes and length as the model): step off, free fall, deceleration, rest. */
+  /**
+   * Plays the fall (the core's keyframes, same length as the model): step off,
+   * free fall, deceleration, rest. A swing starts its loop again.
+   */
   playFall(keys: FallKeyframe[], seconds: number): void {
+    this.swingClock = 0;
     if (keys.length < 2) {
       return;
     }
@@ -107,88 +169,28 @@ export class TetherLifeFigure extends BaseScriptComponent {
     this.fallSeconds = seconds;
     this.fallT = 0;
     this.moveT = 1;
+    this.shownDepth = keys[0].feetDepth;
+    this.out = keys[0].out;
   }
 
-  onAwake(): void {
-    if (this.bodyMaterial && this.unlitMaterial) {
-      this.parts = buildFigure(
-        this.sceneObject,
-        "LifeFigure",
-        this.bodyMaterial,
-        this.unlitMaterial,
-        "life",
-      );
-    }
-    if (this.parts) {
-      // Depth tested: the deck slab hides the figure behind it; drawn after the site.
-      this.depthTested(this.parts.root);
-    }
-    this.ropeObj = child(this.sceneObject, "LifeRope");
-    this.ringObj = child(this.sceneObject, "LifeFloorStrike");
-    this.setVisible(false);
-    this.createEvent("UpdateEvent").bind(() => this.tick());
-    this.createEvent("LateUpdateEvent").bind(() => {
-      if (this.visible) {
-        this.drawRope();
-      }
-    });
-  }
-
-  private depthTested(root: SceneObject): void {
-    const rmv = root.getComponent("Component.RenderMeshVisual") as RenderMeshVisual;
-    if (!isNull(rmv) && rmv.mainMaterial) {
-      rmv.mainMaterial.mainPass.depthTest = true;
-      rmv.setRenderOrder(ORDER.world + 4);
-      this.mats.push(rmv.mainMaterial);
-    }
-    for (let i = 0; i < root.getChildrenCount(); i++) {
-      this.depthTested(root.getChild(i));
-    }
-  }
-
-  /** True while the figure is faded out because part of it is near the eyes. */
-  isFadedNear(): boolean {
-    return this.near;
-  }
-
-  /** Opacity of the figure now (1 shown, 0 faded out). */
-  getOpacity(): number {
-    return this.visible ? this.fade : 0;
-  }
-
-  /** Nearest distance (cm) from the eye to the figure, as a capsule from feet to head with its width. */
-  private nearestCm(eyeWorld: vec3): number {
-    const inv = this.getTransform().getInvertedWorldTransform();
-    const eye = inv.multiplyPoint(eyeWorld);
-    const feet = this.feetLocal();
-    const head = feet.add(new vec3(0, 180, 0));
-    const ab = head.sub(feet);
-    const t = Math.max(0, Math.min(1, eye.sub(feet).dot(ab) / ab.dot(ab)));
-    const closest = feet.add(ab.uniformScale(t));
-    // SiteRoot is unscaled, so local cm are world cm; 30 cm for the body's half width.
-    return Math.max(0, eye.distance(closest) - 30);
-  }
-
-  /** Fades every part of the figure (body, hat, harness, rope, ring) to `a`. */
-  private applyFade(a: number): void {
-    const show = a > 0.01 && !this.held;
-    if (this.parts) this.parts.root.enabled = this.visible && show;
-    if (this.ropeObj) this.ropeObj.enabled = this.visible && show;
-    this.mats.forEach((m) => {
-      const c = m.mainPass.baseColor;
-      m.mainPass.baseColor = new vec4(c.r, c.g, c.b, a);
-      m.mainPass.blendMode = a < 0.999 ? BlendMode.Normal : BlendMode.Disabled;
-      m.mainPass.depthWrite = a >= 0.999;
-    });
-    if (this.ringObj) {
-      this.ringObj.enabled = this.visible && show && this.shownDepth > this.floorDepth + 1e-3;
+  /** What the result means for the ghost; call before setTarget. */
+  setOutcome(outcome: GhostOutcome): void {
+    const wasSwinging = this.isSwinging();
+    this.outcome = outcome;
+    this.toneDrawn = null;
+    const s = outcome.swing;
+    this.plan = s ? planSwing(s.r, s.drop, s.reach, HALF_BODY_M) : null;
+    if (s) {
+      this.fallT = 1;
+      this.out = 1;
+      if (!wasSwinging) this.swingClock = 0;
     }
   }
 
   /**
-   * Places the figure from the core's result.
-   * @param restDeck where the figure comes to rest (deck plane, metres)
-   * @param feetDepthM feet depth below the deck, metres
+   * Places the ghost from the core's result.
+   * @param restDeck the point under the anchor (deck plane, metres)
+   * @param feetDepthM feet depth below the deck at the bottom of the fall, metres
    * @param anchorLocal the anchor point, SiteRoot-local cm
    * @param floorDepthM the lower floor depth in use, metres
    */
@@ -196,7 +198,7 @@ export class TetherLifeFigure extends BaseScriptComponent {
     this.rest = restDeck;
     this.anchorLocal = anchorLocal;
     this.floorDepth = floorDepthM;
-    if (!this.visible) {
+    if (!this.visible || this.isSwinging()) {
       this.shownDepth = feetDepthM;
       this.fromDepth = feetDepthM;
       this.moveT = 1;
@@ -205,157 +207,350 @@ export class TetherLifeFigure extends BaseScriptComponent {
       this.moveT = 0;
     }
     this.targetDepth = feetDepthM;
-    this.redraw();
+    this.layOut();
+    this.draw();
   }
 
   setVisible(on: boolean): void {
     this.visible = on;
     if (on && this.cameraObject) {
       // Decide the near fade before the first frame, so it never flashes in front of the eyes.
-      this.near =
-        this.nearestCm(this.cameraObject.getTransform().getWorldPosition()) < this.nearFadeM * 100;
+      this.pose(0);
+      this.near = this.nearestCm() < this.nearFadeM * 100;
       this.fade = this.near ? 0 : this.fade;
     }
-    this.applyFade(on ? this.fade : 0);
+    this.applyShown();
+    this.draw();
   }
 
   isVisible(): boolean {
     return this.visible;
   }
 
-  /** Steps the figure aside (while Measure is aimed) without changing whether it is shown. */
+  /** Steps the ghost aside (measuring, sources open) without changing whether it is shown. */
   setHeld(held: boolean): void {
     if (held === this.held) {
       return;
     }
     this.held = held;
-    this.applyFade(this.fade);
+    this.applyShown();
   }
 
-  private held = false;
+  /** True while the body is faded out because part of it is near the eyes. */
+  isFadedNear(): boolean {
+    return this.near;
+  }
+
+  /** Opacity of the body now (1 shown, 0 faded out). */
+  getOpacity(): number {
+    return this.visible ? this.fade : 0;
+  }
+
+  /** True when the ghost is on screen: shown and not stepped aside. */
+  isDrawn(): boolean {
+    return this.visible && !this.held;
+  }
+
+  isSwinging(): boolean {
+    return this.outcome !== null && this.outcome.swing !== null;
+  }
+
+  /** The words in large letters: at the floor, or at the swing's strike. */
+  getWords(): string {
+    if (!this.outcome) return "";
+    return this.outcome.swing ? this.outcome.swing.words : this.outcome.words;
+  }
+
+  /** The ladder's labels, from the deck down. */
+  getLadderLabels(): string[] {
+    return this.ladder ? this.ladder.getLabels() : [];
+  }
+
+  /** Feet depth below the deck the ghost is shown at, metres. */
+  getShownFeetDepthM(): number {
+    return this.shownDepth;
+  }
+
+  private build(): void {
+    const base = this.unlitMaterial;
+    this.root = child(this.sceneObject, "Ghost");
+    this.floor = new FloorTarget(this.root, base, GHOST_ORDER);
+    const rope = (name: string, tint: Tinted, width: number, order: number): void => {
+      const set = new SegmentSet(2);
+      showMesh(child(this.root!, name), set.getMesh(), tint.material).setRenderOrder(order);
+      this.rope.push({ set, tint, width });
+    };
+    rope("RopeSeeThrough", seeThrough(base, 0.6), 1.0, GHOST_ORDER + 2);
+    rope("RopeSolid", depthSolid(base), 1.1, GHOST_ORDER + 7);
+    this.startBody = new GhostBody(this.root, "SwingStart", base, {
+      solid: false,
+      fillAlpha: 0.12,
+      outlineAlpha: 0.45,
+      stencil: 2,
+      order: GHOST_ORDER + 2,
+    });
+    this.body = new GhostBody(this.root, "Worker", base, {
+      solid: true,
+      fillAlpha: 0.42,
+      outlineAlpha: 0.95,
+      stencil: 1,
+      order: GHOST_ORDER + 3,
+    });
+    this.ladder = new FallLadder(this.root, base, GHOST_ORDER + 9);
+    this.swingMarks = new SwingMarks(this.root, base, GHOST_ORDER);
+  }
+
+  /** The parts that change only with the result: ladder, floor target, swing path. */
+  private layOut(): void {
+    const o = this.outcome;
+    if (!o || !this.floor || !this.ladder || !this.swingMarks) {
+      return;
+    }
+    const under = deckToLocal(vec2(this.rest.x, this.rest.y - this.outNow()), -this.floorDepth);
+    const color = o.swing ? COLOR.amber : this.toneColor();
+    this.floor.set(under, color, o.hits && !o.swing, o.swing ? "" : o.words);
+    if (o.ladder && !o.swing) {
+      const limit = o.ladder.limit;
+      const labels: LadderLabel[] = [];
+      let at = 0;
+      for (const s of o.ladder.segments) {
+        const end = at + s.metres;
+        // A segment past a rated limit is labelled on its part beyond the limit; a long first
+        // segment near its lower end, closer to the ghost and below the controls.
+        const from = limit && limit.metres > at && limit.metres < end ? limit.metres : at;
+        const below = at >= this.floorDepth - 1e-3;
+        const share = at === 0 ? 0.88 : 0.5;
+        labels.push({
+          depth: from + (end - from) * share,
+          text: s.text,
+          kind: below ? "short" : s.key,
+        });
+        at = end;
+      }
+      if (limit) {
+        labels.push({ depth: limit.metres, text: limit.text, kind: "short" });
+        labels.sort((a, b) => a.depth - b.depth);
+      }
+      this.ladder.setData({
+        bars: ladderBars({
+          segments: o.ladder.segments,
+          floorDepth: this.floorDepth,
+          limit: limit ? limit.metres : null,
+        }),
+        labels,
+        limit: limit ? limit.metres : null,
+        floorDepth: this.floorDepth,
+      });
+    } else {
+      this.ladder.setData(null);
+    }
+    const s = o.swing;
+    this.swingMarks.root.enabled = s !== null;
+    if (this.startBody) this.startBody.root.enabled = s !== null;
+    if (s && this.plan) {
+      const plan = this.plan;
+      const stop = this.swingPoint(plan.end);
+      // On the column's face, level with the worker's chest.
+      const strike = plan.strikes
+        ? new vec3((this.rest.x + s.side * (s.reach as number)) * 100, stop.y - 28, stop.z)
+        : null;
+      this.swingMarks.set(plan, (u) => this.swingPoint(u), strike, s.words);
+      if (this.startBody) {
+        this.startBody.setColor(COLOR.amber);
+        const from = this.swingPoint(-plan.r);
+        this.startBody.hangAt(from, this.tiltAt(from));
+      }
+    }
+  }
+
+  private outNow(): number {
+    return this.isSwinging() ? this.swingOutM : this.outFromEdgeM;
+  }
+
+  /** The D-ring of the swinging ghost `u` metres from under the anchor, local cm. */
+  private swingPoint(u: number): vec3 {
+    const s = this.outcome!.swing!;
+    const feet = this.targetDepth - swingRise(this.plan!, u);
+    return deckToLocal(
+      vec2(this.rest.x + s.side * u, this.rest.y - this.swingOutM),
+      -feet + this.dRingHeightM(),
+    );
+  }
+
+  private dRingHeightM(): number {
+    return this.body ? this.body.dRing.y / 100 : 1.52;
+  }
+
+  /** The angle of the rope from the anchor to a D-ring at `at`, radians. */
+  private tiltAt(at: vec3): number {
+    return Math.atan2(at.x - this.anchorLocal.x, Math.max(1, this.anchorLocal.y - at.y));
+  }
+
+  /** Moves the body to where it is now. */
+  private pose(dt: number): void {
+    if (!this.body || !this.outcome) {
+      return;
+    }
+    if (this.isSwinging() && this.plan) {
+      this.swingClock += dt;
+      let phase = (this.swingClock / Math.max(0.5, this.swingSeconds)) % 1;
+      if (this.freezeAt >= 0) phase = this.freezeAt;
+      const at = swingAt(this.plan, phase);
+      this.impact = at.impact;
+      this.dRingAt = this.swingPoint(at.u);
+      this.shownDepth = this.targetDepth - swingRise(this.plan, at.u);
+      this.body.hangAt(this.dRingAt, this.tiltAt(this.dRingAt));
+    } else {
+      this.impact = -1;
+      const feet = deckToLocal(
+        vec2(this.rest.x, this.rest.y - this.outFromEdgeM * this.out),
+        -this.shownDepth,
+      );
+      this.dRingAt = feet.add(this.body.dRing);
+      this.body.hangAt(this.dRingAt, 0);
+    }
+    const tone = this.toneColor();
+    if (tone !== this.toneDrawn) {
+      this.toneDrawn = tone;
+      this.body.setColor(tone);
+      this.rope.forEach((r) => r.tint.setColor(tone));
+    }
+  }
+
+  private toneColor(): vec4 {
+    const o = this.outcome;
+    if (!o || !o.failing) return COLOR.mint;
+    if (o.swing) return this.impact >= 0 ? COLOR.alert : COLOR.amber;
+    return o.hits ? COLOR.alert : COLOR.amber;
+  }
 
   private tick(): void {
     if (!this.visible) {
       return;
     }
-    // Near fade: any part within nearFadeM of the eyes fades the whole figure out.
+    const dt = getDeltaTime();
+    if (this.fallT < 1) {
+      this.advanceFall(dt);
+    } else if (this.moveT < 1) {
+      this.moveT = Math.min(1, this.moveT + dt / Math.max(0.05, this.moveSeconds));
+      this.shownDepth =
+        this.fromDepth + (this.targetDepth - this.fromDepth) * easeInOut(this.moveT);
+    }
+    this.pose(dt);
+    // Near fade: any part within nearFadeM of the eyes fades the whole body out.
     if (this.cameraObject) {
-      this.near =
-        this.nearestCm(this.cameraObject.getTransform().getWorldPosition()) < this.nearFadeM * 100;
+      this.near = this.nearestCm() < this.nearFadeM * 100;
       const target = this.near ? 0 : 1;
       if (Math.abs(target - this.fade) > 1e-3) {
-        const step = getDeltaTime() / Math.max(0.01, this.fadeSeconds);
+        const step = dt / Math.max(0.01, this.fadeSeconds);
         this.fade =
           target > this.fade ? Math.min(1, this.fade + step) : Math.max(0, this.fade - step);
-        this.applyFade(this.fade);
+        this.applyShown();
       }
     }
-    if (this.fallT < 1) {
-      this.fallT = Math.min(1, this.fallT + getDeltaTime() / Math.max(0.5, this.fallSeconds));
-      if (this.freezeAt >= 0 && this.freezeAt < 1) {
-        this.fallT = Math.min(this.fallT, this.freezeAt);
-      }
-      const keys = this.fall;
-      let i = 0;
-      while (i < keys.length - 2 && this.fallT > keys[i + 1].at) i++;
-      const a = keys[i];
-      const b = keys[Math.min(keys.length - 1, i + 1)];
-      const u = b.at > a.at ? Math.max(0, Math.min(1, (this.fallT - a.at) / (b.at - a.at))) : 1;
-      const e = a.key === "stepOff" ? u * u : easeInOut(u);
-      this.shownDepth = a.feetDepth + (b.feetDepth - a.feetDepth) * e;
-      this.out = a.out + (b.out - a.out) * e;
-      if (this.fallT >= 1) {
-        this.shownDepth = this.targetDepth;
-        this.out = 1;
-      }
-      this.redraw();
-      return;
-    }
-    if (this.moveT >= 1) {
-      return;
-    }
-    this.moveT = Math.min(1, this.moveT + getDeltaTime() / Math.max(0.05, this.moveSeconds));
-    this.shownDepth = this.fromDepth + (this.targetDepth - this.fromDepth) * easeInOut(this.moveT);
-    this.redraw();
   }
 
-  private feetLocal(): vec3 {
-    return deckToLocal(
-      vec2(this.rest.x, this.rest.y - this.outFromEdgeM * this.out),
-      -this.shownDepth,
-    );
+  private advanceFall(dt: number): void {
+    this.fallT = Math.min(1, this.fallT + dt / Math.max(0.5, this.fallSeconds));
+    if (this.freezeAt >= 0 && this.freezeAt < 1) {
+      this.fallT = Math.min(this.fallT, this.freezeAt);
+    }
+    const keys = this.fall;
+    let i = 0;
+    while (i < keys.length - 2 && this.fallT > keys[i + 1].at) i++;
+    const a = keys[i];
+    const b = keys[Math.min(keys.length - 1, i + 1)];
+    const u = b.at > a.at ? Math.max(0, Math.min(1, (this.fallT - a.at) / (b.at - a.at))) : 1;
+    const e = a.key === "stepOff" ? u * u : easeInOut(u);
+    this.shownDepth = a.feetDepth + (b.feetDepth - a.feetDepth) * e;
+    this.out = a.out + (b.out - a.out) * e;
+    if (this.fallT >= 1) {
+      this.shownDepth = this.targetDepth;
+      this.out = 1;
+    }
   }
 
-  private drawRope(): void {
-    if (!this.ropeObj || !this.unlitMaterial || !this.parts) {
+  /** Nearest distance (cm) from the eyes to the body, as a capsule from feet to head with its width. */
+  private nearestCm(): number {
+    if (!this.cameraObject || !this.body) {
+      return Infinity;
+    }
+    const eye = this.eyeLocal();
+    const feet = this.dRingAt.sub(this.body.dRing);
+    const ab = new vec3(0, 180, 0);
+    const t = Math.max(0, Math.min(1, eye.sub(feet).dot(ab) / ab.dot(ab)));
+    // SiteRoot is unscaled, so local cm are world cm; 30 cm for the body's half width.
+    return Math.max(0, eye.distance(feet.add(ab.uniformScale(t))) - 30);
+  }
+
+  private eyeLocal(): vec3 {
+    return this.getTransform()
+      .getInvertedWorldTransform()
+      .multiplyPoint(this.cameraObject.getTransform().getWorldPosition());
+  }
+
+  /** The wearer's head in this object's frame (a stand-in view from the roof with no camera). */
+  private head(): Head {
+    if (!this.cameraObject) {
+      return { eye: new vec3(0, 160, 200), back: new vec3(0, 0.8, 0.6), right: vec3.right() };
+    }
+    const inv = this.getTransform().getInvertedWorldTransform();
+    const t = this.cameraObject.getTransform();
+    return {
+      eye: this.eyeLocal(),
+      back: inv.multiplyDirection(t.forward).normalize(),
+      right: inv.multiplyDirection(t.right).normalize(),
+    };
+  }
+
+  /** Shows or hides the whole ghost and fades the body, rope and floor ring by the near fade. */
+  private applyShown(): void {
+    if (this.root) this.root.enabled = this.visible && !this.held;
+    if (!this.body || !this.floor) {
       return;
     }
-    if (!this.ropeSet) {
-      this.ropeSet = new SegmentSet(2);
-      showMesh(
-        this.ropeObj,
-        this.ropeSet.getMesh(),
-        this.track(flatMaterial(this.unlitMaterial, COLOR.ice)),
-      ).setRenderOrder(ORDER.world + 4);
+    const solid = this.fade > 0.01;
+    this.body.root.enabled = solid;
+    this.body.setFade(this.fade);
+    this.rope.forEach((r) => r.tint.setFade(this.fade));
+    this.floor.setFade(this.fade);
+  }
+
+  /** Everything that depends on where the eyes are: the rope, the labels, the marks. */
+  private draw(): void {
+    const o = this.outcome;
+    if (!this.visible || this.held || !o || !this.floor || !this.ladder || !this.swingMarks) {
+      return;
     }
-    const dRing = this.feetLocal().add(this.parts.dRing);
-    const eyeWorld = this.cameraObject ? this.cameraObject.getTransform().getWorldPosition() : null;
-    const eye = eyeWorld
-      ? this.getTransform().getInvertedWorldTransform().multiplyPoint(eyeWorld)
-      : null;
-    // Draw the rope only from deck level down: above the deck it would pass right in front of the eyes.
-    let from = this.anchorLocal;
-    if (from.y > 0 && dRing.y < 0) {
-      from = vec3.lerp(from, dRing, from.y / (from.y - dRing.y));
+    const head = this.head();
+    this.drawRope(this.cameraObject ? head.eye : null);
+    const landed = this.fallT >= 1 || (o.hits && this.shownDepth >= this.floorDepth - 1e-3);
+    const dt = getDeltaTime();
+    this.floor.update(head, landed, dt);
+    if (o.swing && this.plan) {
+      const low = this.swingPoint(this.plan.end).sub(this.body!.dRing);
+      low.x = this.rest.x * 100 + o.swing.side * this.plan.end * 50;
+      this.swingMarks.update(head, this.impact, low.add(new vec3(0, -25, 0)), dt);
+    } else {
+      // The ladder stands towards +x: the ghost's right as seen from the roof.
+      this.ladder.update(
+        deckToLocal(vec2(this.rest.x + this.ladderSideM, this.rest.y - this.outFromEdgeM), 0),
+        this.dRingAt.add(new vec3(0, -50, 0)),
+        head,
+        this.fallT >= 1 ? Infinity : this.shownDepth,
+      );
     }
+  }
+
+  private drawRope(eye: vec3 | null): void {
+    const parts = splitAroundPoint(this.anchorLocal, this.dRingAt, eye, this.eyeClearanceCm);
     const none = vec3.zero();
-    this.ropeSet.set(0, none, none, 0);
-    this.ropeSet.set(1, none, none, 0);
-    // With the D-ring hidden under the roof (the line of sight to it crosses the deck), the
-    // rope would only be a stray stub at the lip: draw none.
-    const underRoof =
-      eye !== null &&
-      eye.y > 0 &&
-      dRing.y < 0 &&
-      eye.z + ((dRing.z - eye.z) * eye.y) / (eye.y - dRing.y) > 0;
-    if (!underRoof) {
-      const parts = splitAroundPoint(from, dRing, eye, this.eyeClearanceCm);
-      parts.forEach((p, k) => this.ropeSet!.set(k, p[0], p[1], 0.4));
-    }
-    this.ropeSet.commit();
-  }
-
-  private track(m: Material): Material {
-    this.mats.push(m);
-    return m;
-  }
-
-  private redraw(): void {
-    const feet = this.feetLocal();
-    const through = this.shownDepth > this.floorDepth + 1e-3;
-    if (this.parts) {
-      this.parts.root.getTransform().setLocalPosition(feet);
-      const c = through ? COLOR.amber : COLOR.bone;
-      this.parts.body.mainPass.baseColor = new vec4(c.r, c.g, c.b, this.fade);
-    }
-    this.drawRope();
-    if (this.ringObj && this.unlitMaterial) {
-      if (this.ringDepthDrawn !== this.floorDepth) {
-        this.ringDepthDrawn = this.floorDepth;
-        const ring = new LineMesh();
-        ring.addRing(
-          deckToLocal(vec2(this.rest.x, this.rest.y - this.outFromEdgeM), -this.floorDepth + 0.02),
-          vec3.up(),
-          30,
-          2.5,
-        );
-        showMesh(
-          this.ringObj,
-          ring.build(),
-          this.track(flatMaterial(this.unlitMaterial, COLOR.amber)),
-        ).setRenderOrder(ORDER.world + 5);
+    for (const r of this.rope) {
+      for (let k = 0; k < 2; k++) {
+        const p = k < parts.length ? parts[k] : null;
+        r.set.set(k, p ? p[0] : none, p ? p[1] : none, p ? r.width : 0);
       }
-      this.ringObj.enabled = this.visible && through && this.fade > 0.01;
+      r.set.commit();
     }
   }
 }

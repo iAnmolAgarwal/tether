@@ -218,6 +218,23 @@ const PRESETS: { [name: string]: CapturePreset } = {
   },
   edgeLeft: { x: -2.8, y: 1.0, yaw: 0, pitch: 20 },
   cautionLeft: { x: -2.25, y: 1.0, yaw: 0, pitch: 20 },
+  // World view (docs/progress/v10): the full-size ghost seen through and past the roof, and
+  // the tether from the post.
+  ghostShort: { x: -0.45, y: 0.8, yaw: 22, pitch: 69, anchor: "POST", rope: "LANYARD" },
+  ghostClear: { x: -0.45, y: 0.8, yaw: 22, pitch: 69, anchor: "BEAM", rope: "LIFELINE" },
+  ghostFree: { x: -0.45, y: 0.8, yaw: 22, pitch: 69, anchor: "FOOT", rope: "LANYARD" },
+  ghostEdge: { x: -0.35, y: 0.3, yaw: 18, pitch: 72, anchor: "POST", rope: "LANYARD" },
+  ghostSwing: {
+    x: 0.6,
+    y: 1.1,
+    yaw: -22,
+    pitch: 62,
+    anchor: "BEAM",
+    rope: "LIFELINE",
+    freezeAnim: "swing",
+    freeze: 0.7,
+  },
+  tetherPost: { x: 0.7, y: 1.3, yaw: -32, pitch: 34, anchor: "POST", rope: "LANYARD" },
   zoneOutside: { x: 1.4, y: 0.4, yaw: -110, pitch: 62, anchor: "BEAM", rope: "LIFELINE" },
 };
 

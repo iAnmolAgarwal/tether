@@ -212,6 +212,16 @@ export class TetherZoneLine extends BaseScriptComponent {
   }
 
   /**
+   * Looking down over the edge: the fill, the status ring and the tether step
+   * back, so the ghost below reads through them. The rim stays as it is.
+   */
+  setLookingOver(over: boolean): void {
+    this.lookingOver = over;
+  }
+
+  private lookingOver = false;
+
+  /**
    * The rope from the anchor to the wearer's harness, SiteRoot-local cm. Call
    * every frame while a set-up exists; segments are rewritten in place.
    * @param eye the eyes, SiteRoot-local cm (the rope leaves a gap round them)
@@ -246,7 +256,7 @@ export class TetherZoneLine extends BaseScriptComponent {
     for (let i = 0; i < TETHER_SEGMENTS; i++) {
       const p = i < pieces.length ? pieces[i] : null;
       this.coreSet.set(i, p ? p[0] : none, p ? p[1] : none, p ? this.tetherCm : 0);
-      this.glowSet.set(i, p ? p[0] : none, p ? p[1] : none, p ? this.tetherCm * 3.2 : 0);
+      this.glowSet.set(i, p ? p[0] : none, p ? p[1] : none, p ? this.tetherCm * 2.8 : 0);
     }
     this.coreSet.commit();
     this.glowSet.commit();
@@ -385,14 +395,15 @@ export class TetherZoneLine extends BaseScriptComponent {
   private paint(): void {
     const color = this.statusColor();
     const lost = this.mode === "lost";
-    this.tint(this.fill, color, this.amber ? FILL_WARN : FILL_SAFE);
+    const quiet = this.lookingOver ? 1 : 0;
+    this.tint(this.fill, color, (this.amber ? FILL_WARN : FILL_SAFE) * (1 - 0.35 * quiet));
     this.tint(this.line, color, lost ? 0.4 : 1);
     this.tint(this.fenceLow, color, FENCE_LOW);
     this.tint(this.fenceHigh, color, FENCE_HIGH);
-    this.tint(this.footRing, color, 0.95);
-    this.tint(this.footDisc, color, 0.14);
-    this.tint(this.tetherCore, mix(color, COLOR.text, 0.25), 1);
-    this.tint(this.tetherGlow, color, 0.28);
+    this.tint(this.footRing, color, 0.7 - 0.38 * quiet);
+    this.tint(this.footDisc, color, 0.1 - 0.06 * quiet);
+    this.tint(this.tetherCore, mix(color, COLOR.text, 0.25), 1 - 0.66 * quiet);
+    this.tint(this.tetherGlow, color, 0.2 - 0.17 * quiet);
     const here = !lost && this.onDeck && Number.isFinite(this.wearer.x);
     if (here) {
       const at = deckToLocal(this.wearer, 0).add(new vec3(0, this.liftCm + 0.4, 0));
@@ -433,7 +444,7 @@ export class TetherZoneLine extends BaseScriptComponent {
       circle.push(new vec3(Math.cos(a) * this.footRingCm, 0, Math.sin(a) * this.footRingCm));
     }
     const ring = new LineMesh();
-    ring.addFlatRibbon(circle, 2.5, vec3.up(), true);
+    ring.addFlatRibbon(circle, 1.8, vec3.up(), true);
     this.draw(this.footRing, ring);
     const disc = new LineMesh();
     disc.addDisc(vec3.zero(), vec3.up(), this.footRingCm - 1.25, n);
