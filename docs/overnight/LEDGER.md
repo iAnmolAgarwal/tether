@@ -48,3 +48,25 @@ Read this first after any restart, compaction or usage-limit reset. Brief: `docs
 ## Log
 - 04:20 disk cleanup agent started (caches only). Preview switched to Evening Outdoor (far better contrast). Lens Studio preview panel is 'Preview 2'.
 - 04:05 setup. Baseline today: Design 4.5, Technical 7.5, Innovation 8, Presentation 0. LEAF 7/7, unit 64/64.
+
+## Handover (written 04:15 IST before compaction)
+
+### Running now
+- Builder agent (Sonnet 5.5): `SPEC-1-world-view.md` (safe-zone fill, tether, see-through fall ghost, swing arc). Sole Lens Studio driver until it reports.
+- Disk cleanup agent (Sonnet 5.5): caches only. Relay its report to the owner (free space before/after, candidates needing their OK).
+- Cron job edf04e31 (:11 and :41). Coffee on. Mac on charger since about 04:12.
+
+### Learned this session (details not obvious from code)
+- Judges, from the build session recording: design = not a website in front of your face, comfortable range, gets out of the way, uses all three glasses abilities; technical = pushed Lens Studio past the easy version; innovation = the architect judge's most valued; presentation = app within 10 s, preview recording mandatory, TTS fine.
+- Evening Outdoor preview scene fixes contrast and the black gaps. Preview panel is "Preview 2"; if captures come out tall and narrow, widen it by dragging its left edge (computer-use app_drag on Lens Studio, granted this session).
+- Lens Studio was switched with Editor API `model.openProject`; the MCP connection survives. `~/rdj` (main checkout) is untouched.
+- Baseline faults seen live: zone line z-fight (liftCm 1.5 equals deck lift), life-size figure reads as a white disc and is barely visible, opening view is mostly sky, placeholder voice clips, lensName still "SpecsBaseTemplate".
+- Plan limits (Pro): 5-hour window resets about 07:10 IST; weekly 8% used at 04:05.
+
+### Queue after the builder
+1. Inspect its captures personally; send fixes back to the same agent.
+2. Spec 2: opening frame (start pitch, anchors readable in the world and linked to console), stand-in site readability on the evening scene (deck tone, outlines on column, post, gantry), edge warnings matching the drawn deck.
+3. Voice lines to replace placeholders (macOS `say`; check voices `say -v '?'`), decide fate of the flat section model, shorten sources pages, rename the Lens.
+4. State matrix to docs/progress/v10, then Gemini judge + cold test (docs/reviews/README.md; re-add the agy lens-studio MCP token from .mcp.json if calls fail) using the judges' words; record scores here.
+5. README "For judges", Devpost description, video shot list, draft post for the 22:30 IST live review (owner posts it).
+6. Merge to main when everything passes, final report. Do not start the video.
