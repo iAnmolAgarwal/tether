@@ -19,7 +19,7 @@ import { COLOR, child } from "./TetherTheme";
 const BAR_SLOTS = 10;
 const LABEL_SLOTS = 8;
 const TICK_SLOTS = BAR_SLOTS + 2;
-const BAR_CM = 5.5;
+const BAR_CM = 4.5;
 /** Gap left at each join between bars, cm. */
 const JOIN_CM = 3;
 /** Label cap height as an angle, degrees. */
