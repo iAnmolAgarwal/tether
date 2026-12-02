@@ -398,6 +398,18 @@ export class LineMesh {
     return out;
   }
 
+  /** Adds every triangle of `other` to this mesh. */
+  append(other: LineMesh): void {
+    const base = this.count;
+    for (const v of other.verts) {
+      this.verts.push(v);
+    }
+    for (const i of other.indices) {
+      this.indices.push(base + i);
+    }
+    this.count += other.count;
+  }
+
   isEmpty(): boolean {
     return this.count === 0;
   }

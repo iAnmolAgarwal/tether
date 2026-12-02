@@ -1,0 +1,112 @@
+/**
+ * TetherWorldLabel: text that stands in the world beside the fall ghost and
+ * faces the wearer. Plain module.
+ *
+ * Owns: the view basis at a point (facing the wearer, screen right, screen
+ * up), and a label that holds a readable angle at any distance. Labels turn
+ * with the head's heading and also lean back with its pitch: from the roof the
+ * ghost is seen from almost straight above, where upright text would be edge-on,
+ * and text turned towards the eyes point by point would roll on screen. They
+ * stay level (never roll with the head).
+ * Positions are in the host's local frame (SiteRoot's, so +Y is up).
+ */
+import { CHAR_WIDTH_PER_CAP, ORDER, child, makeText, setTextColor } from "./TetherTheme";
+
+/** The cap height a label's text is made at; the object is scaled to the size wanted, cm. */
+const BASE_CAP = 10;
+/** The smallest cap height drawn in the world, cm. */
+const MIN_CAP_CM = 4.5;
+
+export interface View {
+  toEye: vec3;
+  right: vec3;
+  up: vec3;
+  /** Distance from the eyes, cm. */
+  dist: number;
+}
+
+/** The wearer's head, in the host's local frame. */
+export interface Head {
+  eye: vec3;
+  /** Unit vector out of the back of the head (against the gaze). */
+  back: vec3;
+  /** The head's right (need not be level). */
+  right: vec3;
+}
+
+/** The directions a flat thing at `at` needs to sit level and square to the gaze. */
+export function viewFrom(head: Head, at: vec3): View {
+  const flat = new vec3(head.right.x, 0, head.right.z);
+  const level = flat.length > 1e-3 ? flat.normalize() : vec3.right();
+  const up = head.back.cross(level).normalize();
+  return {
+    toEye: level.cross(up).normalize(),
+    right: level,
+    up,
+    dist: Math.max(1, head.eye.distance(at)),
+  };
+}
+
+/** Average width of a label's character in cap heights (as TetherTheme measured). */
+export function widthOf(text: string, cap: number): number {
+  return text.length * CHAR_WIDTH_PER_CAP * cap;
+}
+
+/** The cap height that holds `degrees` at `dist` cm, never under the smallest, cm. */
+export function capAt(dist: number, degrees: number): number {
+  return Math.max(MIN_CAP_CM, dist * Math.tan((degrees * Math.PI) / 180));
+}
+
+type Align = "left" | "center" | "right";
+
+export class WorldLabel {
+  readonly obj: SceneObject;
+  private text: Text;
+  private align: Align = "center";
+  private color: vec4 | null = null;
+
+  constructor(parent: SceneObject, name: string, order: number = ORDER.worldLabel) {
+    this.obj = child(parent, name);
+    this.text = makeText(this.obj, " ", { capCm: BASE_CAP, align: "center", order });
+    this.obj.enabled = false;
+  }
+
+  set(content: string, color: vec4): void {
+    if (this.text.text !== content) {
+      this.text.text = content;
+    }
+    if (this.color !== color) {
+      this.color = color;
+      setTextColor(this.text, color);
+    }
+  }
+
+  getText(): string {
+    return this.text.text;
+  }
+
+  hide(): void {
+    this.obj.enabled = false;
+  }
+
+  /** Shows the label with its aligned edge (or centre) at `at`, facing the eyes, `cap` cm tall. */
+  place(at: vec3, view: View, cap: number, align: Align = "center"): void {
+    if (align !== this.align) {
+      this.align = align;
+      const x0 = align === "center" ? -0.005 : align === "right" ? -0.01 : 0;
+      this.text.horizontalAlignment =
+        align === "center"
+          ? HorizontalAlignment.Center
+          : align === "right"
+            ? HorizontalAlignment.Right
+            : HorizontalAlignment.Left;
+      this.text.layoutRect = Rect.create(x0, x0 + 0.01, -0.01, 0.01);
+    }
+    const t = this.obj.getTransform();
+    t.setLocalPosition(at);
+    t.setLocalRotation(quat.lookAt(view.toEye, view.up));
+    const k = cap / BASE_CAP;
+    t.setLocalScale(new vec3(k, k, k));
+    this.obj.enabled = true;
+  }
+}

@@ -32,9 +32,11 @@ import {
   DemoAnchor,
   Evaluation,
   FIXED_LINES,
+  FallKeyframe,
   Failure,
   SetupOption,
   MessageCode,
+  Settings,
   Setup,
   SourcesPage,
   WorkZone,
@@ -55,6 +57,7 @@ import {
   formatConsequence,
   formatFix,
   formatMetresDown,
+  formatMetresUp,
   formatSegmentMetres,
   formatSpare,
   readingPages,
@@ -79,7 +82,7 @@ import { TetherGlanceCue } from "./TetherGlanceCue";
 import { TetherCardUI } from "./TetherCardUI";
 import { TetherSourcesUI } from "./TetherSourcesUI";
 import { TetherZoneLine } from "./TetherZoneLine";
-import { TetherLifeFigure } from "./TetherLifeFigure";
+import { GhostOutcome, TetherLifeFigure } from "./TetherLifeFigure";
 import { TetherSectionModel } from "./TetherSectionModel";
 import { TetherAudio } from "./TetherAudio";
 import { TetherOffscreenCue } from "./TetherOffscreenCue";
@@ -269,6 +272,10 @@ export class TetherMain extends BaseScriptComponent {
   private startTime = 0;
   private lastDetail = "";
   private lastFigureKey = "";
+  private ghostKey = "";
+  /** The set-up whose fall the ghost has already played. */
+  private ghostPlayed = "";
+  private ghostFall: FallKeyframe[] = [];
   private lastEval: Evaluation | null = null;
   private lastInside = false;
   private clearCardDue = false;
@@ -395,7 +402,8 @@ export class TetherMain extends BaseScriptComponent {
     if (this.zoneLine) this.zoneLine.hide();
     if (this.card) this.card.hideNow();
     if (this.section) this.section.reset();
-    if (this.lifeFigure) this.lifeFigure.setVisible(false);
+    this.hideGhost();
+    this.ghostPlayed = "";
     if (this.site) {
       this.site.setColumnHighlight(false);
       this.site.setChosenAnchor(null);
@@ -546,7 +554,7 @@ export class TetherMain extends BaseScriptComponent {
       if (preset.page) this.debugStartSourcesPage = preset.page;
       if (preset.freezeAnim && preset.freeze !== undefined) {
         if (this.section) this.section.debugFreeze(preset.freezeAnim, preset.freeze);
-        if (this.lifeFigure && preset.freezeAnim === "fall") {
+        if (this.lifeFigure && preset.freezeAnim !== "rise") {
           this.lifeFigure.debugFreeze(preset.freeze);
         }
         if (this.card && preset.freezeAnim === "rise") {
@@ -835,6 +843,7 @@ export class TetherMain extends BaseScriptComponent {
     this.lastPrimary = ev.primary;
     this.lastDetail = detail;
     this.updateFigures(ev);
+    this.updateGhost(ev);
     this.updateClearCard(ev, detail, detailChanged);
     this.updateCue(slabOff, ev);
     // The model shown with "Clear" leaves after a few seconds.
@@ -859,7 +868,7 @@ export class TetherMain extends BaseScriptComponent {
     if (first) {
       if (this.audio) this.audio.announce("BEYOND_EDGE");
       if (this.section) this.section.setVisible(false);
-      if (this.lifeFigure) this.lifeFigure.setVisible(false);
+      this.hideGhost();
       if (this.zoneLine) this.zoneLine.setAmber(true);
       this.lastEval = ev;
       this.log("past the slab's edge: " + off.beyondBy.toFixed(2) + " m");
@@ -955,6 +964,7 @@ export class TetherMain extends BaseScriptComponent {
       return;
     }
     this.zoneLine.setOnDeck(this.onSlab);
+    this.zoneLine.setLookingOver(this.lookingOver);
     const anchor = this.selection.anchor;
     if (!this.setup || !anchor || !this.site || !Number.isFinite(this.wearer.x)) {
       this.zoneLine.hideTether();
@@ -1163,7 +1173,6 @@ export class TetherMain extends BaseScriptComponent {
       });
       this.section.setVisible(true);
       this.modelUntil = -1;
-      if (this.lifeFigure) this.lifeFigure.setVisible(false);
       return;
     }
     if (freeFallTooLong && ev.freeFall) {
@@ -1176,12 +1185,10 @@ export class TetherMain extends BaseScriptComponent {
       });
       this.section.setVisible(true);
       this.modelUntil = -1;
-      if (this.lifeFigure) this.lifeFigure.setVisible(false);
       return;
     }
     if (!showSide || !ev.figure || !ev.clearance) {
       this.section.setVisible(false);
-      if (this.lifeFigure) this.lifeFigure.setVisible(false);
       return;
     }
     const segments = clearanceBreakdown(ev, settings).map((s) => ({
@@ -1215,29 +1222,145 @@ export class TetherMain extends BaseScriptComponent {
     this.modelUntil = isShort
       ? -1
       : getTime() + this.clearModelSeconds + (how === "rise" ? 1 : how === "fall" ? 2.7 : 0);
-    if (this.lifeFigure && this.site) {
-      this.lifeFigure.setTarget(
-        ev.figure.restPosition,
-        ev.figure.feetDepthBelowDeck,
-        this.site.getAnchorLocal(this.selection.anchor),
-        settings.deckHeight,
-      );
-      this.lifeFigure.setVisible(isShort);
-      if (isShort && how === "fall") {
-        this.lifeFigure.playFall(timeline, this.section.fallSeconds);
-      }
+  }
+
+  /**
+   * The full-size ghost: shown for every computed outcome (clear, short, free
+   * fall too long, swing hazard), hidden when the core gives no numbers (a
+   * refused pairing, lost position) or the wearer is off the deck. The fall
+   * plays once per set-up.
+   */
+  private updateGhost(ev: Evaluation): void {
+    const figure = this.lifeFigure;
+    const anchor = this.selection.anchor;
+    if (!figure || !this.site || !this.setup || !anchor) {
+      return;
+    }
+    const settings = resolveSettings(this.selection.toSettings());
+    const shown = this.ghostFor(ev, settings);
+    if (!shown) {
+      this.hideGhost();
+      return;
+    }
+    const o = shown.outcome;
+    const key = [
+      anchor,
+      settings.deckHeight,
+      shown.feet.toFixed(2),
+      o.failing,
+      o.hits,
+      o.words,
+      o.ladder ? o.ladder.segments.map((s) => s.text).join(",") : "",
+      o.swing ? [o.swing.r.toFixed(2), o.swing.side, o.swing.words].join(",") : "",
+    ].join("|");
+    const fresh = this.selection.key() !== this.ghostPlayed;
+    if (key === this.ghostKey && !fresh) {
+      return;
+    }
+    this.ghostKey = key;
+    this.ghostFall = shown.fall;
+    figure.setOutcome(o);
+    figure.setTarget(
+      this.setup.anchor.position,
+      shown.feet,
+      this.site.getAnchorLocal(anchor),
+      settings.deckHeight,
+    );
+    if (fresh) {
+      this.ghostPlayed = this.selection.key();
+      figure.playFall(shown.fall, this.fallSeconds());
+    }
+    if (!figure.isVisible()) {
+      figure.setVisible(true);
     }
   }
 
-  private replayFall(): void {
-    const ev = this.lastEval;
-    if (!ev || !this.lifeFigure || !this.lifeFigure.isVisible()) {
-      return;
+  /** The ghost's picture of one result: every number and word from the core, or null for none. */
+  private ghostFor(
+    ev: Evaluation,
+    settings: Settings,
+  ): { outcome: GhostOutcome; feet: number; fall: FallKeyframe[] } | null {
+    if (ev.primary === "FREE_FALL_TOO_LONG" && ev.freeFall) {
+      const { freeFall, limit } = ev.freeFall;
+      const hits = freeFall > settings.deckHeight;
+      const feet = Math.min(freeFall, settings.deckHeight);
+      return {
+        feet,
+        fall: [
+          { key: "stepOff", at: 0, feetDepth: 0, out: 0 },
+          { key: "taut", at: 0.75, feetDepth: feet, out: 1 },
+          { key: "rest", at: 1, feetDepth: feet, out: 1 },
+        ],
+        outcome: {
+          failing: true,
+          hits,
+          words: hits ? "Hits the floor" : "",
+          swing: null,
+          ladder: {
+            segments: [
+              { key: "freeFall", metres: freeFall, text: "Free fall " + formatMetresUp(freeFall) },
+            ],
+            limit: { metres: limit, text: "Rated limit " + formatMetresDown(limit) },
+          },
+        },
+      };
     }
-    this.lifeFigure.playFall(
-      fallTimeline(ev, resolveSettings(this.selection.toSettings())),
-      this.section ? this.section.fallSeconds : 2.7,
-    );
+    const c = ev.clearance;
+    if (!ev.figure || !c || ev.primary === "BEYOND_EDGE" || !this.setup) {
+      return null;
+    }
+    let swing: GhostOutcome["swing"] = null;
+    if (ev.primary === "SWING_HAZARD" && ev.swing) {
+      const hit = ev.hazardObstacle;
+      const from = this.setup.anchor.position;
+      // Towards the column; with none, away from the side the wearer stands on.
+      const side = hit ? (hit.position.x < from.x ? -1 : 1) : this.wearer.x > from.x ? -1 : 1;
+      swing = {
+        r: ev.swing.r,
+        drop: ev.swing.drop,
+        reach: hit ? hit.reachedAtR : null,
+        side,
+        words: hit
+          ? capitalised(hit.label ? hit.label : "obstacle") + " strike"
+          : "Swing drop " + formatMetresUp(ev.swing.drop),
+      };
+    }
+    return {
+      feet: ev.figure.feetDepthBelowDeck,
+      fall: fallTimeline(ev, settings),
+      outcome: {
+        failing: ev.status !== "clear",
+        hits: c.feetBelowFloorBy > 0,
+        words: c.passes ? formatSpare(c.spare) : formatMetresUp(c.shortBy) + " short",
+        swing,
+        ladder: {
+          segments: clearanceBreakdown(ev, settings).map((s) => ({
+            key: s.key,
+            metres: s.metres,
+            text:
+              s.key === "freeFall"
+                ? "Free fall " + formatMetresUp(s.metres)
+                : formatSegmentMetres(s),
+          })),
+          limit: null,
+        },
+      },
+    };
+  }
+
+  private hideGhost(): void {
+    this.ghostKey = "";
+    if (this.lifeFigure) this.lifeFigure.setVisible(false);
+  }
+
+  private fallSeconds(): number {
+    return this.section ? this.section.fallSeconds : 2.7;
+  }
+
+  private replayFall(): void {
+    if (this.lifeFigure && this.lifeFigure.isVisible()) {
+      this.lifeFigure.playFall(this.ghostFall, this.fallSeconds());
+    }
   }
 
   /**
@@ -1380,7 +1503,7 @@ export class TetherMain extends BaseScriptComponent {
     const hit = on ? this.castMeasureRay() : null;
     const aiming = hit !== null && hit.kind === "floor";
     if (this.rail) this.rail.setAiming(aiming);
-    if (this.lifeFigure) this.lifeFigure.setHeld(aiming);
+    if (this.lifeFigure) this.lifeFigure.setHeld(on || this.selection.sourcesOpen);
     if (!this.measureViz) {
       return;
     }
