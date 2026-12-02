@@ -62,6 +62,7 @@ Stop rule: `BRIEF.md` item 6. The final report lists what is still weak.
 - Share repo with testing@devpost.com and jholmes@devpost.com; record and upload video; submit.
 
 ## Log
+- 04:22 disk cleanup finished: about 11.1 to 16.3 GiB free. Owner: "dont delete sublime" (only `Caches/Sublime Text/Cache`, 13.5 MB, had gone; never touch Sublime again). Larger candidates need the owner's OK; delete none unattended.
 - 04:20 after compaction the owner said: resume, work unattended, "verify with something other than your own opinion, fix and repeat until done, then report what is still weak". 5-hour usage 73% (resets 07:10 IST), weekly 10%: the main session does no heavy work beside the builder until the reset.
 - 04:20 disk cleanup agent started (caches only). Preview switched to Evening Outdoor (far better contrast). Lens Studio preview panel is 'Preview 2'.
 - 04:05 setup. Baseline today: Design 4.5, Technical 7.5, Innovation 8, Presentation 0. LEAF 7/7, unit 64/64.
