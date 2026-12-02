@@ -124,8 +124,11 @@ export class FloorTarget {
     this.tints.forEach((t) => t.setFade(a));
   }
 
-  /** @param landed the fall has reached its end (or the floor): the strike and the words show */
-  update(head: Head, landed: boolean, dt: number): void {
+  /**
+   * @param landed the fall has reached its end (or the floor): the strike and the words show
+   * @param read the wearer is looking towards it
+   */
+  update(head: Head, landed: boolean, dt: number, read: boolean): void {
     this.clock += dt;
     const striking = this.hit && landed;
     this.outer.enabled = striking;
@@ -146,7 +149,7 @@ export class FloorTarget {
         this.text === "" ? null : towardsFeet(viewFrom(head, this.centre)),
       );
     }
-    if (!landed || this.text === "") {
+    if (!landed || !read || this.text === "") {
       this.words.hide();
       return;
     }
@@ -258,7 +261,7 @@ export class SwingMarks {
   }
 
   /** @param impact 0..1 while the ghost is held on the column, else -1 */
-  update(head: Head, impact: number, wordsAt: vec3, dt: number): void {
+  update(head: Head, impact: number, wordsAt: vec3, dt: number, read: boolean): void {
     this.clock += dt;
     const struck = this.strikeAt !== null && impact >= 0;
     this.spikes.enabled = struck;
@@ -268,6 +271,10 @@ export class SwingMarks {
       if (struck) {
         burst(this.spikeSet, this.strikeAt, view.right, view.up, 14, 22, (impact * 2.2) % 1, 4);
       }
+    }
+    if (!read) {
+      this.words.hide();
+      return;
     }
     // The words stay up through the whole loop, so a single glance reads them.
     view = viewFrom(head, wordsAt);

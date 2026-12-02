@@ -958,13 +958,18 @@ export class TetherMain extends BaseScriptComponent {
     }
   }
 
+  /** Looking down at the ghost below the edge. */
+  private watchingGhost(): boolean {
+    return this.lookingOver && !!this.lifeFigure && this.lifeFigure.isWatched();
+  }
+
   /** The status ring under the wearer and the rope from the chosen anchor to their harness. */
   private updateTether(camT: Transform): void {
     if (!this.zoneLine) {
       return;
     }
     this.zoneLine.setOnDeck(this.onSlab);
-    this.zoneLine.setLookingOver(this.lookingOver);
+    this.zoneLine.setLookingOver(this.watchingGhost());
     const anchor = this.selection.anchor;
     if (!this.setup || !anchor || !this.site || !Number.isFinite(this.wearer.x)) {
       this.zoneLine.hideTether();
@@ -1390,8 +1395,8 @@ export class TetherMain extends BaseScriptComponent {
       const r = this.site.getDeckRect();
       const middle = vec2((r.minX + r.maxX) / 2, (r.minY + r.maxY) / 2);
       this.cue.setTarget(deckToWorld(this.siteRoot, middle, headHeight), "Away from edge");
-    } else if (obstacle && !(this.lookingOver && this.lifeFigure?.isDrawn())) {
-      // Looking over the edge, the ghost swinging into the column says it in the world.
+    } else if (obstacle && !this.watchingGhost()) {
+      // Looking at the ghost swinging into the column, it says so in the world.
       this.cue.setTarget(
         deckToWorld(this.siteRoot, obstacle.position, headHeight),
         capitalised(obstacle.label ? obstacle.label : "obstacle") + " strike",

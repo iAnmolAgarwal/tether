@@ -43,6 +43,8 @@ export class TetherStartOver extends Scenario {
     expect(t.rail.getOpenChip()).toBe("ANCHOR");
     expect(t.card.isShowing()).toBe(false);
     expect(t.zone.isShown()).toBe(false);
+    expect(t.zone.isTetherShown()).toBe(false);
+    expect(t.life.isVisible()).toBe(false);
     expect(t.model.isVisible()).toBe(false);
     expect(t.rail.getStatusLine()).toBe("");
     expect(t.sources.isShowing()).toBe(false);

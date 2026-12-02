@@ -79,5 +79,5 @@
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Tether"}'
     - '// @input float tetherCm = 1.2 {"hint":"Tether rope width, cm", "widget":"slider", "min":0.4, "max":3, "step":0.1}'
-    - '// @input float eyeClearanceCm = 45 {"hint":"Tether gap around the eyes, cm", "widget":"slider", "min":0, "max":80, "step":1}'
+    - '// @input float eyeClearanceCm = 60 {"hint":"Tether gap around the eyes, cm", "widget":"slider", "min":0, "max":80, "step":1}'
     - '// @ui {"widget":"group_end"}'

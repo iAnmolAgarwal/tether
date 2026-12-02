@@ -112,6 +112,11 @@ export class FallLadder {
     });
   }
 
+  /** Shows or hides a ladder that has data. */
+  setShown(shown: boolean): void {
+    this.root.enabled = shown && this.data !== null;
+  }
+
   /** The label texts showing, top to bottom (for tests). */
   getLabels(): string[] {
     return this.data ? this.data.labels.map((l) => l.text) : [];

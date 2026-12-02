@@ -54,5 +54,19 @@ export class TetherCriterion1FootAnchor extends Scenario {
     expect(t.rail.isRowShowing()).toBe(true);
     t.log("c1 result controls: " + t.controls().join(","));
     expect(t.controls().length).toBe(4);
+    // In the world: the full-size ghost falls into the floor, with the fall measured against
+    // the rating, and the rope from the anchor to the harness.
+    t.log("c1 ghost: " + t.life.getWords() + " | " + t.life.getLadderLabels().join(","));
+    expect(t.life.isVisible()).toBe(true);
+    expect(t.life.getWords()).toBe("Hits the floor");
+    expect(t.life.getLadderLabels().join(",")).toBe("Rated limit 1.83 m,Free fall 3.35 m");
+    expect(t.zone.isTetherShown()).toBe(true);
+    expect(t.zone.isTetherDashed()).toBe(false);
+    // A refused pairing has no numbers: no ghost, and the rope to the anchor is dashed.
+    await t.pick("AnchorBeamButton");
+    await sleep(300);
+    expect(t.primary()).toBe("ANCHOR_OUT_OF_REACH");
+    expect(t.life.isVisible()).toBe(false);
+    expect(t.zone.isTetherDashed()).toBe(true);
   }
 }
