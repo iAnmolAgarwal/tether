@@ -7,7 +7,7 @@ Read this first after any restart, compaction or usage-limit reset. Brief: `docs
 ## Where
 - Worktree: `/Users/anmolagarwal/rdj/.claude/worktrees/reasoning-effort-number-4789df`, branch `feat/overnight-v2`.
 - Lens Studio 5.23.2 is open on THIS worktree's `Tether.esproj` (reopen with Editor API `model.openProject`). MCP port 50040.
-- Wake-up: cron job 6cacdda9 (every 20 min while idle). Keep-awake: `~/.claude/skills/coffee/scripts/coffee.sh status`.
+- Wake-up: cron job edf04e31 (:11 and :41, while idle). Keep-awake: `~/.claude/skills/coffee/scripts/coffee.sh status`.
 
 ## Rules
 - Never AskUserQuestion, never request new permissions or full-screen control.
@@ -41,11 +41,28 @@ Read this first after any restart, compaction or usage-limit reset. Brief: `docs
 - [ ] README, Devpost description, video shot list
 - [ ] Merge, final report
 
+## Gates (pass needs evidence; the builder never approves its own work)
+| Gate | How it is checked | Pass condition | State |
+| --- | --- | --- | --- |
+| G1 zone line | captures zoneInside, zoneCross | whole line and fill, no tearing | pending |
+| G2 fall at real size | captures c1, c2, c3, c3swing from standing pose | each outcome readable without the card | pending |
+| G3 first frame | start capture; fresh cold tester | purpose stated within 5 s | pending |
+| G4 stand-in site | start and look-around captures; cold tester | post, column, guardrail seen without log queries | pending |
+| G5 edge warnings | walk poses past front, side and back | warnings agree with the drawn deck | pending |
+| G6 voice | audio files, logs | no placeholder clips | pending |
+| G7 health | npm test, typecheck, format:check, 7+ LEAF, logs | all pass, no script errors | passed at baseline; rerun per change |
+| G8 state matrix | docs/progress/v10, inspected by main session | no tearing, clipping, overlap, unreadable text | pending |
+| G9 judges | fresh Gemini judge and cold test | Design, Technical, Innovation 8.5+, no blocker | pending |
+| G10 submission text | README "For judges", Devpost draft, shot list, live-review draft | written, claims checked against the build | pending |
+
+Stop rule: `BRIEF.md` item 6. The final report lists what is still weak.
+
 ## Owner's morning items (never do these unattended)
 - Plug-in/charger check; live review post for 3 Dec 22:30 IST (draft will be in docs/overnight/).
 - Share repo with testing@devpost.com and jholmes@devpost.com; record and upload video; submit.
 
 ## Log
+- 04:20 after compaction the owner said: resume, work unattended, "verify with something other than your own opinion, fix and repeat until done, then report what is still weak". 5-hour usage 73% (resets 07:10 IST), weekly 10%: the main session does no heavy work beside the builder until the reset.
 - 04:20 disk cleanup agent started (caches only). Preview switched to Evening Outdoor (far better contrast). Lens Studio preview panel is 'Preview 2'.
 - 04:05 setup. Baseline today: Design 4.5, Technical 7.5, Innovation 8, Presentation 0. LEAF 7/7, unit 64/64.
 
