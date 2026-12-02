@@ -1320,6 +1320,7 @@ export class TetherMain extends BaseScriptComponent {
         drop: ev.swing.drop,
         reach: hit ? hit.reachedAtR : null,
         side,
+        column: hit ? { position: hit.position, radius: hit.radius } : null,
         words: hit
           ? capitalised(hit.label ? hit.label : "obstacle") + " strike"
           : "Swing drop " + formatMetresUp(ev.swing.drop),
@@ -1389,7 +1390,8 @@ export class TetherMain extends BaseScriptComponent {
       const r = this.site.getDeckRect();
       const middle = vec2((r.minX + r.maxX) / 2, (r.minY + r.maxY) / 2);
       this.cue.setTarget(deckToWorld(this.siteRoot, middle, headHeight), "Away from edge");
-    } else if (obstacle) {
+    } else if (obstacle && !(this.lookingOver && this.lifeFigure?.isDrawn())) {
+      // Looking over the edge, the ghost swinging into the column says it in the world.
       this.cue.setTarget(
         deckToWorld(this.siteRoot, obstacle.position, headHeight),
         capitalised(obstacle.label ? obstacle.label : "obstacle") + " strike",
