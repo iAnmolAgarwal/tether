@@ -29,7 +29,12 @@
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
     emptyRingRadiusM: false
+    eyeClearanceCm: false
+    fenceHeightCm: false
+    fenceRangeM: false
+    footRingCm: false
     liftCm: false
+    tetherCm: false
     unlitMaterial: false
     warnWidthCm: false
     widthCm: false
@@ -47,19 +52,32 @@
       warnWidthCm: !<float> 5.000000
       emptyRingRadiusM: !<float> 1.000000
       liftCm: 1.500000
+      fenceHeightCm: !<float> 18.000000
+      fenceRangeM: 1.500000
+      footRingCm: !<float> 30.000000
+      tetherCm: 1.200000
+      eyeClearanceCm: !<float> 45.000000
   ScriptTypes:
     -
       {}
   InputLines:
-    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">TetherZoneLine – safe-zone line on the deck</span>"}'
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">TetherZoneLine – safe zone and tether</span>"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"References"}'
-    - '// @input Asset.Material unlitMaterial {"hint":"Flat (unlit) material cloned for the line"}'
+    - '// @input Asset.Material unlitMaterial {"hint":"Flat (unlit) material cloned for the zone and the tether"}'
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"separator"}'
-    - '// @ui {"widget":"group_start", "label":"Settings"}'
-    - '// @input float widthCm = 3 {"hint":"Line width inside the zone, cm (brief: 3)", "widget":"slider", "min":1, "max":10, "step":0.5}'
-    - '// @input float warnWidthCm = 5 {"hint":"Line width outside the zone or on a bad set-up, cm", "widget":"slider", "min":2, "max":10, "step":0.5}'
+    - '// @ui {"widget":"group_start", "label":"Safe zone"}'
+    - '// @input float widthCm = 4 {"hint":"Rim width inside the zone, cm", "widget":"slider", "min":1, "max":10, "step":0.5}'
+    - '// @input float warnWidthCm = 5 {"hint":"Rim width outside the zone or on a bad set-up, cm", "widget":"slider", "min":2, "max":10, "step":0.5}'
     - '// @input float emptyRingRadiusM = 1 {"hint":"Radius of the dashed half ring drawn when no position is safe, metres", "widget":"slider", "min":0.3, "max":3, "step":0.1}'
-    - '// @input float liftCm = 1.5 {"hint":"Lift above the deck, cm", "widget":"slider", "min":0.5, "max":4, "step":0.5}'
+    - '// @input float liftCm = 4 {"hint":"Lift above the deck, cm (4 or more: the deck paint is lifted 1.5 cm)", "widget":"slider", "min":4, "max":10, "step":0.5}'
+    - '// @input float fenceHeightCm = 18 {"hint":"Height of the light fence on the rim, cm", "widget":"slider", "min":5, "max":40, "step":1}'
+    - '// @input float fenceRangeM = 1.5 {"hint":"The fence shows on the rim within this distance of the wearer, metres", "widget":"slider", "min":0.5, "max":4, "step":0.1}'
+    - '// @input float footRingCm = 30 {"hint":"Radius of the status ring under the wearer, cm", "widget":"slider", "min":15, "max":60, "step":1}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Tether"}'
+    - '// @input float tetherCm = 1.2 {"hint":"Tether rope width, cm", "widget":"slider", "min":0.4, "max":3, "step":0.1}'
+    - '// @input float eyeClearanceCm = 45 {"hint":"Tether gap around the eyes, cm", "widget":"slider", "min":0, "max":80, "step":1}'
     - '// @ui {"widget":"group_end"}'

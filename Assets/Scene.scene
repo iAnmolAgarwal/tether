@@ -436,19 +436,27 @@
   Enabled: true
   ScriptAsset: !<reference> 0ee986d2-f247-4d7e-9946-280ad3d73675
   ScriptInputsDefault:
-    widthCm: true
     warnWidthCm: true
     emptyRingRadiusM: true
-    liftCm: true
+    fenceHeightCm: true
+    fenceRangeM: true
+    footRingCm: true
+    tetherCm: true
+    eyeClearanceCm: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
     "":
       unlitMaterial: !<reference.Material> 48b481ef-b13b-4309-91e2-86eff2f6a525
-      widthCm: !<float> 3.000000
+      widthCm: !<float> 4.000000
       warnWidthCm: !<float> 5.000000
       emptyRingRadiusM: !<float> 1.000000
-      liftCm: 1.500000
+      liftCm: !<float> 4.000000
+      fenceHeightCm: !<float> 18.000000
+      fenceRangeM: 1.500000
+      footRingCm: !<float> 30.000000
+      tetherCm: 1.200000
+      eyeClearanceCm: !<float> 45.000000
   ScriptTypes:
     "":
       {}
