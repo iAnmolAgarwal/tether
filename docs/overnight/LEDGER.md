@@ -67,12 +67,13 @@ Stop rule: `BRIEF.md` item 6. The final report lists what is still weak.
 - 04:20 disk cleanup agent started (caches only). Preview switched to Evening Outdoor (far better contrast). Lens Studio preview panel is 'Preview 2'.
 - 04:05 setup. Baseline today: Design 4.5, Technical 7.5, Innovation 8, Presentation 0. LEAF 7/7, unit 64/64.
 
-## Handover (written 04:15 IST before compaction)
+## Handover (04:50 IST: world view built, 5-hour usage 95%, resets 07:10 IST)
 
-### Running now
-- Builder agent (Sonnet 5.5): `SPEC-1-world-view.md` (safe-zone fill, tether, see-through fall ghost, swing arc). Sole Lens Studio driver until it reports.
-- Disk cleanup agent (Sonnet 5.5): caches only. Relay its report to the owner (free space before/after, candidates needing their OK).
-- Cron job edf04e31 (:11 and :41). Coffee on. Mac on charger since about 04:12.
+### Now
+- No agents running. SPEC-1 builder finished (agent a42fb7c28792d326a; its context is large, so prefer a fresh agent with a tight brief for the next build). Commits 64d2630..e80893b.
+- Main session rechecked at 04:49: unit 70/70, typecheck, format pass; saved debug preset "". Builder reports LEAF 7/7 and no script errors.
+- Builder's own weak points: HUD rail lies across the ghost when looking down (worst on clear); status chip faint over amber; edge view foreshortened and crowded; top ladder bar heavy; dimmed tether crosses the ghost; motion and device cost unjudged.
+- Wake-ups: cron edf04e31 plus a one-shot at 07:12. Coffee on. Owner asleep since about 04:23.
 
 ### Learned this session (details not obvious from code)
 - Judges, from the build session recording: design = not a website in front of your face, comfortable range, gets out of the way, uses all three glasses abilities; technical = pushed Lens Studio past the easy version; innovation = the architect judge's most valued; presentation = app within 10 s, preview recording mandatory, TTS fine.
@@ -88,3 +89,14 @@ Stop rule: `BRIEF.md` item 6. The final report lists what is still weak.
 4. State matrix to docs/progress/v10, then Gemini judge + cold test (docs/reviews/README.md; re-add the agy lens-studio MCP token from .mcp.json if calls fail) using the judges' words; record scores here.
 5. README "For judges", Devpost description, video shot list, draft post for the 22:30 IST live review (owner posts it).
 6. Merge to main when everything passes, final report. Do not start the video.
+
+## Main session verdicts on docs/progress/v10 (04:52; viewed 01, 03, 04, 05, 06)
+Real gains: the zone renders whole (G1 passes on 01; check 02), and every outcome is now readable in the world from large floor words.
+Fails, to fix first (fix brief F, then Spec 2):
+- F1 BLOCKER: the rail, status chip and "?" lie across the ghost whenever the wearer looks down; ladder labels collide with them ("Stopping" unreadable in 04). The console must fade out while the ghost is in view and return on looking up.
+- F2: the ghost reads as a soft toy with a pale disc head. Give it a worker's read: harness straps, leg loops, back D-ring where the tether lands, a hard-hat brim, slimmer jointed limbs.
+- F3: the top ladder bar is wide at the eye and runs out of frame; keep constant angular width and all labels inside the window.
+- F4: the swing column is a bundle of thick vertical amber lines plus a large burst: clutter. Two silhouette edges, a few thin rings, a small burst at contact.
+- F5: the dimmed tether still crosses the ghost (05); hide it while the ghost is watched.
+- F6: edge view (09) still to judge; a green fragment sits at bottom left in 01; black patches beyond the kerb in 01 and 06 (Spec 2, stand-in readability).
+Gates now: G1 pass (one capture left), G2 partial, G7 pass, rest pending. F1 to F6 not started: waiting for the 07:10 usage reset.
