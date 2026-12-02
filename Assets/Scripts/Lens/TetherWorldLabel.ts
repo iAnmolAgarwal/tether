@@ -81,10 +81,6 @@ export class WorldLabel {
     }
   }
 
-  getText(): string {
-    return this.text.text;
-  }
-
   hide(): void {
     this.obj.enabled = false;
   }

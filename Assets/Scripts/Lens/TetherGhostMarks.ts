@@ -116,10 +116,6 @@ export class FloorTarget {
     );
   }
 
-  getWords(): string {
-    return this.text;
-  }
-
   setFade(a: number): void {
     this.tints.forEach((t) => t.setFade(a));
   }
@@ -224,10 +220,6 @@ export class SwingMarks {
     m.addSegment(tip, tip.add(back.uniformScale(18)).sub(wing.uniformScale(10)), 3.4);
     this.pathTint.setColor(COLOR.amber);
     showMesh(this.path, m.build(), this.pathTint.material).setRenderOrder(this.order + 1);
-  }
-
-  getWords(): string {
-    return this.root.enabled ? this.text : "";
   }
 
   /**

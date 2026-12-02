@@ -277,11 +277,6 @@ export class TetherLifeFigure extends BaseScriptComponent {
     return this.ladder ? this.ladder.getLabels() : [];
   }
 
-  /** Feet depth below the deck the ghost is shown at, metres. */
-  getShownFeetDepthM(): number {
-    return this.shownDepth;
-  }
-
   private build(): void {
     const base = this.unlitMaterial;
     this.root = child(this.sceneObject, "Ghost");
