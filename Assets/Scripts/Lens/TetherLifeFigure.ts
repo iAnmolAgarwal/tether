@@ -427,11 +427,14 @@ export class TetherLifeFigure extends BaseScriptComponent {
 
   // ---- film staging (TetherFilm only): how much of the same result shows, and when it falls ----
 
-  /** Once staged the figure never fades for being off the gaze, and is read from outside too. */
+  /** Once staged, a view from outside reads the words and measure as the wearer would. */
   private directed = false;
+  /** Armed for the film's fall: it does not fade for being off the gaze until staged again. */
+  private onShow = false;
 
   stage(to: { hidden: boolean; blocks: number | null; words: boolean }): void {
     this.directed = true;
+    this.onShow = false;
     this.staged = to;
     this.updateWatch();
     this.applyShown();
@@ -442,6 +445,7 @@ export class TetherLifeFigure extends BaseScriptComponent {
     if (this.fall.length < 2) return;
     this.freezeAt = 0;
     this.unseen = false;
+    this.onShow = true;
     this.rewind();
   }
 
@@ -846,7 +850,7 @@ export class TetherLifeFigure extends BaseScriptComponent {
     const k = this.aside ? 1 : 0;
     this.aside =
       !this.spectator &&
-      !this.directed &&
+      !this.onShow &&
       !this.watched &&
       (angle > ASIDE_OFF_DEG[k] || side > ASIDE_SIDE_DEG[k]);
   }

@@ -29,6 +29,12 @@ test("pose: hanging, the soles are the standing D-ring height below the D-ring",
   close(lowest("hang", HANG_DROP_CM), -HANG_DROP_CM, 0.5);
 });
 
+test("pose: standing, upright with the soles the D-ring height below the D-ring", () => {
+  const p = ghostPose("stand", HANG_DROP_CM);
+  close(Math.min(...p.toes.map((t) => t.y - BOOT_R)), -HANG_DROP_CM, 0.5);
+  assert.ok(p.head.y > 0 && Math.abs(p.head.f - p.hips[0].f) < 12, "head over the hips");
+});
+
 test("pose: striking, the figure fits the room above the level and goes no lower", () => {
   for (const drop of [STRIKE_DROP_CM, LANDING_DROP_CM, 100, 80, 60, MIN_DROP_CM]) {
     close(lowest("strike", drop), -drop, 1);
