@@ -93,16 +93,17 @@ import { TetherDebugPose } from "./TetherDebugPose";
 import { TetherFollow } from "./TetherFollow";
 import { TetherMeasureViz } from "./TetherMeasureViz";
 import { TetherEdgeAlert } from "./TetherEdgeAlert";
-import { pitchDownDeg, steepStep } from "./TetherScreenLayout";
+import { Hint, offViewHint, pitchDownDeg, steepStep } from "./TetherScreenLayout";
 import { COLOR, withAlpha } from "./TetherTheme";
 
 /**
  * Margin round the console, card, model and sources card, in the interface
- * plane's units (about 2.5 degrees), inside which the site's dimmable pieces
- * (the post with its bracket, the beam, the column) fade, so a near, wide
- * piece never cuts across or crowds a panel. Rings fade by their whole rim.
+ * plane's units, inside which the site's solid pieces (the post, the beam, the
+ * column) fade, so none cuts across a panel. Rings fade by their whole rim.
  */
-const SITE_FADE_MARGIN = 4;
+const SITE_FADE_MARGIN = 0.5;
+/** The same for the site's bright outlines, which are cut length by length. */
+const OUTLINE_MARGIN = 0.3;
 
 /** Where the tether meets the wearer: a point under the head at this height above the deck, metres. */
 const HARNESS_HEIGHT_M = 1.0;
@@ -121,6 +122,10 @@ const OPEN_EDGE: DeckRect = {
 
 /** Closer to the edge than this, no mint "Clear" card or chip: the amber warning has it, metres. */
 const CLEAR_HOLD_M = 0.3;
+
+/** Half the SPECS window, degrees across and up: a ring outside it gets a chevron. */
+const VIEW_HALF_W_DEG = 15.7;
+const VIEW_HALF_H_DEG = 18.5;
 
 /** A rectangle in a plane's local units. */
 interface PlaneRect {
@@ -298,6 +303,7 @@ export class TetherMain extends BaseScriptComponent {
   private edgeAlert: TetherEdgeAlert | null = null;
   private edge: EdgeWarning | null = null;
   private safeWay: Way | null = null;
+  private ringHints: { [K in DemoAnchor]: Hint } = { FOOT: "view", POST: "view", BEAM: "view" };
   private measureViz: TetherMeasureViz | null = null;
   private debugThenDone = false;
   private startTime = 0;
@@ -1053,6 +1059,8 @@ export class TetherMain extends BaseScriptComponent {
       const guide = this.rail ? this.rail.isConsoleShowing() : false;
       this.updateGlanceCue(camT, guide);
       this.site.setHoveredAnchor(this.rail ? this.rail.getHoveredAnchor() : null);
+      this.updateRingHints(camT);
+      this.updateSiteOutlines(eye);
       this.site.updateLabels(
         eye,
         camT.forward.uniformScale(-1),
@@ -1068,6 +1076,35 @@ export class TetherMain extends BaseScriptComponent {
       );
     }
     this.updateExtents();
+  }
+
+  /** Tells the anchor options which way each ring lies while it is out of view. */
+  private updateRingHints(camT: Transform): void {
+    if (!this.rail || !this.site) {
+      return;
+    }
+    const toHead = camT.getInvertedWorldTransform();
+    const toWorld = this.siteRoot.getTransform().getWorldTransform();
+    for (const a of ["FOOT", "POST", "BEAM"] as DemoAnchor[]) {
+      const world = toWorld.multiplyPoint(this.site.getRingLocal(a));
+      this.ringHints[a] = offViewHint(
+        toHead.multiplyPoint(world),
+        VIEW_HALF_W_DEG,
+        VIEW_HALF_H_DEG,
+        this.ringHints[a],
+      );
+      this.rail.setRingHint(a, this.ringHints[a]);
+    }
+  }
+
+  /** The site's bright outlines and the set-up's roof edge marker, clear of the interface. */
+  private updateSiteOutlines(eye: vec3): void {
+    if (!this.site) {
+      return;
+    }
+    const blocked = (p: vec3): boolean => this.behindInterface(eye, p, OUTLINE_MARGIN);
+    this.site.setEdgeMarker(this.setup === null, blocked);
+    this.site.updateOutlines(eye, blocked);
   }
 
   /**

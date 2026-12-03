@@ -4,9 +4,11 @@
  *
  * Owns, all in one plane (the control layer, low and within reach like a
  * tablet held at the waist):
- * (1) the start console, shown until both choices are made: one line saying
- * what the tool does, one instruction for the current step, that step's
- * options in the rail's row, and the disclaimer;
+ * (1) the start console, shown until both choices are made: the promise, one
+ * line saying what the tool does, one instruction for the current step, that
+ * step's options in the rail's row, and the stand-in site's honest label with
+ * the disclaimer; each anchor option carries a chevron towards its ring while
+ * that ring is out of view, brighter and moving while the option is targeted;
  * (2) the rail, in the same row once set-up is complete, so the controls never
  * move: four chips (Anchor, Rope, Drop below, and "?" for "How this is worked
  * out");
@@ -60,7 +62,14 @@ import {
 } from "./TetherTheme";
 import { showMesh } from "./TetherGeom";
 import { LayerFader } from "./TetherFade";
-import { OptionGlyph, optionGlyph, pencilGlyph, replayGlyph } from "./TetherRailGlyphs";
+import {
+  OptionGlyph,
+  chevronGlyph,
+  optionGlyph,
+  pencilGlyph,
+  replayGlyph,
+} from "./TetherRailGlyphs";
+import { Hint } from "./TetherScreenLayout";
 import { REPLAY_ICON } from "./TetherSectionModel";
 
 type ChipKey = "ANCHOR" | "ROPE" | "DROP" | "SOURCES";
@@ -99,10 +108,12 @@ const ROPE_HOSTS: { [K in Connector]: string } = {
   LIFELINE: "RopeLifelineButton",
 };
 const ANCHOR_GLYPHS: { [K in DemoAnchor]: OptionGlyph } = {
-  FOOT: "tick-bottom",
-  POST: "tick-middle",
-  BEAM: "tick-top",
+  FOOT: "ground-ring",
+  POST: "post-ring",
+  BEAM: "beam-ring",
 };
+/** The chevron's turn (degrees) for each way a ring can lie, from pointing up. */
+const HINT_TURN: { [K in Hint]: number } = { view: 0, up: 0, down: 180, left: 90, right: -90 };
 const ROPE_GLYPHS: { [K in Connector]: OptionGlyph } = { LANYARD: "zigzag", LIFELINE: "reel" };
 
 /** The console's instruction for each set-up step. */
@@ -115,8 +126,11 @@ const DROP_HINT = "Look at the floor below, then pinch Measure";
 /** Option label cap height (0.57 degrees at 90 cm) and the longest line an option label may have. */
 const OPTION_CAP = 0.9;
 const OPTION_LINE_CHARS = 12;
-/** Console text cap height. */
+/** Console text cap heights: the instruction, the line saying what the tool does, the promise. */
 const CONSOLE_CAP = 0.95;
+const PURPOSE_CAP = 0.88;
+const PROMISE_CAP = 1.35;
+const FOOT_CAP = 0.8;
 /** Chip widths: wide enough for "At your feet" and "Retractable" / "lifeline". */
 const CHIP_WIDTH: { [K in ChipKey]: number } = {
   ANCHOR: 10.6,
@@ -175,12 +189,20 @@ export class TetherRailUI extends BaseScriptComponent {
   @ui.separator
   @ui.group_start("Words")
   @input
-  @hint("The console's first line: the name and what it does, in one plain sentence")
+  @hint("The console's headline: the one promise")
+  promiseText: string = "See your fall before you take it.";
+
+  @input
+  @hint("Under it: the name and what it does, in one plain sentence")
   purposeText: string = "T.E.T.H.E.R. checks a harness tie-off before you clip on.";
 
   @input
   @hint("Small disclaimer on the console")
   disclaimerText: string = "Planning aid. Not a certified safety device.";
+
+  @input
+  @hint("Said before the disclaimer: what the roof and its anchors are")
+  standInText: string = "Stand-in site";
   @ui.group_end
   @ui.separator
   @ui.group_start("Layout")
@@ -248,6 +270,8 @@ export class TetherRailUI extends BaseScriptComponent {
   private ready = false;
   /** Everything this view draws hangs under one object, so it can be faded as one. */
   private layer: SceneObject | null = null;
+  private ringHints = new Map<DemoAnchor, { obj: SceneObject; mat: Material; hint: Hint }>();
+  private bob = 0;
   private readonly fader = new LayerFader();
   private stoodDown = false;
   private shade = 1;
@@ -442,6 +466,33 @@ export class TetherRailUI extends BaseScriptComponent {
     return out;
   }
 
+  /** Says which way each anchor's ring lies from the view ("view": in it, no chevron). */
+  setRingHint(anchor: DemoAnchor, hint: Hint): void {
+    const c = this.controls.get(ANCHOR_HOSTS[anchor]);
+    if (!c || !this.flatMaterialAsset) {
+      return;
+    }
+    let h = this.ringHints.get(anchor);
+    if (!h) {
+      const obj = child(c.host, "RingHint");
+      const mat = flatMaterial(this.flatMaterialAsset, COLOR.ice, true);
+      showMesh(obj, chevronGlyph(), mat).setRenderOrder(ORDER.hudText);
+      h = { obj, mat, hint: "view" };
+      obj.enabled = false;
+      this.ringHints.set(anchor, h);
+    }
+    if (h.hint !== hint) {
+      h.hint = hint;
+      this.placeHint(anchor);
+    }
+  }
+
+  /** The way an anchor's chevron points ("view": no chevron). */
+  getRingHint(anchor: DemoAnchor): string {
+    const h = this.ringHints.get(anchor);
+    return h ? h.hint : "view";
+  }
+
   /** The anchor whose button the wearer is hovering or targeting now, or null. */
   getHoveredAnchor(): DemoAnchor | null {
     for (const a of ANCHORS) {
@@ -560,18 +611,26 @@ export class TetherRailUI extends BaseScriptComponent {
   }
 
   /**
-   * The start console: two lines above the row the options sit in and the
-   * disclaimer below it, on one plate. The options themselves are the anchor
-   * and rope rows, which later open as trays in the same place.
+   * The start console: the promise, what the tool does and the step's
+   * instruction above the row the options sit in, and the stand-in label with
+   * the disclaimer below it, on one plate. The options themselves are the
+   * anchor and rope rows, which later open as trays in the same place.
    */
   private buildConsole(): void {
     const h = this.targetHeightCm;
+    const footer = this.standInText + " · " + this.disclaimerText;
     const half =
-      Math.max(this.rowWidth.ANCHOR, this.rowWidth.ROPE, textWidth(this.purposeText, CONSOLE_CAP)) /
+      Math.max(
+        this.rowWidth.ANCHOR,
+        this.rowWidth.ROPE,
+        textWidth(this.promiseText, PROMISE_CAP),
+        textWidth(this.purposeText, PURPOSE_CAP),
+        textWidth(footer, FOOT_CAP),
+      ) /
         2 +
       1.2;
-    const top = this.railY + h / 2 + 5.4;
-    const bottom = this.railY - h / 2 - 2.8;
+    const top = this.railY + h / 2 + 8.8;
+    const bottom = this.railY - h / 2 - 3.1;
     this.consoleRect = { left: -half, right: half, top, bottom };
     this.console = child(this.getLayer(), "StartConsole");
     this.plate(
@@ -588,15 +647,57 @@ export class TetherRailUI extends BaseScriptComponent {
         .setLocalPosition(new vec3(0, y, 0));
       return t;
     };
-    line("ConsolePurpose", this.purposeText, CONSOLE_CAP, this.railY + h / 2 + 3.9, COLOR.text);
-    this.stepText = line("ConsoleStep", "", CONSOLE_CAP, this.railY + h / 2 + 1.6, COLOR.ice);
+    line("ConsolePromise", this.promiseText, PROMISE_CAP, this.railY + h / 2 + 6.8, COLOR.text);
+    line(
+      "ConsolePurpose",
+      this.purposeText,
+      PURPOSE_CAP,
+      this.railY + h / 2 + 4.35,
+      withAlpha(COLOR.text, 0.9),
+    );
+    this.stepText = line("ConsoleStep", "", CONSOLE_CAP, this.railY + h / 2 + 2.05, COLOR.ice);
     line(
       "ConsoleDisclaimer",
-      this.disclaimerText,
-      0.84,
-      this.railY - h / 2 - 1.5,
+      footer,
+      FOOT_CAP,
+      this.railY - h / 2 - 1.95,
       withAlpha(COLOR.text, 0.85),
     );
+  }
+
+  /** Puts an anchor's chevron on the side of its button that its ring lies towards. */
+  private placeHint(anchor: DemoAnchor): void {
+    const h = this.ringHints.get(anchor)!;
+    const c = this.controls.get(ANCHOR_HOSTS[anchor])!;
+    h.obj.enabled = h.hint !== "view";
+    if (h.hint === "view") {
+      return;
+    }
+    const edge = this.targetHeightCm / 2 + 0.55;
+    const y = h.hint === "up" ? edge : -edge;
+    const t = h.obj.getTransform();
+    t.setLocalPosition(new vec3(0, y, 0.3));
+    t.setLocalRotation(quat.angleAxis((HINT_TURN[h.hint] * Math.PI) / 180, new vec3(0, 0, 1)));
+    const k = c.hovered ? 1.4 : 1;
+    t.setLocalScale(new vec3(k, k, 1));
+  }
+
+  /** The chevron of a targeted option grows and moves the way it points. */
+  private animateHints(): void {
+    this.bob += getDeltaTime();
+    this.ringHints.forEach((h, anchor) => {
+      if (h.hint === "view") {
+        return;
+      }
+      const c = this.controls.get(ANCHOR_HOSTS[anchor])!;
+      this.placeHint(anchor);
+      if (c.hovered) {
+        const t = h.obj.getTransform();
+        const way = t.getLocalRotation().multiplyVec3(new vec3(0, 1, 0));
+        const lift = 0.25 * (1 + Math.sin(this.bob * 7));
+        t.setLocalPosition(t.getLocalPosition().add(way.uniformScale(lift)));
+      }
+    });
   }
 
   /** The rail: four chips in one row. */
@@ -1266,6 +1367,7 @@ export class TetherRailUI extends BaseScriptComponent {
       return;
     }
     this.fadeStep();
+    this.animateHints();
     // Hover grows a control a little; a press shrinks it (direction section 3 states).
     let anyHover = false;
     this.controls.forEach((c) => {
