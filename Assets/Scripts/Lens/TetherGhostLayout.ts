@@ -3,9 +3,8 @@
  * no scene and no Lens types, so it is unit tested in Node.
  *
  * Owns: cutting the measured fall ladder into bars (split at the floor and at
- * a rated free-fall limit), the path of the swinging ghost (drawn from the
- * core's swing radius, swing drop and column distance), and keeping ladder
- * labels from overlapping.
+ * a rated free-fall limit) and the path of the swinging ghost (drawn from the
+ * core's swing radius, swing drop and column distance).
  * Must not: compute any fall-arrest quantity. Every length it is given comes
  * from Core/; it only arranges them.
  */
@@ -131,33 +130,4 @@ export function swingAt(plan: SwingPlan, phase: number): { u: number; impact: nu
     return { u: -plan.r * Math.cos(Math.PI * stop * (p / SWING_SHARE)), impact: -1 };
   }
   return { u: plan.end, impact: Math.min(1, (p - SWING_SHARE) / (HOLD_END - SWING_SHARE)) };
-}
-
-/**
- * Moves label centres apart along one axis so none is nearer than `gap` to its
- * neighbour, keeping their order and staying as close as it can to where each
- * wanted to be. Input in any order; the result matches it index for index.
- */
-export function spreadLabels(wanted: readonly number[], gap: number): number[] {
-  const order = wanted.map((_, i) => i).sort((a, b) => wanted[a] - wanted[b] || a - b);
-  // Pool adjacent clusters: each cluster sits centred on the mean of what its labels want.
-  const clusters: { sum: number; n: number }[] = [];
-  const start = (c: { sum: number; n: number }): number => c.sum / c.n;
-  order.forEach((index, k) => {
-    // Each wanted position, shifted back by its rank, must become non-decreasing.
-    let c = { sum: wanted[index] - k * gap, n: 1 };
-    while (clusters.length > 0 && start(clusters[clusters.length - 1]) >= start(c)) {
-      const last = clusters.pop() as { sum: number; n: number };
-      c = { sum: last.sum + c.sum, n: last.n + c.n };
-    }
-    clusters.push(c);
-  });
-  const out: number[] = new Array(wanted.length);
-  let k = 0;
-  for (const c of clusters) {
-    for (let j = 0; j < c.n; j++, k++) {
-      out[order[k]] = start(c) + k * gap;
-    }
-  }
-  return out;
 }

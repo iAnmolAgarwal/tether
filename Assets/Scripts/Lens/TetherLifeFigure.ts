@@ -24,6 +24,7 @@ import { SwingPlan, ladderBars, planSwing, swingAt, swingRise } from "./TetherGh
 import { FallLadder, LadderLabel } from "./TetherFallLadder";
 import { FloorTarget, SwingMarks } from "./TetherGhostMarks";
 import { Head } from "./TetherWorldLabel";
+import { angleBetweenDeg, pitchDownDeg, watchStep } from "./TetherScreenLayout";
 import { COLOR, child, easeInOut } from "./TetherTheme";
 
 /** What the core's result means for the ghost; every length is the core's. */
@@ -59,8 +60,6 @@ export interface GhostOutcome {
 const HALF_BODY_M = 0.24;
 /** The ladder and the words show while the ghost is within this of the gaze, degrees. */
 const READ_DEG = 22;
-/** The wearer is looking at the ghost (the roof graphics step back) within this, degrees. */
-const WATCH_DEG = 21;
 
 @component
 export class TetherLifeFigure extends BaseScriptComponent {
@@ -147,6 +146,9 @@ export class TetherLifeFigure extends BaseScriptComponent {
   private impact = -1;
   private dRingAt: vec3 = vec3.zero();
   private toneDrawn: vec4 | null = null;
+  /** Points of the result the wearer may be looking at, local cm; they do not move with the fall. */
+  private focus: vec3[] = [];
+  private watched = false;
 
   onAwake(): void {
     if (this.unlitMaterial) {
@@ -225,6 +227,7 @@ export class TetherLifeFigure extends BaseScriptComponent {
       this.near = this.nearestCm() < this.nearFadeM * 100;
       this.fade = this.near ? 0 : this.fade;
     }
+    this.updateWatch();
     this.applyShown();
     this.draw();
   }
@@ -239,6 +242,7 @@ export class TetherLifeFigure extends BaseScriptComponent {
       return;
     }
     this.held = held;
+    this.updateWatch();
     this.applyShown();
   }
 
@@ -257,9 +261,31 @@ export class TetherLifeFigure extends BaseScriptComponent {
     return this.visible && !this.held;
   }
 
-  /** True while the ghost is drawn and the wearer is looking at it. */
+  /**
+   * True while the ghost is drawn and the wearer is looking down at the fall
+   * (with hysteresis, TetherScreenLayout.WATCH). The console stands down then.
+   */
   isWatched(): boolean {
-    return this.isDrawn() && this.gazeAngleDeg() < WATCH_DEG;
+    return this.isDrawn() && this.watched;
+  }
+
+  /** The corners (world) of the labels showing and of the figure, so screen cues keep off them. */
+  getOutlines(): vec3[][] {
+    if (!this.isDrawn() || !this.ladder || !this.floor || !this.swingMarks) {
+      return [];
+    }
+    const toWorld = this.getTransform().getWorldTransform();
+    const figure = [
+      new vec3(-50, 35, 0),
+      new vec3(50, 35, 0),
+      new vec3(50, -150, 0),
+      new vec3(-50, -150, 0),
+    ].map((p) => toWorld.multiplyPoint(this.dRingAt.add(p)));
+    return [figure].concat(
+      this.ladder.getOutlines(),
+      this.floor.getOutlines(),
+      this.swingMarks.getOutlines(),
+    );
   }
 
   isSwinging(): boolean {
@@ -312,6 +338,7 @@ export class TetherLifeFigure extends BaseScriptComponent {
     if (!o || !this.floor || !this.ladder || !this.swingMarks) {
       return;
     }
+    this.setFocus();
     const under = deckToLocal(vec2(this.rest.x, this.rest.y - this.outNow()), -this.floorDepth);
     const color = o.swing ? COLOR.amber : this.toneColor();
     this.floor.set(under, color, o.hits && !o.swing, o.swing ? "" : o.words);
@@ -450,6 +477,7 @@ export class TetherLifeFigure extends BaseScriptComponent {
         this.fromDepth + (this.targetDepth - this.fromDepth) * easeInOut(this.moveT);
     }
     this.pose(dt);
+    this.updateWatch();
     // Near fade: any part within nearFadeM of the eyes fades the whole body out.
     if (this.cameraObject) {
       this.near = this.nearestCm() < this.nearFadeM * 100;
@@ -514,6 +542,37 @@ export class TetherLifeFigure extends BaseScriptComponent {
       back: inv.multiplyDirection(t.forward).normalize(),
       right: inv.multiplyDirection(t.right).normalize(),
     };
+  }
+
+  /** Whether the wearer is looking down at the fall: near enough to any point of the result. */
+  private updateWatch(): void {
+    if (!this.isDrawn() || !this.outcome || this.focus.length === 0) {
+      this.watched = false;
+      return;
+    }
+    if (!this.cameraObject) {
+      this.watched = true;
+      return;
+    }
+    const head = this.head();
+    const look = head.back.uniformScale(-1);
+    const angle = Math.min(...this.focus.map((p) => angleBetweenDeg(look, p.sub(head.eye))));
+    this.watched = watchStep(this.watched, angle, pitchDownDeg(look));
+  }
+
+  /** The points of the result a wearer looks at: the worker at rest, below it, and the strike. */
+  private setFocus(): void {
+    const below = new vec3(0, -60, 0);
+    if (this.isSwinging() && this.plan) {
+      const end = this.swingPoint(this.plan.end);
+      const under = this.swingPoint(0);
+      this.focus = [end, end.add(below), under, under.add(below)];
+      return;
+    }
+    const x = this.rest.x;
+    const y = this.rest.y - this.outFromEdgeM;
+    const ring = deckToLocal(vec2(x, y), -this.targetDepth + this.dRingHeightM());
+    this.focus = [ring, ring.add(below), deckToLocal(vec2(x, y), -this.floorDepth)];
   }
 
   /** The angle between the gaze and the ghost's middle, degrees. */

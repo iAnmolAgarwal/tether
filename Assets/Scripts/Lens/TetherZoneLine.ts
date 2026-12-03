@@ -11,6 +11,8 @@
  * - the tether: a glowing rope from the chosen anchor to the wearer's harness
  *   in the status colour, dashed when the anchor is out of reach, with a gap
  *   round the eyes. Its segments are rewritten in place every frame.
+ * While the ghost below the edge is watched, the tether, ring and fence step
+ * out and the fill and rim step back, so nothing crosses the fall.
  * Crossing out pulses the rim; crossing back flashes mint. No safe position:
  * a dashed amber half ring over an amber half disc. Lost position: the rim
  * alone, steel, dashed, 40%.
@@ -216,14 +218,15 @@ export class TetherZoneLine extends BaseScriptComponent {
   }
 
   /**
-   * Looking at the ghost below the edge: the fill, the rim, the status ring
-   * and the tether step back, so it reads through them.
+   * While the ghost below the edge is watched, nothing here may cross it: the
+   * tether, the status ring and the light fence step out, and the fill and rim
+   * step right back.
    */
-  setLookingOver(over: boolean): void {
-    this.lookingOver = over;
+  setGhostWatched(watched: boolean): void {
+    this.watched = watched;
   }
 
-  private lookingOver = false;
+  private watched = false;
 
   /**
    * The rope from the anchor to the wearer's harness, SiteRoot-local cm. Call
@@ -280,6 +283,18 @@ export class TetherZoneLine extends BaseScriptComponent {
     this.glowSet.commit();
   }
 
+  /** The drawn boundary as a world polyline (empty when nothing is drawn), so cues keep off it. */
+  getRimWorld(): vec3[] {
+    const pts = this.mode === "empty" ? this.emptyPts : this.mode === "hidden" ? [] : this.rim;
+    if (pts.length === 0) {
+      return [];
+    }
+    const toWorld = this.sceneObject.getTransform().getWorldTransform();
+    const out = pts.map((p) => toWorld.multiplyPoint(p));
+    out.push(out[0]);
+    return out;
+  }
+
   hideTether(): void {
     this.tetherWanted = false;
     this.enable(this.tetherCore, false);
@@ -288,6 +303,11 @@ export class TetherZoneLine extends BaseScriptComponent {
 
   isTetherShown(): boolean {
     return this.tetherWanted && this.mode !== "hidden" && this.mode !== "lost";
+  }
+
+  /** True while the rope is actually drawn (it steps aside while the ghost is watched). */
+  isTetherDrawn(): boolean {
+    return this.tetherCore !== null && this.tetherCore.obj.enabled;
   }
 
   isTetherDashed(): boolean {
@@ -413,25 +433,25 @@ export class TetherZoneLine extends BaseScriptComponent {
   private paint(): void {
     const color = this.statusColor();
     const lost = this.mode === "lost";
-    const quiet = this.lookingOver ? 1 : 0;
-    this.tint(this.fill, color, (this.amber ? FILL_WARN : FILL_SAFE) * (1 - 0.35 * quiet));
-    this.tint(this.line, color, lost ? 0.4 : 1 - 0.45 * quiet);
-    this.tint(this.fenceLow, color, FENCE_LOW);
-    this.tint(this.fenceHigh, color, FENCE_HIGH);
-    this.tint(this.footRing, color, 0.7 - 0.38 * quiet);
-    this.tint(this.footDisc, color, 0.1 - 0.06 * quiet);
-    this.tint(this.tetherCore, mix(color, COLOR.text, 0.25), 1 - 0.66 * quiet);
-    this.tint(this.tetherGlow, color, 0.2 - 0.17 * quiet);
+    const quiet = this.watched ? 1 : 0;
+    this.tint(this.fill, color, (this.amber ? FILL_WARN : FILL_SAFE) * (1 - 0.55 * quiet));
+    this.tint(this.line, color, lost ? 0.4 : 1 - 0.65 * quiet);
+    this.tint(this.fenceLow, color, FENCE_LOW * (1 - quiet));
+    this.tint(this.fenceHigh, color, FENCE_HIGH * (1 - quiet));
+    this.tint(this.footRing, color, 0.7);
+    this.tint(this.footDisc, color, 0.1);
+    this.tint(this.tetherCore, mix(color, COLOR.text, 0.25), 1);
+    this.tint(this.tetherGlow, color, 0.2);
     const here = !lost && this.onDeck && Number.isFinite(this.wearer.x);
     if (here) {
       const at = deckToLocal(this.wearer, 0).add(new vec3(0, this.liftCm + 0.4, 0));
       if (this.footRing) this.footRing.obj.getTransform().setLocalPosition(at);
       if (this.footDisc) this.footDisc.obj.getTransform().setLocalPosition(at);
     }
-    this.enable(this.footRing, here);
-    this.enable(this.footDisc, here);
-    this.enable(this.tetherCore, this.isTetherShown());
-    this.enable(this.tetherGlow, this.isTetherShown());
+    this.enable(this.footRing, here && !this.watched);
+    this.enable(this.footDisc, here && !this.watched);
+    this.enable(this.tetherCore, this.isTetherShown() && !this.watched);
+    this.enable(this.tetherGlow, this.isTetherShown() && !this.watched);
   }
 
   private statusColor(): vec4 {

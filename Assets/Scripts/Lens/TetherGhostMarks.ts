@@ -13,7 +13,7 @@
 import { SwingPlan } from "./TetherGhostLayout";
 import { LineMesh, SegmentSet, showMesh } from "./TetherGeom";
 import { Tinted, depthSolid, oncePerPixel, seeThrough } from "./TetherGhostBody";
-import { Head, View, WorldLabel, capAt, viewFrom } from "./TetherWorldLabel";
+import { Head, View, WorldLabel, capAt, outlinesOf, viewFrom } from "./TetherWorldLabel";
 import { COLOR, child } from "./TetherTheme";
 
 const RING_CM = 35;
@@ -120,6 +120,11 @@ export class FloorTarget {
     this.tints.forEach((t) => t.setFade(a));
   }
 
+  /** The corners (world) of the result words while they show. */
+  getOutlines(): vec3[][] {
+    return outlinesOf([this.words]);
+  }
+
   /**
    * @param landed the fall has reached its end (or the floor): the strike and the words show
    * @param read the wearer is looking towards it
@@ -193,6 +198,11 @@ export class SwingMarks {
     this.edgeTint = seeThrough(base, 0.75, 1, COLOR.amber);
     this.words = new WorldLabel(this.root, "StrikeWords");
     this.root.enabled = false;
+  }
+
+  /** The corners (world) of the strike words while they show. */
+  getOutlines(): vec3[][] {
+    return outlinesOf([this.words]);
   }
 
   /**

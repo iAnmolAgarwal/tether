@@ -72,6 +72,26 @@ export class TetherCriterion2PostAnchor extends Scenario {
     await t.tap("ReplayButton");
     expect(t.model.isPlaying()).toBe(true);
     await sleep(3200);
+    // Looking up, the console is there. Looking down at the ghost it stands down, every
+    // control with it, so nothing lies across the fall; looking up again brings it back.
+    await t.standAt(0, 0.5, 0, 12);
+    expect(t.life.isWatched()).toBe(false);
+    expect(t.rail.isStoodDown()).toBe(false);
+    expect(t.controls().indexOf("AnchorChip") >= 0).toBe(true);
+    await t.standAt(0, 0.5, 0, 70);
+    t.log("c2 watching: controls=" + t.controls().join(",") + " opacity=" + t.rail.getOpacity());
+    expect(t.life.isWatched()).toBe(true);
+    expect(t.rail.isStoodDown()).toBe(true);
+    expect(t.rail.getOpacity()).toBe(0);
+    expect(t.controls().length).toBe(0);
+    expect(t.zone.isTetherDrawn()).toBe(false); // no stray line across the ghost
+    await t.standAt(0, 0.5, 0, 12);
+    t.log("c2 looked up: controls=" + t.controls().join(",") + " opacity=" + t.rail.getOpacity());
+    expect(t.life.isWatched()).toBe(false);
+    expect(t.rail.isStoodDown()).toBe(false);
+    expect(t.rail.getOpacity()).toBe(1);
+    expect(t.controls().indexOf("AnchorChip") >= 0).toBe(true);
+    expect(t.zone.isTetherDrawn()).toBe(true);
     // Standing at the edge, any part of the figure within 1.2 m of the eyes fades it out:
     // here the head is 1.6 m above the deck and the figure hangs below, so it stays.
     await t.standAt(0, 0.08, 0, 62);

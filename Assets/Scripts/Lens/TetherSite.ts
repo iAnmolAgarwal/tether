@@ -416,6 +416,31 @@ export class TetherSite extends BaseScriptComponent {
     return t;
   }
 
+  /** The corners (world) of every label and the stand-in badge now showing, so cues keep off them. */
+  getLabelOutlines(): vec3[][] {
+    const out: vec3[][] = [];
+    const box = (at: vec3, right: vec3, up: vec3, x0: number, x1: number, h: number): void => {
+      const a = at.add(right.uniformScale(x0));
+      const b = at.add(right.uniformScale(x1));
+      const v = up.uniformScale(h);
+      out.push([a.add(v), b.add(v), b.sub(v), a.sub(v)]);
+    };
+    this.ringLabels.forEach((t) => {
+      const obj = t.getSceneObject();
+      if (!obj.isEnabledInHierarchy) return;
+      const tr = obj.getTransform();
+      const k = tr.getWorldScale().x;
+      const width = t.text.length * LABEL_CAP * CHAR_WIDTH_PER_CAP * k;
+      box(tr.getWorldPosition(), tr.right, tr.up, 0, width, LABEL_HALF_HEIGHT * k);
+    });
+    const b = this.badge;
+    if (b && b.isEnabledInHierarchy) {
+      const tr = b.getTransform();
+      box(tr.getWorldPosition(), tr.right, tr.up, -SIGN_HALF_W, SIGN_HALF_W, SIGN_HALF_H);
+    }
+    return out;
+  }
+
   /** Hides the stand-in badge while it would sit behind the interface (no text over text). */
   setBadgeBlocked(blocked: (world: vec3) => boolean): void {
     const b = this.badge;
