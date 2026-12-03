@@ -6,8 +6,8 @@
  * tablet held at the waist):
  * (1) the start console, shown until both choices are made: one instruction for
  * the current step, that step's options in the rail's row, and the stand-in
- * site's honest label with the disclaimer (the name and the promise stand in
- * the world, TetherHeadline, from this view's words); each anchor option
+ * site's honest label with the disclaimer (the name and what the tool is
+ * stand in the world, TetherHeadline, from this view's words); each anchor option
  * carries a chevron towards its ring while that ring is out of view, brighter
  * and moving while the option is targeted; a targeted option is lit;
  * (2) the rail, in the same row once set-up is complete, so the controls never
@@ -191,16 +191,12 @@ export class TetherRailUI extends BaseScriptComponent {
   @ui.separator
   @ui.group_start("Words")
   @input
-  @hint("The name, over the promise in the world at the start")
+  @hint("The name, in the world over the roof edge at the start")
   productName: string = "T.E.T.H.E.R.";
 
   @input
-  @hint("The start's one promise, in the world over the roof edge")
-  promiseText: string = "See your fall before you take it.";
-
-  @input
-  @hint("Under it: what the Lens does, in one plain sentence")
-  purposeText: string = "Checks your harness tie-off before you clip on.";
+  @hint("Under it: what the tool is, in plain words")
+  purposeText: string = "Fall clearance check";
 
   @input
   @hint("Small disclaimer on the console")
@@ -503,9 +499,10 @@ export class TetherRailUI extends BaseScriptComponent {
 
   /** DEBUG staging: holds an anchor's option as targeted (captures: the preview has no hands). */
   debugHover(anchor: DemoAnchor): void {
-    const c = this.controls.get(ANCHOR_HOSTS[anchor]);
-    if (c) c.hovered = true;
+    this.heldHover = anchor;
   }
+
+  private heldHover: DemoAnchor | null = null;
 
   /** The anchor whose button the wearer is hovering or targeting now, or null. */
   getHoveredAnchor(): DemoAnchor | null {
@@ -652,7 +649,7 @@ export class TetherRailUI extends BaseScriptComponent {
         2 +
       1.2;
     const top = this.railY + h / 2 + 4.3;
-    const bottom = this.railY - h / 2 - 3.1;
+    const bottom = this.railY - h / 2 - 3.5;
     this.consoleRect = { left: -half, right: half, top, bottom };
     this.console = child(this.getLayer(), "StartConsole");
     this.plate(
@@ -674,7 +671,7 @@ export class TetherRailUI extends BaseScriptComponent {
       "ConsoleDisclaimer",
       footer,
       FOOT_CAP,
-      this.railY - h / 2 - 1.95,
+      this.railY - h / 2 - 2.35,
       withAlpha(COLOR.text, 0.85),
     );
   }
@@ -692,7 +689,9 @@ export class TetherRailUI extends BaseScriptComponent {
     const t = h.obj.getTransform();
     t.setLocalPosition(new vec3(0, y, 0.3));
     t.setLocalRotation(quat.angleAxis((HINT_TURN[h.hint] * Math.PI) / 180, new vec3(0, 0, 1)));
-    const k = c.hovered ? 1.4 : 1;
+    // A chevron to a side is taller than one up or down: drawn smaller, it clears the foot line.
+    const side = h.hint === "left" || h.hint === "right";
+    const k = c.hovered ? 1.4 : side ? 0.78 : 1;
     t.setLocalScale(new vec3(k, k, 1));
   }
 
@@ -1397,6 +1396,8 @@ export class TetherRailUI extends BaseScriptComponent {
     if (!this.ready) {
       return;
     }
+    const held = this.heldHover ? this.controls.get(ANCHOR_HOSTS[this.heldHover]) : null;
+    if (held) held.hovered = true;
     this.fadeStep();
     this.animateHints();
     this.lightTargeted();

@@ -10,7 +10,7 @@
  * createPositionChecker, readingPages, the consequence and suggestFix
  * helpers, and the deck-slab test and chip wording in Core/Presentation);
  * the Measure ray and floor reticle; Start over; and the rules for when each
- * output shows: the headline in the world and the console during set-up, the
+ * output shows: the title in the world and the console during set-up, the
  * rail row after it, never under the sources card or past the edge, and stood
  * down while the fall is watched or the gaze is steeply down; the one edge
  * warning (TetherEdgeAlert), within `edgeCautionM` of the open roof edge and
@@ -486,12 +486,12 @@ export class TetherMain extends BaseScriptComponent {
     ].every((p) => this.insideWindow(camT, m.multiplyPoint(p)));
   }
 
-  /** True while the start's headline stands over the roof edge. */
+  /** True while the start's title stands over the roof edge. */
   isHeadlineShowing(): boolean {
     return this.headline !== null && this.headline.isShowing();
   }
 
-  /** The headline's words, for tests. */
+  /** The title's words, for tests. */
   getHeadlineText(): string {
     return this.headline ? this.headline.getText() : "";
   }
@@ -1045,7 +1045,7 @@ export class TetherMain extends BaseScriptComponent {
     return (local: vec3) => this.behindInterface(eye, toWorld.multiplyPoint(local));
   }
 
-  /** Who shows: headline, console or rail row, Replay, the measure ray, ring labels, extents. */
+  /** Who shows: title, console or rail row, Replay, the measure ray, ring labels, extents. */
   private updateLayers(camT: Transform): void {
     this.logChip();
     if (this.rail) {
@@ -1089,14 +1089,13 @@ export class TetherMain extends BaseScriptComponent {
     this.updateExtents();
   }
 
-  /** The name and the promise over the roof edge, for as long as the console asks for a choice. */
+  /** The name and what the tool is, over the roof edge, while the console asks for a choice. */
   private updateHeadline(camT: Transform): void {
     if (!this.headline) {
       if (!this.rail || !this.siteRoot) return;
       this.headline = new TetherHeadline(
         this.siteRoot,
         this.rail.productName,
-        this.rail.promiseText,
         this.rail.purposeText,
       );
     }

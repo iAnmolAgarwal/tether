@@ -21,7 +21,7 @@ import {
   formatMetresDown,
   formatPageLabel,
   formatSegmentMetres,
-  PROBLEM_STATEMENT,
+  PURPOSE_STATEMENT,
   prettyFormula,
   readingPages,
   resolveSettings,
@@ -238,8 +238,8 @@ test("reading pages: six short pages, symbols not ASCII, the worked link line, s
       "Method and limits",
     ],
   );
-  // The first page opens with the problem the tool exists to fix, then the disclaimer.
-  assert.equal(pages[0].paragraphs[0], PROBLEM_STATEMENT);
+  // The first page opens with what the tool checks, then the disclaimer.
+  assert.equal(pages[0].paragraphs[0], PURPOSE_STATEMENT);
   assert.ok(pages[0].paragraphs[1].indexOf("Not a certified safety device") >= 0);
   const all = pages.map((p) => p.paragraphs.join(" ") + p.rows.map((r) => r.value).join(" "));
   assert.ok(all.every((t) => t.indexOf("sqrt(") < 0 && t.indexOf("^2") < 0));

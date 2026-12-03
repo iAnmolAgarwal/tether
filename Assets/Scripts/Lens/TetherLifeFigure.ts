@@ -1,6 +1,6 @@
 /**
  * TetherLifeFigure: the full-size fall ghost below the edge
- * (docs/overnight/SPEC-1). "See your fall before you take it."
+ * (docs/overnight/SPEC-1).
  *
  * Owns: the worker where the core says (under the anchor, a body depth out
  * from the edge), seen through the roof (TetherGhostBody): hanging in the

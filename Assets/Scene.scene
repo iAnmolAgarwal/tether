@@ -8,7 +8,7 @@
     - !<own> d6c68ce4-624f-4209-8a55-a431c4cf2ce9
     - !<own> 703575d0-1165-4230-8aea-cbe8aedcc18e
     - !<own> 90f11ee9-4763-4825-86c6-74c1a162b1a5
-    - !<own> 4ef85bf1-eea8-4971-a347-8d46e4456c18
+    - !<own> bda13bf8-613a-4d57-8cfb-c1c817754246
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       - id: 1
@@ -927,6 +927,22 @@
     - !<own> cec12eef-3a06-4b4a-b0ba-3de212ca34dc
   Components:
     []
+- !<ScriptComponent/36e01247-fc1d-447c-8364-7dcabd20c94e>
+  PrefabRemaps:
+    []
+  Name: AgentInspectScript
+  Enabled: true
+  ScriptAsset: !<reference> 0b25079c-f5bf-4c6d-96c4-f43b89dfa213
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/38562bff-09c5-4232-bff1-7ea62a1e7ec5>
   PrefabRemaps:
     []
@@ -1107,21 +1123,6 @@
     []
   Components:
     - !<own> 5f153ad7-2baa-4fd9-a298-0dcfad86da3b
-- !<SceneObject/4ef85bf1-eea8-4971-a347-8d46e4456c18>
-  PrefabRemaps:
-    []
-  Name: AiPreviewAgent Handler
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> 72f0e69a-8488-4d9b-ba16-2573dbe9cdab
 - !<SceneObject/52ecefe4-5642-445a-ad16-52ce818076bc>
   PrefabRemaps:
     []
@@ -1521,22 +1522,6 @@
     - !<own> 879ce45b-bd5e-40ff-a3fe-d821523427e4
   Components:
     - !<own> 64f27597-c99d-4c59-8a08-05459cc2258d
-- !<ScriptComponent/72f0e69a-8488-4d9b-ba16-2573dbe9cdab>
-  PrefabRemaps:
-    []
-  Name: AgentInspectScript
-  Enabled: true
-  ScriptAsset: !<reference> 0b25079c-f5bf-4c6d-96c4-f43b89dfa213
-  ScriptInputsDefault:
-    {}
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      {}
-  ScriptTypes:
-    "":
-      {}
 - !<SceneObject/7433758d-5cf5-4359-9ecc-e30c826df7b8>
   PrefabRemaps:
     []
@@ -2220,7 +2205,6 @@
   ScriptAsset: !<reference> d1e17b01-f3a0-4550-8593-9363e384f0a4
   ScriptInputsDefault:
     productName: true
-    promiseText: true
     disclaimerText: true
     standInText: true
     targetHeightCm: true
@@ -2231,8 +2215,7 @@
     "":
       flatMaterialAsset: !<reference.Material> 48b481ef-b13b-4309-91e2-86eff2f6a525
       productName: T.E.T.H.E.R.
-      promiseText: See your fall before you take it.
-      purposeText: Checks your harness tie-off before you clip on.
+      purposeText: Fall clearance check
       disclaimerText: Planning aid. Not a certified safety device.
       standInText: Stand-in site
       railY: !<float> -13.000000
@@ -2466,6 +2449,21 @@
     - !<own> fe93d992-1114-4f1f-8bef-0a0bbd75747d
   Components:
     []
+- !<SceneObject/bda13bf8-613a-4d57-8cfb-c1c817754246>
+  PrefabRemaps:
+    []
+  Name: AiPreviewAgent Handler
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 36e01247-fc1d-447c-8364-7dcabd20c94e
 - !<SceneObject/bf2095b6-c6f8-48c8-b840-e0a6cec0dc99>
   PrefabRemaps:
     []

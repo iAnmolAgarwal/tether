@@ -30,10 +30,11 @@ export class TetherCriterion1FootAnchor extends Scenario {
     expect(t.rail.getRingHint("POST")).toBe("view");
     expect(t.rail.getRingHint("BEAM")).toBe("up");
     expect(t.site.isEdgeMarkerShown()).toBe(true);
-    // From the home pose the promise stands in the world over the roof edge.
+    // From the home pose the name and what the tool is stand in the world over the roof edge.
     await t.standAt(0, 2.0, 0, 0);
     expect(t.main.isHeadlineShowing()).toBe(true);
-    expect(t.main.getHeadlineText().indexOf("See your fall before you take it.") >= 0).toBe(true);
+    t.log("c1 title: " + t.main.getHeadlineText());
+    expect(t.main.getHeadlineText()).toBe("T.E.T.H.E.R. / Fall clearance check");
     expect(t.site.getLitRing()).toBe("");
     // Pointing at a choice lights its ring: grown, with a pulsing ring round it.
     for (const [button, ring] of [

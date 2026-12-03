@@ -32,7 +32,6 @@
     disclaimerText: false
     flatMaterialAsset: false
     productName: false
-    promiseText: false
     purposeText: false
     railY: false
     standInText: false
@@ -48,7 +47,6 @@
   DefaultScriptInputs:
     - flatMaterialAsset: !<reference.Material> 00000000-0000-0000-0000-000000000000
       productName: T.E.T.H.E.R.
-      promiseText: See your fall before you take it.
       purposeText: Check a fall-arrest tie-off before anyone clips on.
       disclaimerText: Planning aid. Not a certified safety device.
       standInText: Stand-in site
@@ -66,9 +64,8 @@
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Words"}'
-    - '// @input string productName = "T.E.T.H.E.R." {"hint":"The name, over the promise in the world at the start"}'
-    - "// @input string promiseText = \"See your fall before you take it.\" {\"hint\":\"The start's one promise, in the world over the roof edge\"}"
-    - '// @input string purposeText = "Checks your harness tie-off before you clip on." {"hint":"Under it: what the Lens does, in one plain sentence"}'
+    - '// @input string productName = "T.E.T.H.E.R." {"hint":"The name, in the world over the roof edge at the start"}'
+    - '// @input string purposeText = "Fall clearance check" {"hint":"Under it: what the tool is, in plain words"}'
     - '// @input string disclaimerText = "Planning aid. Not a certified safety device." {"hint":"Small disclaimer on the console"}'
     - '// @input string standInText = "Stand-in site" {"hint":"Said before the disclaimer: what the roof and its anchors are"}'
     - '// @ui {"widget":"group_end"}'
