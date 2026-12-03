@@ -835,7 +835,7 @@
     {}
   ScriptInputs:
     "":
-      widthCm: !<float> 22.000000
+      widthCm: !<float> 36.000000
       clearHoldSeconds: !<float> 3.000000
       clearFadeSeconds: !<float> 1.000000
   ScriptTypes:

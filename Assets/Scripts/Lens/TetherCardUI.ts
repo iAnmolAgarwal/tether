@@ -46,7 +46,7 @@ export class TetherCardUI extends BaseScriptComponent {
   @input
   @widget(new SliderWidget(15, 40, 0.5))
   @hint("Card width in the interface plane, cm")
-  widthCm: number = 25;
+  widthCm: number = 36;
 
   @input
   @widget(new SliderWidget(0.5, 10, 0.5))
