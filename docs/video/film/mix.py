@@ -121,6 +121,8 @@ def main(out, score=None):
     # voice for scenes 4-9
     for s in sc[3:]:
         G.place(vo, G.decode(os.path.join(G.VO, s['vo'] + '.mp3')), s['start'] + 0.3)
+        for extra in s.get('vo2', []):  # a second line later in the same scene
+            G.place(vo, G.decode(os.path.join(G.VO, extra['file'] + '.mp3')), s['start'] + extra['at'])
     # app scene sounds from shot events; a select tick is moved onto the nearest beat
     for s in sc[3:]:
         off = 0.0

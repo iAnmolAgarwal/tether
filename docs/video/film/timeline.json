@@ -108,10 +108,10 @@
      "file": "@recording",
      "fileIn": [
       "spec_post_pick",
-      -2.12
+      -3.0
      ],
      "speed": 1,
-     "dur": 3.0,
+     "dur": 1.4,
      "spectator": true,
      "views": [
       [
@@ -121,19 +121,45 @@
        0.4
       ],
       [
-       3.0,
-       1.24,
+       1.4,
+       1.22,
        0.5,
        0.4
       ]
      ],
+     "events": [],
+     "about": "Seen from outside: the wearer stands back from the edge."
+    },
+    {
+     "id": "s4-post-pick",
+     "file": "@recording",
+     "fileIn": [
+      "post_pick",
+      -0.72
+     ],
+     "speed": 1,
+     "dur": 1.6,
+     "views": [
+      [
+       0,
+       1.2,
+       0.45,
+       0.66
+      ],
+      [
+       1.6,
+       1.28,
+       0.45,
+       0.66
+      ]
+     ],
      "events": [
       {
-       "at": 2.12,
+       "at": 0.72,
        "sfx": "select"
       }
      ],
-     "about": "Seen from outside: the wearer stands back while the post is picked."
+     "about": "First person: the shoulder-height post is picked; step 2 appears."
     },
     {
      "id": "s4-first-person-large",
@@ -357,7 +383,13 @@
     {
      "text": "Worked out live with the method of OSHA, the US workplace safety agency",
      "at": 8.0,
-     "to": 16.6,
+     "to": 12.3,
+     "small": true
+    },
+    {
+     "text": "Margin: a safety gap kept above the floor",
+     "at": 12.6,
+     "to": 16.8,
      "small": true
     }
    ],
@@ -371,7 +403,7 @@
   },
   {
    "id": "s6",
-   "dur": 18.5,
+   "dur": 19.5,
    "vo": "s06",
    "shots": [
     {
@@ -397,6 +429,20 @@
       0.12,
       0.86,
       0.53
+     ],
+     "timemap": [
+      [
+       0,
+       0
+      ],
+      [
+       0.4,
+       0.4
+      ],
+      [
+       2.2,
+       0.4
+      ]
      ]
     },
     {
@@ -452,7 +498,7 @@
       0.0
      ],
      "speed": 1,
-     "dur": 7.3,
+     "dur": 8.3,
      "timemap": [
       [
        0,
@@ -472,6 +518,10 @@
       ],
       [
        7.3,
+       8.39
+      ],
+      [
+       8.3,
        8.39
       ]
      ],
@@ -495,7 +545,7 @@
        0.78
       ],
       [
-       7.3,
+       8.3,
        1.12,
        0.5,
        0.78
@@ -569,28 +619,27 @@
    ],
    "captions": [
     {
-     "text": "Within 1.00 m: stay within 1.00 m of the anchor",
+     "text": "Within 1.00 m: stay that close to the anchor",
      "at": 0.2,
      "to": 4.0,
      "small": true
     },
     {
-     "text": "Swing drop: the extra fall as the line swings sideways",
-     "at": 8.2,
-     "to": 11.4,
+     "text": "Stopping: braking distance, at most 1.07 m under OSHA, for either rope",
+     "at": 8.0,
+     "to": 10.2,
      "small": true
     },
     {
-     "text": "Recalculated for the new anchor. Stopping is the absorber from the first fall.",
-     "at": 8.2,
-     "to": 11.4,
-     "small": true,
-     "side": "right"
+     "text": "Swing drop: extra fall from swinging sideways",
+     "at": 10.3,
+     "to": 12.4,
+     "small": true
     },
     {
      "text": "Drop below: set it by hand, or look at the floor and pinch Measure",
-     "at": 11.8,
-     "to": 17.2,
+     "at": 12.8,
+     "to": 19.2,
      "small": true
     }
    ],
@@ -598,12 +647,18 @@
     {
      "text": "4. Take the suggested fix",
      "at": 0.0,
-     "to": 11.5
+     "to": 12.5
     },
     {
-     "text": "Change the drop: the answer changes",
-     "at": 11.5,
-     "to": 18.5
+     "text": "5. Change the drop: the answer changes",
+     "at": 12.5,
+     "to": 19.5
+    }
+   ],
+   "vo2": [
+    {
+     "file": "s06b",
+     "at": 12.8
     }
    ]
   },
@@ -714,10 +769,9 @@
      "to": 5.6
     },
     {
-     "text": "Swing path from line length and anchor position",
-     "at": 9.5,
-     "to": 11.0,
-     "small": true
+     "text": "Safe area: the blue strip on the deck",
+     "at": 6.0,
+     "to": 9.0
     }
    ],
    "silence": [
@@ -726,7 +780,7 @@
    ],
    "steps": [
     {
-     "text": "5. Walk sideways: swing risk",
+     "text": "6. Walk sideways: swing risk",
      "at": 0.0,
      "to": 11.2
     }
@@ -742,21 +796,57 @@
      {
       "at": 0.2,
       "head": "Built with CLAD and the Lens Studio MCP",
-      "sub": "The tools we used to build the Lens in Lens Studio"
+      "sub": "The tools I used to build the Lens in Lens Studio"
      },
      {
-      "at": 5.7,
-      "head": "Fall maths checked against OSHA's method",
-      "sub": "94 of 94 code tests pass"
+      "at": 5.2,
+      "head": "Fall math follows OSHA's method",
+      "sub": "94 of 94 code tests pass (npm test)"
      }
     ],
     "leaf": {
-     "at": 8.0,
-     "line": "Lens Studio test scenarios: 7 of 7 passing",
-     "sub": "Automated runs in the Lens Studio preview, 3 Dec 2026, 15:37 to 15:43"
+     "at": 7.8,
+     "line": "7 of 7 Lens Studio test runs pass",
+     "sub": "Each one drives the Lens in the preview and checks what it says"
     },
     "note": "Simulated practice rooftop, recorded in the Lens Studio preview",
-    "noteAt": 0.6
+    "noteAt": 0.6,
+    "panel": {
+     "at": 1.0,
+     "step": 0.55,
+     "title": "Lens Studio test log, 3 Dec 2026",
+     "sub": "run through the Lens Studio MCP",
+     "runs": [
+      [
+       "c1-foot-anchor-free-fall",
+       "20:52:10"
+      ],
+      [
+       "c2-post-anchor-clearance-short",
+       "20:55:12"
+      ],
+      [
+       "c3-fix-and-swing",
+       "20:42:01"
+      ],
+      [
+       "c4-measure-drop",
+       "20:56:02"
+      ],
+      [
+       "c5-sources",
+       "20:56:28"
+      ],
+      [
+       "edge-before-setup",
+       "20:57:09"
+      ],
+      [
+       "start-over",
+       "20:57:43"
+      ]
+     ]
+    }
    }
   },
   {
