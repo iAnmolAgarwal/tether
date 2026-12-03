@@ -219,3 +219,6 @@ Gates now: G1 pass (one capture left), G2 partial, G7 pass, rest pending. F1 to 
 
 ### 3 Dec 20:06 IST
 - The computer-use tool refused the click on the Lens Studio Save button and said not to send clicks or keystrokes to Lens Studio by script. press-save.sh is removed and must not be recreated; the owner clicks Save.
+
+### 3 Dec 20:12 IST
+- Official-criteria judge on v3: Design 7, Technical 6, Innovation 8, Presentation 8 (docs/video/reviews/cut-v3-judge-official.md). Viewer on v3: 7 of 7 points, 6/10. Owner asked for a README and repo preparation; no written note about the name, the header shows it.
