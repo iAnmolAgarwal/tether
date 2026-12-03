@@ -197,3 +197,11 @@ Gates now: G1 pass (one capture left), G2 partial, G7 pass, rest pending. F1 to 
 - Window reset; Mac on charger. v3 (eight fixes, checked) sent to owner. Fresh review of v3 (watched the video): Presentation 6, Design 4, Technical 4, Innovation 6 (docs/video/reviews/cut-v3-gemini.md).
 - Builder resumed: in-app readability fixes, new recording about 20:45, World Query spike, proof still. Producer resumed: v4 by 20:30 (early fall, proof card, new s05/s06 voice), v5 about 21:30 with new footage.
 - Technical 7 as this reviewer defines it asks for real hardware or real-surface sensing; asked the owner whether they have Spectacles.
+
+### 3 Dec 19:54 IST
+- Owner has no Spectacles. Technical must come from preview real-surface measurement and truthful engineering proof. From the next cut, run the review twice: as is, and with one added line that the contest asks for a Lens Studio preview recording; report both.
+
+### 3 Dec 19:59 IST, judging corrected by the owner
+- The earlier review prompt gave no rubric or context, so the reviewer invented a hardware expectation. Owner: main bar is first-time understanding; then the official criteria; never hardware.
+- Official criteria (learn-specs.devpost.com, via web search; the site's bot check blocked direct reading): Design = finished product, not a bare prototype; Technical = build quality and use of CLAD, Lens Studio and the Lens Studio MCP; Innovation = originality; Presentation = working end to end, problem, audience, stakes, easy to follow.
+- review.sh now has viewer and judge modes; key in docs/video/reviews/viewer-key.md. Scene 8 voice and lines now name CLAD and the Lens Studio MCP. Heartbeat replaced.
