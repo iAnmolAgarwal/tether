@@ -942,33 +942,6 @@
     - !<own> 4051028a-c608-4a97-b3d5-1a3912a7c007
   Components:
     []
-- !<ScriptComponent/38a58ec1-74c4-4162-a4cb-c0bbb6e50243>
-  PrefabRemaps:
-    []
-  Name: TetherSectionModel
-  Enabled: true
-  ScriptAsset: !<reference> 08ea831a-186a-43d7-a2be-bdcbfc8f6edd
-  ScriptInputsDefault:
-    fallSeconds: true
-    riseSeconds: true
-    outFromEdgeM: true
-    stackOutM: true
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      bodyMaterial: !<reference.Material> 48b481ef-b13b-4309-91e2-86eff2f6a525
-      unlitMaterial: !<reference.Material> 48b481ef-b13b-4309-91e2-86eff2f6a525
-      cmPerMetre: !<float> 8.000000
-      maxHeightCm: !<float> 27.000000
-      maxWidthCm: !<float> 24.000000
-      fallSeconds: 2.700000
-      riseSeconds: !<float> 1.000000
-      outFromEdgeM: 0.350000
-      stackOutM: 1.250000
-  ScriptTypes:
-    "":
-      {}
 - !<SceneObject/3a794764-c758-4d72-9d89-bf3ed978113f>
   PrefabRemaps:
     []
@@ -1074,21 +1047,6 @@
     []
   Components:
     []
-- !<SceneObject/45476417-35f8-4c64-85ae-43e72dfddc78>
-  PrefabRemaps:
-    []
-  Name: SectionModel
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: -1.500000, y: -5.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> 38a58ec1-74c4-4162-a4cb-c0bbb6e50243
 - !<SceneObject/46b79537-a269-46f1-9483-500d7a4170d6>
   PrefabRemaps:
     []
@@ -1235,6 +1193,8 @@
     swingOutM: true
     swingSeconds: true
     moveSeconds: true
+    fallSeconds: true
+    riseSeconds: true
     nearFadeM: true
     fadeSeconds: true
   ScriptTypesDefault:
@@ -1248,6 +1208,8 @@
       ladderSideM: 0.620000
       swingSeconds: 2.400000
       moveSeconds: 0.600000
+      fallSeconds: 2.700000
+      riseSeconds: !<float> 1.000000
       eyeClearanceCm: !<float> 80.000000
       nearFadeM: 1.200000
       fadeSeconds: 0.200000
@@ -2142,12 +2104,12 @@
     placeSiteAtStart: true
     eyeHeightM: true
     editorPlaceOnRoof: true
+    resultsBottomCm: true
     dropStepM: true
     dropMinM: true
     dropMaxM: true
     measureRangeM: true
     clearDelayS: true
-    clearModelSeconds: true
     debugStartAnchor: true
     debugStartRope: true
     debugStartDropM: true
@@ -2164,12 +2126,11 @@
       sources: !<MappingBased.AssignableType_4> 8f508ca2-1d8d-4ecf-ad04-0bfe19cd116e
       zoneLine: !<MappingBased.AssignableType_5> 0fb12079-fe80-4ecf-848c-81a256c71073
       lifeFigure: !<MappingBased.AssignableType_6> 5a28697c-0ef6-4f47-b649-a13f27eb5432
-      section: !<MappingBased.AssignableType_7> 38a58ec1-74c4-4162-a4cb-c0bbb6e50243
-      audio: !<MappingBased.AssignableType_8> f4a238ac-6971-4009-99fc-c6a97fb69acd
-      cue: !<MappingBased.AssignableType_9> 2aaf2727-e70b-4d7c-a6be-ba1fe7932b4d
+      audio: !<MappingBased.AssignableType_7> f4a238ac-6971-4009-99fc-c6a97fb69acd
+      cue: !<MappingBased.AssignableType_8> 2aaf2727-e70b-4d7c-a6be-ba1fe7932b4d
       resultsRoot: !<reference.SceneObject> f97e2a34-b9d0-4279-aa6a-0b349f9f1fb6
-      hudFollow: !<MappingBased.AssignableType_10> a107e498-9b07-4029-94ed-bcc0b5125dcc
-      debugPose: !<MappingBased.AssignableType_11> 2714e977-8138-4e32-b8b3-ef291e84645e
+      hudFollow: !<MappingBased.AssignableType_9> a107e498-9b07-4029-94ed-bcc0b5125dcc
+      debugPose: !<MappingBased.AssignableType_10> 2714e977-8138-4e32-b8b3-ef291e84645e
       placeSiteAtStart: true
       eyeHeightM: 1.600000
       homeBackM: !<float> 2.000000
@@ -2177,13 +2138,12 @@
       lookOverHideDeg: !<float> 32.000000
       lookOverShowDeg: !<float> 26.000000
       edgeCautionM: 0.750000
-      resultsTopCm: 22.500000
+      resultsBottomCm: -3.900000
       dropStepM: 0.100000
       dropMinM: 0.500000
       dropMaxM: !<float> 12.000000
       measureRangeM: !<float> 25.000000
       clearDelayS: 0.300000
-      clearModelSeconds: !<float> 4.000000
       debugLog: false
       debugStartAnchor: ""
       debugStartRope: ""
@@ -2259,6 +2219,7 @@
   Enabled: true
   ScriptAsset: !<reference> d1e17b01-f3a0-4550-8593-9363e384f0a4
   ScriptInputsDefault:
+    productName: true
     promiseText: true
     disclaimerText: true
     standInText: true
@@ -2269,8 +2230,9 @@
   ScriptInputs:
     "":
       flatMaterialAsset: !<reference.Material> 48b481ef-b13b-4309-91e2-86eff2f6a525
+      productName: T.E.T.H.E.R.
       promiseText: See your fall before you take it.
-      purposeText: T.E.T.H.E.R. checks a harness tie-off before you clip on.
+      purposeText: Checks your harness tie-off before you clip on.
       disclaimerText: Planning aid. Not a certified safety device.
       standInText: Stand-in site
       railY: !<float> -13.000000
@@ -3306,7 +3268,6 @@
     HasSegmentScaleCompensation: false
   Children:
     - !<own> 7433758d-5cf5-4359-9ecc-e30c826df7b8
-    - !<own> 45476417-35f8-4c64-85ae-43e72dfddc78
   Components:
     []
 - !<SceneObject/fcc185fc-4e88-4e9e-9c71-40bd83b1b0ed>

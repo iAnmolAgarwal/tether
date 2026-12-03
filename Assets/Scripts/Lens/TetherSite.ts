@@ -14,7 +14,8 @@
  * props for scale (pallet with boxes on the terrace, a short guardrail away
  * from the work spot), a low "Stand-in site" plaque on the right-hand kerb,
  * and the three anchor rings (tool graphics, 8 cm, the chosen one lit and
- * larger, the others faint once one is chosen) each with a small
+ * larger, the others faint once one is chosen; the one whose option is targeted
+ * grown, with a pulsing ring round it) each with a small
  * world label on a dark plate (the anchor's name from Core) that shows while
  * that ring is in view, square on to the eyes beside the ring. Every upright
  * part (gantry, post, mast, kerb, guardrail, props) dims while any part of it
@@ -123,6 +124,12 @@ const RING_RADIUS_CM = 4;
 const RING_WIDTH_CM = 0.9;
 const RING_CHOSEN = 1;
 const RING_UNCHOSEN = 0.15;
+/** A targeted ring grows by this much and gets a second, pulsing ring round it. */
+const RING_HOVER_SCALE = 1.7;
+const RING_CHOSEN_SCALE = 1.15;
+const HALO_RADIUS = 1.75;
+const HALO_WIDTH_CM = 0.45;
+const HALO_PULSE_HZ = 1.5;
 /** The post's ring: this far towards the wearer from the anchor point, on the bracket's line, m. */
 const POST_RING_Y = 0.03;
 /**
@@ -220,6 +227,7 @@ export class TetherSite extends BaseScriptComponent {
   private ringCentres: Map<DemoAnchor, vec3> = new Map();
   /** Offsets from each ring's centre to points round its outer rim (local, unscaled). */
   private ringRims: Map<DemoAnchor, vec3[]> = new Map();
+  private halos: Map<DemoAnchor, { obj: SceneObject; mat: Material }> = new Map();
   private chosen: DemoAnchor | null = null;
   private mats: Map<string, Material> = new Map();
   private built = false;
@@ -251,12 +259,46 @@ export class TetherSite extends BaseScriptComponent {
     this.chosen = which;
     this.rings.forEach((m, a) => {
       m.mainPass.baseColor = withAlpha(COLOR.ice, this.ringAlpha(a));
-      const o = this.ringObjs.get(a);
-      if (o) {
-        const k = a === which ? 1.15 : 1;
-        o.getTransform().setLocalScale(new vec3(k, k, k));
-      }
+      this.sizeRing(a);
     });
+  }
+
+  /** The targeted ring, or "" for none (tests). */
+  getLitRing(): string {
+    return this.hovered === null ? "" : this.hovered;
+  }
+
+  /** How much larger than drawn a ring is now. */
+  getRingScale(a: DemoAnchor): number {
+    const o = this.ringObjs.get(a);
+    return o ? o.getTransform().getLocalScale().x : 0;
+  }
+
+  /** A ring's size: grown while targeted, a little larger once chosen. */
+  private sizeRing(a: DemoAnchor): void {
+    const o = this.ringObjs.get(a);
+    if (!o) {
+      return;
+    }
+    const k = a === this.hovered ? RING_HOVER_SCALE : a === this.chosen ? RING_CHOSEN_SCALE : 1;
+    o.getTransform().setLocalScale(new vec3(k, k, k));
+  }
+
+  /** The pulsing ring round the targeted anchor, shown only while its own ring shows. */
+  private lightHalo(a: DemoAnchor, shown: boolean): void {
+    const h = this.halos.get(a);
+    if (!h) {
+      return;
+    }
+    const on = shown && a === this.hovered;
+    h.obj.enabled = on;
+    if (!on) {
+      return;
+    }
+    const wave = 0.5 + 0.5 * Math.sin(getTime() * 2 * Math.PI * HALO_PULSE_HZ);
+    const k = 1 + 0.16 * wave;
+    h.obj.getTransform().setLocalScale(new vec3(k, k, k));
+    h.mat.mainPass.baseColor = withAlpha(COLOR.ice, 0.95 - 0.4 * wave);
   }
 
   /**
@@ -283,6 +325,7 @@ export class TetherSite extends BaseScriptComponent {
       if (!centre) {
         return;
       }
+      this.sizeRing(a);
       const toWorld = this.sceneObject.getTransform().getWorldTransform();
       const world = toWorld.multiplyPoint(centre);
       const near = Math.max(0, Math.min(1, (world.distance(eye) - 25) / 20));
@@ -298,6 +341,7 @@ export class TetherSite extends BaseScriptComponent {
       const alpha = this.ringAlpha(a) * near * behind;
       m.mainPass.baseColor = withAlpha(COLOR.ice, alpha);
       this.ringShown.set(a, alpha > 0.01);
+      this.lightHalo(a, alpha > 0.01);
     });
     this.ringLabels.forEach((t, a) => {
       const centre = this.ringCentres.get(a);
@@ -330,11 +374,13 @@ export class TetherSite extends BaseScriptComponent {
       const facing = flat.length > 1e-3 ? flat.normalize() : vec3.forward();
       const rightOf = vec3.up().cross(facing).normalize();
       const tr = obj.getTransform();
-      // About 0.75 degrees tall wherever the ring is (d is in cm).
-      const scale = Math.max(0.6, d * 0.013) / LABEL_CAP;
+      // About 0.75 degrees tall wherever the ring is (d is in cm); larger while it is targeted.
+      const grow = a === this.hovered ? 1.2 : 1;
+      const scale = (Math.max(0.6, d * 0.013) * grow) / LABEL_CAP;
       const width = t.text.length * LABEL_CAP * CHAR_WIDTH_PER_CAP * scale;
-      const gap = 5 + d * 0.02;
-      const above = new vec3(0, LABEL_HALF_HEIGHT * scale + 5, 0);
+      const clearOfHalo = a === this.hovered ? RING_RADIUS_CM * RING_HOVER_SCALE * 1.2 : 0;
+      const gap = 5 + d * 0.02 + clearOfHalo;
+      const above = new vec3(0, LABEL_HALF_HEIGHT * scale + 5 + clearOfHalo, 0);
       // The post's label is centred above its ring (its bracket runs off to the side); near the
       // window's edge it slides along, still above the ring.
       const centredAbove = world.add(above).add(rightOf.uniformScale(-width / 2));
@@ -1142,6 +1188,13 @@ export class TetherSite extends BaseScriptComponent {
       showMesh(o, m.build(), mat).setRenderOrder(ORDER.world);
       this.rings.set(which, mat);
       this.ringObjs.set(which, o);
+      const halo = new LineMesh();
+      halo.addRing(vec3.zero(), axis, RING_RADIUS_CM * HALO_RADIUS, HALO_WIDTH_CM, 72);
+      const haloMat = flatMaterial(this.unlitMaterial, withAlpha(COLOR.ice, 0.9), true);
+      const haloObj = child(o, "Halo");
+      showMesh(haloObj, halo.build(), haloMat).setRenderOrder(ORDER.world);
+      haloObj.enabled = false;
+      this.halos.set(which, { obj: haloObj, mat: haloMat });
       this.ringCentres.set(which, center);
       const n = axis.normalize();
       const u = n.cross(Math.abs(n.y) < 0.9 ? vec3.up() : vec3.right()).normalize();

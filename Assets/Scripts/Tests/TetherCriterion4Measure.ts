@@ -53,7 +53,7 @@ export class TetherCriterion4Measure extends Scenario {
     for (let i = 0; i < 5; i++) {
       await t.pick("DropMinusButton");
     }
-    await sleep(1500);
+    await sleep(3000);
     t.log(
       "c4 minus: drop=" +
         t.main.getSelection().deckHeightM +
@@ -63,8 +63,10 @@ export class TetherCriterion4Measure extends Scenario {
         t.card.getTitle() +
         " | " +
         t.card.getBody() +
-        " diff=" +
-        t.model.getDifferenceLabel(),
+        " floor=" +
+        t.life.getWords() +
+        " / " +
+        t.life.getDetail(),
     );
     expect(t.main.getSelection().deckHeightM).toBeCloseTo(2.5, 3);
     expect(t.rail.getDropReadout()).toBe("Drop below: 2.50 m");
@@ -72,9 +74,10 @@ export class TetherCriterion4Measure extends Scenario {
     // Feet stay above the floor: the fall ends inside the safety margin, and nothing passes at 2.50 m.
     expect(t.card.getBody()).toBe("You stop inside the 0.61 m safety margin: 0.09 m short");
     expect(t.card.getThird()).toBe("No safe set-up at this drop height");
-    expect(t.model.getFeetBelowFloorM() < 0).toBe(true);
+    expect(t.life.getShownFeetDepthM()).toBeCloseTo(1.98, 2); // above the floor at 2.50 m
+    expect(t.life.getWords()).toBe("Too close to the floor");
+    expect(t.life.getDetail()).toBe("0.09 m inside the safety margin");
     expect(t.audio.getLastAnnounced()).toBe("CLEARANCE_SHORT");
-    expect(t.model.getDifferenceLabel()).toBe("0.09 m short");
 
     // Measuring again restores the real drop for the scenarios that follow.
     await t.standAt(0, 0.5, 0, 60);

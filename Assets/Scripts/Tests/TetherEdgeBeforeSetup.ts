@@ -42,9 +42,10 @@ export class TetherEdgeBeforeSetup extends Scenario {
       expect(t.main.getSelection().anchor === null).toBe(true);
       expect(t.main.getSelection().connector === null).toBe(true);
     }
-    // Well back from the edge: no warning.
+    // Well back from the edge: no warning, and the promise stands over the roof edge.
     await t.standAt(0, 2.0, 0, 0);
     expect(t.edgeWarning()).toBe("");
+    expect(t.main.isHeadlineShowing()).toBe(true);
     // Within 0.75 m of it: how far, where it lies and the way to step, by where one faces.
     await t.standAt(0, 0.505, 0, 0);
     t.log("edge near: " + t.edgeWarning());
@@ -67,6 +68,8 @@ export class TetherEdgeBeforeSetup extends Scenario {
     expect(t.life.isVisible()).toBe(false);
     expect(t.zone.isShown()).toBe(false);
     expect(t.audio.getLastAnnounced()).toBe("BEYOND_EDGE");
+    expect(t.audio.getLastTone()).toBe("alert");
+    expect(t.main.isHeadlineShowing()).toBe(false);
     // While past the edge the console steps aside (no text over text).
     expect(t.rail.isConsoleShowing()).toBe(false);
     // The drawn roof carries on past the side kerbs and behind: never "past the roof edge".

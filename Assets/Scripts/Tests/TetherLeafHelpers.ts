@@ -16,7 +16,6 @@ import { TetherDebugPose } from "../Lens/TetherDebugPose";
 import { TetherCardUI } from "../Lens/TetherCardUI";
 import { TetherAudio } from "../Lens/TetherAudio";
 import { TetherZoneLine } from "../Lens/TetherZoneLine";
-import { TetherSectionModel } from "../Lens/TetherSectionModel";
 import { TetherOffscreenCue } from "../Lens/TetherOffscreenCue";
 import { TetherSourcesUI } from "../Lens/TetherSourcesUI";
 import { TetherRailUI } from "../Lens/TetherRailUI";
@@ -56,7 +55,6 @@ export class Tether {
   readonly card = component<TetherCardUI>("Card", TetherCardUI.getTypeName());
   readonly audio = component<TetherAudio>("Audio", TetherAudio.getTypeName());
   readonly zone = component<TetherZoneLine>("ZoneLine", TetherZoneLine.getTypeName());
-  readonly model = component<TetherSectionModel>("SectionModel", TetherSectionModel.getTypeName());
   readonly cue = component<TetherOffscreenCue>("OffscreenCue", TetherOffscreenCue.getTypeName());
   readonly sources = component<TetherSourcesUI>("SourcesCard", TetherSourcesUI.getTypeName());
   readonly life = component<TetherLifeFigure>("LifeFigureRoot", TetherLifeFigure.getTypeName());

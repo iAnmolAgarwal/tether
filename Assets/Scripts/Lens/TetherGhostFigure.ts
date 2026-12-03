@@ -16,7 +16,7 @@ import { LineMesh, LoftRing } from "./TetherGeom";
 import { GhostPose, HIP_T, Joint, SPINE_F_CM, onSpine } from "./TetherGhostPose";
 
 /** What a part is made of (it picks the colour). */
-export type Stuff = "body" | "strap" | "brim" | "hat" | "ridge";
+export type Stuff = "body" | "strap" | "ring" | "brim" | "hat" | "ridge";
 
 export interface FigurePart {
   name: string;
@@ -293,12 +293,12 @@ export function figureParts(pose: GhostPose, outlineCm: number): FigurePart[] {
     part("Legs", legs, legsOut, "body", 0.4),
     part("Arms", arms, armsOut, "body", 0.4),
     part("Torso", torso, torsoOut, "body", 0.46),
-    part("Harness", harness(pose, false), null, "strap", 0.96),
+    part("Harness", harness(pose, false), null, "strap", 0.72),
     part("Head", head, headOut, "body", 0.6),
     part("Brim", hard.brim, hardOut.brim, "brim", 0.72),
     part("Hat", hard.dome, hardOut.dome, "hat", 0.96),
     part("Ridge", hard.ridge, null, "ridge", 0.9),
-    part("DRing", dRing(pose), null, "strap", 1),
+    part("DRing", dRing(pose), null, "ring", 0.95),
   ];
 }
 

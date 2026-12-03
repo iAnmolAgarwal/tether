@@ -4,11 +4,13 @@
  * Owns:
  * - FloorTarget: the ring at floor depth under the ghost (solid and see-through
  *   passes); when the fall hits, a pulsing double ring with short burst spikes;
- *   and the large result words ("0.81 m short") below it on screen.
+ *   and the outcome in large words below it on screen ("Hits the floor") with
+ *   its figure on a smaller second line.
  * - SwingMarks: one thin swing arc with a mark where it starts and an arrow
- *   along it; while watched, a quiet column seen through the roof (a very
- *   faint fill, its two silhouette edges and three thin rings); a small burst
- *   at the point of contact only; and the "Column strike" words.
+ *   along it; while watched, a quiet column seen through the roof from the
+ *   level below up to the beam (a very faint wall with no lid, its two
+ *   silhouette edges and two thin rings); a small burst at the point of
+ *   contact only; and the "Column strike" words.
  * Must not: compute any length; they come from the caller.
  */
 import { SwingPlan } from "./TetherGhostLayout";
@@ -44,8 +46,9 @@ const ARROW_SHORT_M = 0.5;
 /** The column's silhouette edges as an angle at the eye, degrees, and its thin rings, cm. */
 const EDGE_DEG = 0.2;
 const COLUMN_RING_CM = 0.9;
-/** Result words' cap height as an angle, degrees. */
+/** Result words' cap height as an angle, degrees, and that of the figure under them. */
 const RESULT_DEG = 1.55;
+const DETAIL_DEG = 1.0;
 const STRIKE_DEG = 1.35;
 
 function ringMesh(radius: number, width: number): RenderMesh {
@@ -117,6 +120,47 @@ function standWords(
   );
 }
 
+/**
+ * Stands the result near `wanted`: large words with the figure on a smaller
+ * line beneath, placed as one block, in the window and off `keepOff`.
+ */
+function standResult(
+  big: WorldLabel,
+  small: WorldLabel,
+  head: Head,
+  text: string,
+  detail: string,
+  color: vec4,
+  wanted: vec3,
+  keepOff: readonly Box[],
+): Box {
+  if (detail === "") {
+    small.hide();
+    return standWords(big, head, text, color, wanted, RESULT_DEG, keepOff);
+  }
+  const seen = seenFrom(head, wanted);
+  const cap = capAt(seen.z, RESULT_DEG);
+  const under = capAt(seen.z, DETAIL_DEG);
+  const width = Math.max(wordsWidth(text, cap), wordsWidth(detail, under)) / seen.z;
+  const top = (LINE_BOX_CAPS * cap) / seen.z;
+  const low = (LINE_BOX_CAPS * under) / seen.z;
+  const height = top + low;
+  // The block hangs from where the large words alone would have stood.
+  const at = placeWords(seen.u, seen.v - low / 2, width, height, keepOff);
+  const facing = viewFrom(head, head.eye);
+  big.set(text, color);
+  big.place(pointAt(head, at.u, at.v + height / 2 - top / 2, seen.z), facing, cap, "center");
+  small.set(detail, COLOR.text);
+  small.place(pointAt(head, at.u, at.v - height / 2 + low / 2, seen.z), facing, under, "center");
+  return boxAround(
+    [
+      { u: at.u - width / 2, v: at.v - height / 2 },
+      { u: at.u + width / 2, v: at.v + height / 2 },
+    ],
+    0.004,
+  );
+}
+
 /** The level direction that is down the screen: where the result words stand. */
 function towardsFeet(view: View): vec3 {
   const flat = new vec3(-view.up.x, 0, -view.up.z);
@@ -132,10 +176,12 @@ export class FloorTarget {
   private spikeSet = new SegmentSet(SPIKES);
   private tints: Tinted[] = [];
   private words: WorldLabel;
+  private figure: WorldLabel;
   private centre: vec3 = vec3.zero();
   private hit = false;
   private clock = 0;
   private text = "";
+  private detail = "";
   private color: vec4 = COLOR.ice;
 
   constructor(parent: SceneObject, base: Material, order: number) {
@@ -152,16 +198,19 @@ export class FloorTarget {
     this.outer = part("OuterRing", ringMesh(OUTER_RING_CM, 3), seeThrough(base, 0.8), order);
     this.spikes = part("Spikes", this.spikeSet.getMesh(), seeThrough(base, 0.9), order);
     this.words = new WorldLabel(this.root, "ResultWords");
+    this.figure = new WorldLabel(this.root, "ResultFigure");
   }
 
   /**
    * @param centre the point on the floor under the ghost, local cm
-   * @param words the result in large letters, or "" for none
+   * @param words the outcome in large letters, or "" for none
+   * @param detail its figure, on a smaller line beneath, or ""
    */
-  set(centre: vec3, color: vec4, hit: boolean, words: string): void {
+  set(centre: vec3, color: vec4, hit: boolean, words: string, detail: string): void {
     this.centre = centre.add(new vec3(0, FLOOR_LIFT_CM, 0));
     this.hit = hit;
     this.text = words;
+    this.detail = detail;
     this.color = color;
     this.tints.forEach((t) => t.setColor(color));
     [this.solid, this.ghost, this.outer].forEach((o) =>
@@ -176,12 +225,17 @@ export class FloorTarget {
   /** Shows or hides the whole target (a swing does not land under the anchor). */
   setShown(shown: boolean): void {
     this.root.enabled = shown;
-    if (!shown) this.words.hide();
+    if (!shown) this.hideWords();
+  }
+
+  private hideWords(): void {
+    this.words.hide();
+    this.figure.hide();
   }
 
   /** The corners (world) of the result words while they show. */
   getOutlines(): vec3[][] {
-    return outlinesOf([this.words]);
+    return outlinesOf([this.words, this.figure]);
   }
 
   /**
@@ -218,7 +272,7 @@ export class FloorTarget {
       );
     }
     if (!landed || !read || this.text === "") {
-      this.words.hide();
+      this.hideWords();
       return null;
     }
     // Below the rings as seen from the eyes.
@@ -226,7 +280,8 @@ export class FloorTarget {
     const cap = capAt(view.dist, RESULT_DEG);
     const drop = (this.hit ? OUTER_RING_CM + 12 : RING_CM + 6) + cap * 0.8;
     const wanted = this.centre.sub(view.up.uniformScale(drop));
-    return standWords(this.words, head, this.text, this.color, wanted, RESULT_DEG, keepOff);
+    const { words, figure, text, detail, color } = this;
+    return standResult(words, figure, head, text, detail, color, wanted, keepOff);
   }
 }
 
@@ -245,9 +300,9 @@ export class SwingMarks {
   private columnRings: SceneObject;
   private columnTint: Tinted;
   private ringTint: Tinted;
-  private edgeSet = new SegmentSet(2);
-  /** The column's centre on the deck plane, its radius and depth, cm; null for none. */
-  private post: { foot: vec3; radius: number; depth: number } | null = null;
+  private edgeSet = new SegmentSet(4);
+  /** The column's centre on the deck plane, its radius, depth and height above, cm; or null. */
+  private post: { foot: vec3; radius: number; depth: number; above: number } | null = null;
 
   constructor(parent: SceneObject, base: Material, order: number) {
     this.root = child(parent, "SwingMarks");
@@ -311,18 +366,26 @@ export class SwingMarks {
    * The struck column, seen through the roof: without it the ghost swings into
    * nothing, since the roof hides the real one.
    * @param foot the column's centre on the deck plane, local cm, or null
+   * @param aboveCm how far it stands above the deck
    * @param contactY the height the worker meets it, local cm
    */
-  setColumn(foot: vec3 | null, radiusCm: number, depthCm: number, contactY: number): void {
-    this.post = foot ? { foot, radius: radiusCm, depth: depthCm } : null;
+  setColumn(
+    foot: vec3 | null,
+    radiusCm: number,
+    depthCm: number,
+    aboveCm: number,
+    contactY: number,
+  ): void {
+    this.post = foot ? { foot, radius: radiusCm, depth: depthCm, above: aboveCm } : null;
     if (!foot) {
       return;
     }
+    // The wall only: a lid at deck level would read as a dark disc on top of the column.
     const fill = new LineMesh();
-    fill.addCylinder(foot.x, foot.z, -depthCm, 0, radiusCm, 20);
+    fill.addTube(foot.x, foot.z, -depthCm, aboveCm, radiusCm, 20);
     showMesh(this.columnFill, fill.build(), this.columnTint.material).setRenderOrder(this.order);
     const rings = new LineMesh();
-    for (const y of [-depthCm + 2, contactY, 0]) {
+    for (const y of [-depthCm + 2, contactY]) {
       rings.addRing(new vec3(foot.x, y, foot.z), vec3.up(), radiusCm, COLUMN_RING_CM, 28);
     }
     showMesh(this.columnRings, rings.build(), this.ringTint.material).setRenderOrder(
@@ -386,15 +449,23 @@ export class SwingMarks {
 
   /** The column's two silhouette edges as the eyes see it. */
   private drawEdges(head: Head): void {
-    const p = this.post as { foot: vec3; radius: number; depth: number };
+    const p = this.post as { foot: vec3; radius: number; depth: number; above: number };
     const middle = p.foot.add(new vec3(0, -p.depth / 2, 0));
     const to = head.eye.sub(middle);
     const flat = new vec3(to.x, 0, to.z);
     const side = flat.length > 1 ? vec3.up().cross(flat).normalize() : viewFrom(head, middle).right;
-    const width = middle.distance(head.eye) * Math.tan((EDGE_DEG * Math.PI) / 180);
-    [-1, 1].forEach((s, i) => {
-      const x = p.foot.add(side.uniformScale(p.radius * s));
-      this.edgeSet.set(i, x.add(new vec3(0, -p.depth, 0)), x, width);
+    // Below and above the deck apart, so each keeps its own width on screen.
+    const spans: [number, number][] = [
+      [-p.depth, 0],
+      [0, p.above],
+    ];
+    spans.forEach(([low, high], k) => {
+      const at = p.foot.add(new vec3(0, (low + high) / 2, 0));
+      const width = at.distance(head.eye) * Math.tan((EDGE_DEG * Math.PI) / 180);
+      [-1, 1].forEach((s, i) => {
+        const x = p.foot.add(side.uniformScale(p.radius * s));
+        this.edgeSet.set(k * 2 + i, x.add(new vec3(0, low, 0)), x.add(new vec3(0, high, 0)), width);
+      });
     });
     this.edgeSet.commit();
   }
