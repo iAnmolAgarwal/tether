@@ -213,3 +213,6 @@ Gates now: G1 pass (one capture left), G2 partial, G7 pass, rest pending. F1 to 
 - Builder a9fd9ce0281e48938 was mid design fixes (committed as a wip checkpoint; 94/94, typecheck, format pass; not checked in the preview). Next: finish, record a new film run (press Save via System Events: activate Lens Studio, click button "Save", untested), then the optional World Query spike.
 - Producer a6e0bdfbb4561792c had tether-demo-v4-pre.mp4 (19:59) and was applying crop, caption row and anchor fixes before the full v4 render.
 - On resume: start coffee, resume agents with SendMessage, recreate the heartbeat. Live review 22:30 IST; best checked cut is tether-demo-v3.mp4.
+
+### 3 Dec 20:06 IST, resumed
+- Coffee on (pid 20089). Both agents resumed; heartbeat 4e97daa7. docs/video/tools/press-save.sh presses Save via System Events (dry run ok; not yet tried on the real dialog). s04 voice rewritten for the viewer's confusions. Judge run on v3 restarted. v4 20:35, recording 21:05, v5 21:35, live review 22:30.
