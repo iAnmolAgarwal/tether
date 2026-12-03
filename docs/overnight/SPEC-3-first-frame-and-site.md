@@ -27,5 +27,13 @@ The judges' words: design is about not being "a website that lives in front of y
 ## E. Less interface
 - Now that the fall is in the world, remove or fold away anything that repeats it, the flat section model first. Keep only what the wearer needs to choose, and the sources behind "?" (shorter pages).
 
+## F. Carry-overs from the main session's review of v11 (do these first)
+- **Safety:** the edge warning must never be hidden by the fall view. Watching the fall is exactly when the wearer is near the edge. Keep "At roof edge: move away" on screen, placed clear of the figure, ladder and floor words.
+- The console also steps aside when the wearer looks steeply down without the figure centred (v11 07: chip unreadable across the amber rim).
+- Looking up, the wearer's own tether never appears as a thick red bar near the eyes (v11 06).
+- Harness webbing is about half as thick (it overpowers the body, and white is the brightest thing on an additive display); the hard hat about 15% smaller.
+- With the foot anchor, a faint thin line shows the rope really coming from that ring to the D-ring.
+- "Margin" stays readable where it falls on the yellow edge stripe (v11 05).
+
 ## Verification
 As Spec 2, with updated LEAF scenarios, a walk test past the front, side and back of the deck, and captures in `docs/progress/v12/` of every state: start, look up, look around, each criterion, fix applied, drop adjusted, sources pages, edge caution, past edge.
