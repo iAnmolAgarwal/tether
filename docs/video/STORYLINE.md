@@ -1,6 +1,6 @@
-# Demo video storyline, draft 5 (3 Dec 2026)
+# Demo video storyline, draft 6 (3 Dec 2026)
 
-Status: **waiting for the owner's approval.** Four rounds of fresh independent review (a cold viewer and a competition judge each time) all returned "revise"; draft 5 applies the fourth round's fixes and is out for a fifth.
+Status: **waiting for the owner's approval; no reviewer has approved it.** Five rounds of fresh independent review (a cold viewer and a competition judge each time) all returned "revise". Scores stopped moving over the last two rounds (competition judge: presentation 8, design 8, technical 6, innovation 9), so reviewing stopped. Draft 6 applies the fifth round's fixes and has not been reviewed again.
 
 Target length 1:35. 1920x1080. Voiceover: Laura (ElevenLabs `3b8fXc91YHS1i2DYAlBQ`, `eleven_v3`, as on Worth and TapeTalk), in plain spoken English (humanizer skill). Earlier drafts are in git; reviews are in `docs/video/reviews/`.
 
@@ -8,14 +8,14 @@ Target length 1:35. 1920x1080. Voiceover: Laura (ElevenLabs `3b8fXc91YHS1i2DYAlB
 
 | # | Time | What you see | Voiceover | Words on screen | Sound |
 |---|---|---|---|---|---|
-| 1 | 0:00-0:04 | A real recording of the app. One still second to read the roof edge, with a cut-away showing the level below; then a full-size figure in a harness drops past the edge and strikes it. Cut to black on the impact. | "This fall hasn't happened yet." | Clear, in a corner: "Real footage from the app" | Silence, one deep impact |
+| 1 | 0:00-0:04 | A real recording of the app. A moment to read the roof edge and, through a cut-away, the level below; then a full-size figure in a harness drops past the edge and visibly hits that level. A short hold on the impact, then black. | "This fall hasn't happened yet." | Clear, in a corner: "Recorded in the Lens Studio preview" | Silence, one deep impact |
 | 2 | 0:04-0:17 | One unbroken shot in fine white lines on black, clearly a drawing. A worker in a hard hat and harness clips a rope to a shoulder-high post; a tick. A foot slips; time slows; the camera falls with them. The rope runs out, and a small folded pack on it pulls open to slow them. From one starting mark two measures grow side by side: what this fall needs, and the drop that is actually there, ending at the floor. The boots go past the floor line. Freeze. | "You're clipped in. But a harness can't stop you straight away. First the rope runs out, then it slows you down. You need three point eight one meters. You have three." | "Clipped in", "You need 3.81 m", "You have 3.00 m" | Wind builds; two heavy hits on the two measures; total silence at the freeze |
 | 3 | 0:17-0:22 | The frozen drawing thins to a single line. "Introducing", one sweep of light along that line, and the name, large. | "So we built a way to see it first." | "Introducing", "TETHER" | Silence, then the beat drops on the name: driving and high energy, tense rather than festive |
-| 4 | 0:22-0:34 | The beat carries into the app, full frame: a rooftop and its edge, a post with a ring, a steel beam overhead, a steel column beyond the edge, and three choice buttons. The picture eases back to show the Lens Studio window around it, and stays back while a pinch of the hand picks the post. | "This is Tether, made for Snap's Spectacles AR glasses. Stand well back from the edge and pick what you're going to clip onto." | "Shown in the Lens Studio preview, on a practice rooftop" | Music drives; a select tick on the beat |
+| 4 | 0:22-0:34 | The beat carries into the app, full frame: a rooftop and its edge, a post with a ring, a steel beam overhead, a steel column beyond the edge, and three labelled choices: anchor, rope and drop. The picture eases back to show the Lens Studio window around it, stays back while a pinch of the hand picks the post, then fills the frame again so every later label is large. | "This is Tether, made for Snap's Spectacles AR glasses. Stand well back from the edge and pick what you're going to clip onto." | "On a practice rooftop" | Music drives; a select tick on the beat |
 | 5 | 0:34-0:50 | Looking down. The buttons fade out of the way. Past the cut-away edge, full size: the figure on the level below, and beside it a bar that builds one block at a time. | "Now look down. The buttons get out of your way, and there's your fall, life size. Every meter of it: the rope, the part that slows you, the stretch in your harness, and the margin it needs." | In the app: "Hits the floor", the 0.81 m shortfall, block labels one at a time. Small caption: "Worked out live from OSHA's method" | Music pulls back; a hit on each block |
-| 6 | 0:50-1:01 | Looking up at the steel beam seen earlier, with a line hanging from it. A pinch picks it. Looking down again, the figure turns green and hangs clear. | "That steel beam has a line that locks like a car seatbelt. Clip to it instead, and you stop before the floor." | In the app: "Clear" and the distance to spare. Small caption: "Recalculated for the new anchor" | Music lifts on green |
-| 7 | 1:01-1:14 | Walking sideways across a safe area drawn on the roof deck; at its rim it turns amber. Looking down, the figure swings on its line into the steel column. | "But walk too far to one side and a fall turns into a swing. Tether marks where it's safe to work. Step outside, and it shows you hitting that column." | In the app: "Column strike". Small caption: "Swing path from line length and anchor position" | A warning tone at the rim, a heavy thud at the column, a breath of silence after |
-| 8 | 1:14-1:27 | The Lens Studio window with the preview running as an automated test drives it, its pass lines readable beside it. Three short lines arrive one at a time. | "We wrote the fall math ourselves and checked it against OSHA's published method. Automated runs in Lens Studio replay every step you just saw." | "Fall and swing math in TypeScript", "Hand pinch and see-through view", "Automated preview tests: all passing" | Music thins |
+| 6 | 0:50-1:01 | Looking up at the steel beam seen earlier, with a line hanging from it. A pinch picks it. Looking down again at the same view: a visibly shorter bar, and the figure green, hanging clear. | "That steel beam has a line that locks like a car seatbelt. Clip to it instead, and you stop before the floor." | In the app: "Clear" and the distance to spare. Small caption: "Recalculated for the new anchor" | Music lifts on green |
+| 7 | 1:01-1:14 | Walking sideways across a safe area drawn on the roof deck, the line to the clip point following every step; at the rim the area turns amber. Looking down, the figure swings on its line into the steel column. | "But walk too far to one side and a fall turns into a swing. Tether marks where it's safe to work. Step outside, and it shows you hitting that column." | In the app: "Column strike". Small caption: "Swing path from line length and anchor position" | A warning tone at the rim, a heavy thud at the column, a breath of silence after |
+| 8 | 1:14-1:27 | The Lens Studio window with the preview running as an automated test drives it, its pass lines readable beside it. Three short lines arrive one at a time. | "We wrote the fall math ourselves and checked it against OSHA's published method. Automated runs in Lens Studio replay every step you just saw." | "Fall and swing engine in TypeScript, unit tested against OSHA's method", "Hand pinch with Spectacles Interaction Kit, see-through drawing", "Lens Studio test scenarios: passing" (count read at recording) | Music thins |
 | 9 | 1:27-1:35 | Black and calm. The promise one phrase at a time, then the name alone, with one small steady line under it. | "See your fall before you take it. Tether." | "See your fall", "before you take it.", "TETHER", small: "Planning aid. Not a certified safety device." | Music resolves on one warm note, then silence |
 
 ## What the fourth review round changed
@@ -28,6 +28,15 @@ Target length 1:35. 1920x1080. Voiceover: Laura (ElevenLabs `3b8fXc91YHS1i2DYAlB
 | The engineering scene was too thin | 13 seconds, concrete claims, readable test results, plus small captions on the app footage |
 | Where the 3.00 m is measured from | Both measures start at one mark |
 | Voice and screen ordered differently at the end | Tagline first, then the name, in both |
+
+## What the fifth review round changed
+
+| Finding | Change |
+|---|---|
+| The first label clashed with the later preview note, and the impact was easy to misread | One consistent label; a longer read and a hold on the impact |
+| Floating buttons were unexplained, and a pulled-back window would make labels unreadable | The three choices are named; the picture fills the frame again after the pinch |
+| Nothing showed the answer changing live | Before and after on the same view; the line follows the walk |
+| The engineering scene was vague | Concrete claims, each true of the build |
 
 ## Open weaknesses the script cannot fix
 
