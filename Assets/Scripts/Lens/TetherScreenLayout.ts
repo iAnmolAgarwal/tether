@@ -87,9 +87,9 @@ export const WINDOW: Box = {
 };
 
 /**
- * Where a one-off line of words goes: centred at `u`, its middle at `v` if that
- * is clear, else just under or over the things to keep clear, always inside
- * the window.
+ * Where a one-off line of words goes: centred at (u, v) if that is clear, else
+ * the nearest spot just under, over or beside the things to keep clear, always
+ * inside the window.
  */
 export function placeWords(
   u: number,
@@ -99,32 +99,36 @@ export function placeWords(
   keepOff: readonly Box[],
   window: Box = WINDOW,
 ): { u: number; v: number } {
-  const uc = Math.max(window.left + width / 2, Math.min(window.right - width / 2, u));
-  const clamp = (x: number): number =>
+  const across = (x: number): number =>
+    Math.max(window.left + width / 2, Math.min(window.right - width / 2, x));
+  const upright = (x: number): number =>
     Math.max(window.bottom + height / 2, Math.min(window.top - height / 2, x));
-  const covered = (x: number): number => {
-    const box = {
-      left: uc - width / 2,
-      right: uc + width / 2,
-      bottom: x - height / 2,
-      top: x + height / 2,
-    };
-    return keepOff.reduce((a, k) => a + overlapArea(box, k), 0);
-  };
-  const tries = [clamp(v)];
+  const us = [across(u)];
+  const vs = [upright(v)];
   for (const k of keepOff) {
-    tries.push(clamp(k.bottom - height * 0.7), clamp(k.top + height * 0.7));
+    us.push(across(k.left - width / 2 - 0.004), across(k.right + width / 2 + 0.004));
+    vs.push(upright(k.bottom - height * 0.7), upright(k.top + height * 0.7));
   }
-  let best = tries[0];
+  let best = { u: us[0], v: vs[0] };
   let bestCost = Infinity;
-  for (const x of tries) {
-    const cost = covered(x) * 1e6 + Math.abs(x - v);
-    if (cost < bestCost) {
-      bestCost = cost;
-      best = x;
+  for (const x of us) {
+    for (const y of vs) {
+      const box = {
+        left: x - width / 2,
+        right: x + width / 2,
+        bottom: y - height / 2,
+        top: y + height / 2,
+      };
+      let covered = 0;
+      for (const k of keepOff) covered += overlapArea(box, k);
+      const cost = covered * 1e6 + Math.abs(y - v) + Math.abs(x - u) * 1.2;
+      if (cost < bestCost) {
+        bestCost = cost;
+        best = { u: x, v: y };
+      }
     }
   }
-  return { u: uc, v: best };
+  return best;
 }
 
 /** The smallest box round some points. */

@@ -435,7 +435,7 @@ export class TetherZoneLine extends BaseScriptComponent {
     const lost = this.mode === "lost";
     const quiet = this.watched ? 1 : 0;
     this.tint(this.fill, color, (this.amber ? FILL_WARN : FILL_SAFE) * (1 - 0.55 * quiet));
-    this.tint(this.line, color, lost ? 0.4 : 1 - 0.65 * quiet);
+    this.tint(this.line, color, lost ? 0.4 : 1 - 0.8 * quiet);
     this.tint(this.fenceLow, color, FENCE_LOW * (1 - quiet));
     this.tint(this.fenceHigh, color, FENCE_HIGH * (1 - quiet));
     this.tint(this.footRing, color, 0.7);
