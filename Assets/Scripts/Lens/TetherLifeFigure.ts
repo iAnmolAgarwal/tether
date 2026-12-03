@@ -85,9 +85,7 @@ const HALF_BODY_M = 0.3;
 const ROPE_PIECE_CM = 8;
 const ROPE_SEGMENTS = 48;
 /** The length of rope left into the D-ring while the ghost is watched, cm. */
-const STUB_CM = 60;
-/** The stub's far end is this share of its width at the ring. */
-const STUB_TAIL = 0.3;
+const STUB_CM = 55;
 /** The figure's thickness about its joints, for the near fade, cm. */
 const JOINT_CM = 14;
 
@@ -359,9 +357,9 @@ export class TetherLifeFigure extends BaseScriptComponent {
     };
     // A white edge under the stub, so the rope is seen to land in the D-ring.
     const edge = seeThrough(base, 0.9, 1, COLOR.text);
-    this.stubEdge = { tint: edge, rmv: rope("RopeStubEdge", edge, 0, 4.2, GHOST_ORDER + 2) };
-    this.ropeVisual = rope("RopeSeeThrough", seeThrough(base, 1), 1.0, 2.2, GHOST_ORDER + 2);
-    rope("RopeSolid", depthSolid(base), 1.1, 2.2, GHOST_ORDER + 3);
+    this.stubEdge = { tint: edge, rmv: rope("RopeStubEdge", edge, 0, 2.6, GHOST_ORDER + 2) };
+    this.ropeVisual = rope("RopeSeeThrough", seeThrough(base, 1), 1.0, 1.4, GHOST_ORDER + 2);
+    rope("RopeSolid", depthSolid(base), 1.1, 1.4, GHOST_ORDER + 3);
     this.body = new GhostBody(this.root, "Worker", base, { stencil: 10, order: GHOST_ORDER + 4 });
     this.body.setPose(this.hang);
     this.ladder = new FallLadder(this.root, base, GHOST_ORDER + 30);
@@ -749,8 +747,7 @@ export class TetherLifeFigure extends BaseScriptComponent {
       for (let k = 0; k < ROPE_SEGMENTS; k++) {
         const p = k < parts.length ? parts[k] : null;
         const width = p ? (stub ? r.stub : r.width) : 0;
-        // The stub thins away from the ring, so its cut end does not read as a post.
-        r.set.set(k, p ? p[0] : none, p ? p[1] : none, stub ? width * STUB_TAIL : width, width);
+        r.set.set(k, p ? p[0] : none, p ? p[1] : none, width);
       }
       r.set.commit();
     }

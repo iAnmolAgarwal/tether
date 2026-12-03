@@ -97,6 +97,12 @@ export class WorldLabel {
   constructor(parent: SceneObject, name: string, order: number = ORDER.worldLabel) {
     this.obj = child(parent, name);
     this.text = makeText(this.obj, " ", { capCm: BASE_CAP, align: "center", order });
+    // A shadow so the words hold against pale paint in the preview and on video; on the
+    // additive display it is simply not drawn.
+    const shadow = this.text.dropshadowSettings;
+    shadow.enabled = true;
+    shadow.fill.color = new vec4(0, 0, 0, 0.8);
+    shadow.offset = new vec2(0.1, -0.1);
     this.obj.enabled = false;
   }
 
