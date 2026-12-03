@@ -7,10 +7,11 @@ import {
   createDemoSetup,
   deckRectStatus,
   evaluate,
-  formatNearEdge,
+  edgeWarning,
   formatWarningChip,
   nearestDeckPoint,
   vec2,
+  wayTo,
 } from "../Assets/Scripts/Core";
 
 const SLAB: DeckRect = { minX: -3, maxX: 3.5, minY: 0, maxY: 4 };
@@ -40,11 +41,59 @@ test("deckRectStatus: a non-finite position never reads as on the deck", () => {
   assert.equal(s.beyondBy, Infinity);
 });
 
-test("formatNearEdge rounds the distance left down, and at the edge says to step back", () => {
-  assert.equal(formatNearEdge(0.259), "Roof edge 0.25 m away");
-  assert.equal(formatNearEdge(0.05), "Roof edge 0.05 m away");
-  assert.equal(formatNearEdge(0.049), "At roof edge: move away");
-  assert.equal(formatNearEdge(0), "At roof edge: move away");
+/** The roof as the Lens warns about it: only the fall edge (y = 0) is open. */
+const OPEN: DeckRect = { minX: -Infinity, maxX: Infinity, minY: 0, maxY: Infinity };
+const at = (y: number) => deckRectStatus(OPEN, vec2(0, y));
+
+test("only the open edge warns: the kerbed sides and back never do", () => {
+  for (const p of [vec2(-4, 2), vec2(4.5, 2), vec2(0, 5)]) {
+    const s = deckRectStatus(OPEN, p);
+    assert.equal(s.onDeck, true, "drawn deck is never past the edge");
+    assert.equal(edgeWarning(s, 0.75, "behind"), null);
+  }
+  assert.equal(deckRectStatus(OPEN, vec2(-4, -0.1)).onDeck, false);
+});
+
+test("edge warning: starts within the caution distance, rounded down, with the way to step", () => {
+  assert.equal(edgeWarning(at(0.75), 0.75, "behind"), null);
+  assert.deepEqual(edgeWarning(at(0.509), 0.75, "behind"), {
+    level: "near",
+    title: "Roof edge 0.50 m ahead",
+    action: "Step back",
+    way: "behind",
+  });
+  assert.equal(edgeWarning(at(0.5), 0.75, "ahead")?.title, "Roof edge 0.50 m behind you");
+  assert.equal(edgeWarning(at(0.5), 0.75, "left")?.title, "Roof edge 0.50 m to your right");
+  assert.equal(edgeWarning(at(0.5), 0.75, "right")?.action, "Step right");
+});
+
+test("edge warning: at the edge it says move away; past it the same warning says how far", () => {
+  assert.equal(edgeWarning(at(0.05), 0.75, "behind")?.title, "Roof edge 0.05 m ahead");
+  assert.equal(edgeWarning(at(0.049), 0.75, "behind")?.title, "At roof edge: move away");
+  assert.equal(edgeWarning(at(0), 0.75, "behind")?.level, "at");
+  assert.deepEqual(edgeWarning(at(-0.301), 0.75, "behind"), {
+    level: "past",
+    title: "Past the roof edge: 0.31 m",
+    action: "Step back to the roof",
+    way: "behind",
+  });
+  assert.equal(edgeWarning(deckRectStatus(OPEN, vec2(NaN, 0)), 0.75, "behind"), null);
+});
+
+test("which way: from the wearer's facing, holding at the boundaries", () => {
+  const roof = vec2(0, 1);
+  // Facing over the edge (towards -y), the roof is behind; with one's back to the edge, ahead.
+  assert.equal(wayTo(vec2(0, -1), roof), "behind");
+  assert.equal(wayTo(vec2(0, 1), roof), "ahead");
+  // Facing along the edge towards +x with the drop on the right-hand side: the roof is left.
+  assert.equal(wayTo(vec2(0, -1), vec2(1, 0)), "right");
+  assert.equal(wayTo(vec2(1, 0), roof), "right");
+  assert.equal(wayTo(vec2(-1, 0), roof), "left");
+  const rad = (50 * Math.PI) / 180;
+  const turned = vec2(Math.sin(rad), Math.cos(rad));
+  assert.equal(wayTo(turned, roof), "right");
+  assert.equal(wayTo(turned, roof, "ahead"), "ahead", "holds near the boundary");
+  assert.equal(wayTo(vec2(0, 0), roof, "left"), "left");
 });
 
 test("nearestDeckPoint: the closest point of the slab on each side, and the point itself on it", () => {

@@ -6,8 +6,9 @@
  * from the edge), seen through the roof (TetherGhostBody): hanging in the
  * harness, or buckling onto the level below when it hits (TetherGhostPose,
  * the soles never below that level); the rope from the anchor into the back
- * D-ring, cut to a short stub while the ghost is watched so nothing crosses
- * it; the measured ladder beside it (TetherFallLadder); the floor target and
+ * D-ring, never wider on screen than a thin line, cut to a short stub while the
+ * ghost is watched so nothing crosses it (from a ring on the deck a faint thin
+ * line still shows where it really comes from); the measured ladder beside it (TetherFallLadder); the floor target and
  * the result words (TetherGhostMarks); the fall played once from the core's
  * keyframes; and, for a swing hazard, the ghost swinging along the edge into
  * the column on a loop. Mint when clear, amber when failing, red-orange when
@@ -86,8 +87,23 @@ const ROPE_PIECE_CM = 8;
 const ROPE_SEGMENTS = 48;
 /** The length of rope left into the D-ring while the ghost is watched, cm. */
 const STUB_CM = 55;
+/** The rope is never drawn wider than this angle at the eyes, degrees. */
+const ROPE_MAX_DEG = 0.28;
+/** The faint line from a ring on the deck: its width as an angle, degrees, and its opacity. */
+const RING_LINE_DEG = 0.13;
+const RING_LINE_ALPHA = 0.7;
+/** While the fall is not watched, the rope seen through the roof is this much fainter. */
+const UNWATCHED_ROPE = 0.55;
+/** Where the roof's yellow edge stripe lies: its height and span onto the deck, local cm. */
+const STRIPE_Y = 3;
+const STRIPE_Z: [number, number] = [-4, 19];
 /** The figure's thickness about its joints, for the near fade, cm. */
 const JOINT_CM = 14;
+
+/** The width, cm, that spans `degrees` at the eyes for something at `at`. */
+function angleCm(eye: vec3, at: vec3, degrees: number): number {
+  return eye.distance(at) * Math.tan((degrees * Math.PI) / 180);
+}
 
 @component
 export class TetherLifeFigure extends BaseScriptComponent {
@@ -131,9 +147,9 @@ export class TetherLifeFigure extends BaseScriptComponent {
   moveSeconds: number = 0.6;
 
   @input
-  @widget(new SliderWidget(0, 80, 1))
+  @widget(new SliderWidget(0, 120, 1))
   @hint("Rope gap around the eyes, cm")
-  eyeClearanceCm: number = 40;
+  eyeClearanceCm: number = 80;
 
   @input
   @widget(new SliderWidget(0.5, 3, 0.1))
@@ -153,6 +169,10 @@ export class TetherLifeFigure extends BaseScriptComponent {
   private rope: { set: SegmentSet; tint: Tinted; width: number; stub: number }[] = [];
   private ropeVisual: RenderMeshVisual | null = null;
   private stubEdge: { rmv: RenderMeshVisual; tint: Tinted } | null = null;
+  private seeThroughRope: Tinted | null = null;
+  private ringLine: { set: SegmentSet; tint: Tinted; obj: SceneObject } | null = null;
+  /** The ring on the deck the rope comes from (local cm), or null for an anchor aloft. */
+  private ringFrom: vec3 | null = null;
   private outcome: GhostOutcome | null = null;
   private plan: SwingPlan | null = null;
   private fromDepth = 0;
@@ -174,6 +194,8 @@ export class TetherLifeFigure extends BaseScriptComponent {
   private swingClock = 0;
   private impact = -1;
   private dRingAt: vec3 = vec3.zero();
+  /** The two ends of the rope now drawn, local cm. */
+  private ropeEnds: [vec3, vec3] | null = null;
   private toneDrawn: vec4 | null = null;
   /** Points of the result the wearer may be looking at, local cm; they do not move with the fall. */
   private focus: vec3[] = [];
@@ -253,6 +275,11 @@ export class TetherLifeFigure extends BaseScriptComponent {
     this.draw();
   }
 
+  /** The ring on the deck the rope really comes from, local cm; null for an anchor aloft. */
+  setDeckRing(ring: vec3 | null): void {
+    this.ringFrom = ring;
+  }
+
   setVisible(on: boolean): void {
     this.visible = on;
     if (on && this.cameraObject) {
@@ -322,6 +349,19 @@ export class TetherLifeFigure extends BaseScriptComponent {
     );
   }
 
+  /** The lines (world) of the result: the ladder, and the rope into the D-ring. */
+  getLines(): vec3[][] {
+    if (!this.isDrawn() || !this.ladder) {
+      return [];
+    }
+    const toWorld = this.getTransform().getWorldTransform();
+    const out: vec3[][] = [];
+    const ladder = this.ladder.getLine();
+    if (ladder) out.push(ladder);
+    if (this.ropeEnds) out.push(this.ropeEnds.map((p) => toWorld.multiplyPoint(p)));
+    return out;
+  }
+
   isSwinging(): boolean {
     return this.outcome !== null && this.outcome.swing !== null;
   }
@@ -357,9 +397,16 @@ export class TetherLifeFigure extends BaseScriptComponent {
     };
     // A white edge under the stub, so the rope is seen to land in the D-ring.
     const edge = seeThrough(base, 0.9, 1, COLOR.text);
-    this.stubEdge = { tint: edge, rmv: rope("RopeStubEdge", edge, 0, 2.6, GHOST_ORDER + 2) };
-    this.ropeVisual = rope("RopeSeeThrough", seeThrough(base, 1), 1.0, 1.4, GHOST_ORDER + 2);
-    rope("RopeSolid", depthSolid(base), 1.1, 1.4, GHOST_ORDER + 3);
+    this.stubEdge = { tint: edge, rmv: rope("RopeStubEdge", edge, 0, 1.6, GHOST_ORDER + 2) };
+    this.seeThroughRope = seeThrough(base, 1);
+    this.ropeVisual = rope("RopeSeeThrough", this.seeThroughRope, 1.0, 1.0, GHOST_ORDER + 2);
+    rope("RopeSolid", depthSolid(base), 1.1, 1.0, GHOST_ORDER + 3);
+    const faint = seeThrough(base, RING_LINE_ALPHA);
+    const set = new SegmentSet(1);
+    const obj = child(this.root, "RopeFromRing");
+    showMesh(obj, set.getMesh(), faint.material).setRenderOrder(GHOST_ORDER + 1);
+    obj.enabled = false;
+    this.ringLine = { set, tint: faint, obj };
     this.body = new GhostBody(this.root, "Worker", base, { stencil: 10, order: GHOST_ORDER + 4 });
     this.body.setPose(this.hang);
     this.ladder = new FallLadder(this.root, base, GHOST_ORDER + 30);
@@ -697,6 +744,7 @@ export class TetherLifeFigure extends BaseScriptComponent {
       window,
       keepOff: figure.concat(words ? [words, far] : [far]),
       side: this.ladderSide,
+      onPaint: (p: vec3) => this.onStripe(head.eye, p),
     });
   }
 
@@ -743,14 +791,47 @@ export class TetherLifeFigure extends BaseScriptComponent {
       this.ropeVisual.setRenderOrder(this.watched ? this.body.ringOrder : GHOST_ORDER + 2);
     }
     const none = vec3.zero();
+    const thin = (p: [vec3, vec3], width: number): number =>
+      eye ? Math.min(width, angleCm(eye, vec3.lerp(p[0], p[1], 0.5), ROPE_MAX_DEG)) : width;
     for (const r of this.rope) {
       for (let k = 0; k < ROPE_SEGMENTS; k++) {
         const p = k < parts.length ? parts[k] : null;
-        const width = p ? (stub ? r.stub : r.width) : 0;
+        const width = p ? thin(p, stub ? r.stub : r.width) : 0;
         r.set.set(k, p ? p[0] : none, p ? p[1] : none, width);
       }
       r.set.commit();
     }
+    this.ropeEnds = [from, this.dRingAt];
+    this.seeThroughRope?.setFade(this.fade * (this.watched ? 1 : UNWATCHED_ROPE));
+    this.drawRingLine(stub && !this.isSwinging() ? from : null, eye);
+  }
+
+  /** The faint line from a ring on the deck down to where the rope's stub begins. */
+  private drawRingLine(to: vec3 | null, eye: vec3 | null): void {
+    const line = this.ringLine;
+    if (!line) {
+      return;
+    }
+    const ring = this.ringFrom;
+    line.obj.enabled = ring !== null && to !== null && this.fade > 0.01;
+    if (!ring || !to) {
+      return;
+    }
+    const width = (a: vec3): number => (eye ? angleCm(eye, a, RING_LINE_DEG) : 0.4);
+    line.set.set(0, ring, to, width(ring), width(to));
+    line.set.commit();
+    line.tint.setColor(this.toneColor());
+    line.tint.setFade(this.fade);
+  }
+
+  /** True where the eyes see `p` against the roof's yellow edge stripe. */
+  private onStripe(eye: vec3, p: vec3): boolean {
+    const d = p.sub(eye);
+    if (d.y > -1e-3) {
+      return false;
+    }
+    const z = eye.z + (d.z * (STRIPE_Y - eye.y)) / d.y;
+    return z > STRIPE_Z[0] && z < STRIPE_Z[1];
   }
 
   /** The whole rope in short lengths, leaving out any near the eyes or behind the interface. */

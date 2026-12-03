@@ -455,7 +455,7 @@
       fenceRangeM: 1.500000
       footRingCm: !<float> 30.000000
       tetherCm: 1.200000
-      eyeClearanceCm: !<float> 60.000000
+      eyeClearanceCm: !<float> 90.000000
   ScriptTypes:
     "":
       {}
@@ -1236,7 +1236,6 @@
     swingOutM: true
     swingSeconds: true
     moveSeconds: true
-    eyeClearanceCm: true
     nearFadeM: true
     fadeSeconds: true
   ScriptTypesDefault:
@@ -1250,7 +1249,7 @@
       ladderSideM: 0.620000
       swingSeconds: 2.400000
       moveSeconds: 0.600000
-      eyeClearanceCm: !<float> 40.000000
+      eyeClearanceCm: !<float> 80.000000
       nearFadeM: 1.200000
       fadeSeconds: 0.200000
   ScriptTypes:
@@ -2128,7 +2127,6 @@
     placeSiteAtStart: true
     eyeHeightM: true
     editorPlaceOnRoof: true
-    edgeCautionM: true
     dropStepM: true
     dropMinM: true
     dropMaxM: true
@@ -2163,7 +2161,7 @@
       editorPlaceOnRoof: true
       lookOverHideDeg: !<float> 32.000000
       lookOverShowDeg: !<float> 26.000000
-      edgeCautionM: 0.300000
+      edgeCautionM: 0.750000
       resultsTopCm: 22.500000
       dropStepM: 0.100000
       dropMinM: 0.500000

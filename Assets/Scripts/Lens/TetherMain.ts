@@ -11,13 +11,14 @@
  * helpers, and the deck-slab test and chip wording in Core/Presentation);
  * the Measure ray and floor reticle; Start over; and the rules for when each
  * output shows: the console (during set-up) and the rail row (after it) never
- * under the sources card or the edge warning; the status chip (Clear only once
- * the Clear card has gone, a compact amber warning when the card steps aside,
- * an edge caution within `edgeCautionM` of any slab edge, during set-up too);
- * the Clear card never beside that caution and not before the model has risen
- * to the new result; the out-of-view cue (back to the deck when off it,
- * otherwise the swing hazard); Replay on the model's corner only after a fall
- * has played; and hiding the interface for spectator captures.
+ * under the sources card or past the edge, and stood down while the fall is
+ * watched or the gaze is steeply down; the one edge warning (TetherEdgeAlert),
+ * within `edgeCautionM` of the open roof edge and past it, whatever else
+ * shows; the status chip (Clear only once the Clear card has gone, a compact
+ * amber warning when the card steps aside); the Clear card never right at the
+ * edge and not before the model has risen to the new result; the out-of-view
+ * cue (the swing hazard); Replay on the model's corner only after a fall has
+ * played; and hiding the interface for spectator captures.
  * Inputs: camera, SiteRoot, and one typed handle per view.
  * Must not: compute any fall-arrest number itself, build UI, or hold view state.
  */
@@ -30,6 +31,7 @@ import {
   DEMO_ANCHOR_HEIGHTS,
   DEMO_EDGE,
   DemoAnchor,
+  EdgeWarning,
   Evaluation,
   FIXED_LINES,
   FallKeyframe,
@@ -39,6 +41,7 @@ import {
   Settings,
   Setup,
   SourcesPage,
+  Way,
   WorkZone,
   cardTitle,
   clearanceBreakdown,
@@ -46,9 +49,8 @@ import {
   createDemoSetup,
   deckRectStatus,
   DeckRect,
-  formatNearEdge,
+  edgeWarning,
   formatWarningChip,
-  nearestDeckPoint,
   createPositionChecker,
   describeSources,
   evaluate,
@@ -65,6 +67,7 @@ import {
   suggestFix,
   Vec2,
   vec2,
+  wayTo,
 } from "../Core/index";
 import { TetherSelection } from "./TetherSelection";
 import {
@@ -89,6 +92,8 @@ import { TetherOffscreenCue } from "./TetherOffscreenCue";
 import { TetherDebugPose } from "./TetherDebugPose";
 import { TetherFollow } from "./TetherFollow";
 import { TetherMeasureViz } from "./TetherMeasureViz";
+import { TetherEdgeAlert } from "./TetherEdgeAlert";
+import { pitchDownDeg, steepStep } from "./TetherScreenLayout";
 import { COLOR, withAlpha } from "./TetherTheme";
 
 /**
@@ -101,6 +106,29 @@ const SITE_FADE_MARGIN = 4;
 
 /** Where the tether meets the wearer: a point under the head at this height above the deck, metres. */
 const HARNESS_HEIGHT_M = 1.0;
+
+/**
+ * The roof as the edge warning sees it: only the fall edge is open. The drawn
+ * roof carries on past the kerbs at the sides and back, so walking there never
+ * warns.
+ */
+const OPEN_EDGE: DeckRect = {
+  minX: -Infinity,
+  maxX: Infinity,
+  minY: DEMO_EDGE.point.y,
+  maxY: Infinity,
+};
+
+/** Closer to the edge than this, no mint "Clear" card or chip: the amber warning has it, metres. */
+const CLEAR_HOLD_M = 0.3;
+
+/** A rectangle in a plane's local units. */
+interface PlaneRect {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+}
 
 function capitalised(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
@@ -178,8 +206,8 @@ export class TetherMain extends BaseScriptComponent {
 
   @input
   @widget(new SliderWidget(0.1, 1, 0.05))
-  @hint("Show a caution when the wearer is within this distance of any deck edge, metres")
-  edgeCautionM: number = 0.3;
+  @hint("Warn when the wearer is within this distance of the open roof edge, metres")
+  edgeCautionM: number = 0.75;
 
   @input
   @widget(new SliderWidget(5, 30, 0.5))
@@ -263,10 +291,13 @@ export class TetherMain extends BaseScriptComponent {
   private spectatorShown = false;
   private sitePlaced = false;
   private lookingOver = false;
-  private sceneEdge = false;
+  private steep = false;
   private edgeUp = false;
   private toEdge = Infinity;
   private onSlab = true;
+  private edgeAlert: TetherEdgeAlert | null = null;
+  private edge: EdgeWarning | null = null;
+  private safeWay: Way | null = null;
   private measureViz: TetherMeasureViz | null = null;
   private debugThenDone = false;
   private startTime = 0;
@@ -397,7 +428,7 @@ export class TetherMain extends BaseScriptComponent {
     this.setupChangedSinceModel = true;
     this.lastModelWasShort = false;
     this.clearCardDue = false;
-    this.sceneEdge = false;
+    this.steep = false;
     this.edgeUp = false;
     if (this.zoneLine) this.zoneLine.hide();
     if (this.card) this.card.hideNow();
@@ -442,9 +473,18 @@ export class TetherMain extends BaseScriptComponent {
     return this.measureViz !== null && this.measureViz.isReticleShown();
   }
 
-  /** True while the scene's edge warning (any side of the slab) is up. */
+  /** True while the wearer is past the open roof edge. */
   isEdgeWarningUp(): boolean {
     return this.edgeUp;
+  }
+
+  /** The words of the edge warning on show ("Roof edge 0.50 m ahead · step back"), or "". */
+  getEdgeAlertText(): string {
+    return this.edgeAlert ? this.edgeAlert.getText() : "";
+  }
+
+  getEdgeAlert(): TetherEdgeAlert | null {
+    return this.edgeAlert;
   }
 
   getSourcesPageIndex(): number {
@@ -625,12 +665,6 @@ export class TetherMain extends BaseScriptComponent {
       ((this.card !== undefined && this.card !== null && this.card.isShowing()) ||
         (this.section !== undefined && this.section !== null && this.section.isVisible()));
     const top = resultsUp ? this.resultsTopCm : this.rail ? this.rail.getTopY() : 0;
-    // "Past the roof edge" stays wholly in view, like a reading card, even looking up.
-    if (resultsUp && this.card && this.card.getTitle() === FIXED_LINES.BEYOND_EDGE) {
-      const cardTop = this.card.getTransform().getLocalPosition().y;
-      this.hudFollow.setExtents(top, cardTop - this.card.getHeight(), true);
-      return;
-    }
     if (this.rail && this.cautionShown && this.rail.isStatusShowing()) {
       this.hudFollow.setExtents(top, this.rail.getStatusBottomY(), true);
     } else {
@@ -677,27 +711,11 @@ export class TetherMain extends BaseScriptComponent {
     );
   }
 
-  /** The edge card: which edge is past, by how much, and the way back (the same on every side). */
-  private showEdgeCard(off: BeyondEdgeFailure): void {
-    if (this.card) {
-      this.card.showAlert(
-        FIXED_LINES.BEYOND_EDGE,
-        formatConsequence(off),
-        formatFix({ kind: "RETURN_TO_DECK", beyondBy: off.beyondBy }),
-      );
-    }
-  }
-
-  /** Before both choices are made: still say so when the wearer is past the deck edge. */
+  /** Before both choices are made: still say so (aloud once) when the wearer is past the edge. */
   private checkEdgeBeforeSetup(off: BeyondEdgeFailure | null): void {
-    if (off) {
-      this.showEdgeCard(off);
-      if (!this.preSetupEdge) {
-        if (this.audio) this.audio.announce("BEYOND_EDGE");
-        this.log("past the edge before set-up: " + off.beyondBy.toFixed(2) + " m");
-      }
-    } else if (this.preSetupEdge && this.card) {
-      this.card.hide();
+    if (off && !this.preSetupEdge) {
+      if (this.audio) this.audio.announce("BEYOND_EDGE");
+      this.log("past the edge before set-up: " + off.beyondBy.toFixed(2) + " m");
     }
     this.preSetupEdge = off !== null;
   }
@@ -750,14 +768,20 @@ export class TetherMain extends BaseScriptComponent {
     this.tick();
   }
 
-  /** Past the drawn deck slab on any side: the failure to show, or null on the slab. Also records the distance to the nearest edge. */
-  private offSlab(): BeyondEdgeFailure | null {
-    const rect: DeckRect = this.site
-      ? this.site.getDeckRect()
-      : { minX: -1e6, maxX: 1e6, minY: DEMO_EDGE.point.y, maxY: 1e6 };
-    const st = deckRectStatus(rect, this.wearer);
+  /**
+   * Where the wearer stands against the open edge: records the distance to it
+   * and what the edge warning says, and returns the failure when past it.
+   */
+  private readEdge(camT: Transform): BeyondEdgeFailure | null {
+    const st = deckRectStatus(OPEN_EDGE, this.wearer);
     this.toEdge = st.onDeck ? st.toEdge : 0;
     this.onSlab = st.onDeck;
+    // The roof's inside (core +y) as the wearer faces it: heading from the head's right, which
+    // stays level however steeply they look.
+    const level = vec3.up().cross(camT.right);
+    const local = this.siteRoot.getTransform().getInvertedWorldTransform().multiplyDirection(level);
+    this.safeWay = wayTo(vec2(local.x, local.z), vec2(0, 1), this.safeWay);
+    this.edge = edgeWarning(st, this.edgeCautionM, this.safeWay);
     if (st.onDeck || !Number.isFinite(st.beyondBy)) {
       return null;
     }
@@ -774,12 +798,12 @@ export class TetherMain extends BaseScriptComponent {
     this.updateSpectator();
     this.applyDebugThen();
     this.updateLookingOver(camT.forward.uniformScale(-1));
-    const slabOff = this.offSlab();
+    const past = this.readEdge(camT);
     if (!this.setup || !this.inside || !this.zone) {
-      this.checkEdgeBeforeSetup(slabOff);
+      this.checkEdgeBeforeSetup(past);
       this.edgeUp = this.preSetupEdge;
-      this.setStatusChip(null, slabOff);
-      this.updateCue(slabOff, null);
+      this.setStatusChip(null);
+      this.updateCue(null);
       this.updateLayers(camT);
       return;
     }
@@ -788,23 +812,6 @@ export class TetherMain extends BaseScriptComponent {
     // Warn at once; clear only after clearDelayS continuously inside (a view delay in the safe direction).
     this.insideFor = rawInside ? this.insideFor + getDeltaTime() : 0;
     const ev = evaluate(this.setup, this.wearer, settings);
-    // The scene's own edge test: past the slab's side or back edge (the core checks the front edge).
-    const sideEdge = slabOff !== null && ev.primary !== "BEYOND_EDGE" ? slabOff : null;
-    if (sideEdge) {
-      this.showSceneEdge(sideEdge, ev);
-      this.edgeUp = true;
-      this.setStatusChip(ev, sideEdge);
-      this.updateCue(sideEdge, null);
-      this.updateLayers(camT);
-      return;
-    }
-    if (this.sceneEdge) {
-      // Back on the slab: let the current result show again.
-      this.sceneEdge = false;
-      this.lastPrimary = null;
-      this.lastFigureKey = "";
-      this.insideFor = this.clearDelayS + 1;
-    }
     if (
       ev.status === "clear" &&
       this.lastPrimary !== null &&
@@ -837,7 +844,7 @@ export class TetherMain extends BaseScriptComponent {
     const detailChanged = detail !== this.lastDetail;
     if (ev.primary !== this.lastPrimary) {
       this.onPrimaryChanged(ev);
-    } else if (detailChanged && ev.status === "warning") {
+    } else if (detailChanged && ev.status === "warning" && ev.primary !== "BEYOND_EDGE") {
       this.showWarningCard(ev);
     }
     this.lastPrimary = ev.primary;
@@ -845,7 +852,7 @@ export class TetherMain extends BaseScriptComponent {
     this.updateFigures(ev);
     this.updateGhost(ev);
     this.updateClearCard(ev, detail, detailChanged);
-    this.updateCue(slabOff, ev);
+    this.updateCue(ev);
     // The model shown with "Clear" leaves after a few seconds.
     if (
       this.modelUntil > 0 &&
@@ -856,41 +863,26 @@ export class TetherMain extends BaseScriptComponent {
       this.modelUntil = -1;
       this.section.setVisible(false);
     }
-    this.setStatusChip(ev, null);
+    this.setStatusChip(ev);
     this.updateLayers(camT);
   }
 
-  /** Past a side or back edge of the slab after set-up: the edge card, the chime, nothing else. */
-  private showSceneEdge(off: BeyondEdgeFailure, ev: Evaluation): void {
-    const first = !this.sceneEdge;
-    this.sceneEdge = true;
-    this.showEdgeCard(off);
-    if (first) {
-      if (this.audio) this.audio.announce("BEYOND_EDGE");
-      if (this.section) this.section.setVisible(false);
-      this.hideGhost();
-      if (this.zoneLine) this.zoneLine.setAmber(true);
-      this.lastEval = ev;
-      this.log("past the slab's edge: " + off.beyondBy.toFixed(2) + " m");
-    }
-  }
-
-  /** True within `edgeCautionM` of an edge of the slab, on it. */
-  private nearEdge(): boolean {
-    return this.toEdge < this.edgeCautionM && Number.isFinite(this.wearer.x);
+  /** Right at the edge (or past it): too close for any mint "Clear". */
+  private atEdge(): boolean {
+    return this.toEdge < CLEAR_HOLD_M && Number.isFinite(this.wearer.x);
   }
 
   /**
-   * The Clear card. It never shows beside the amber edge caution (the caution
-   * wins, the model's spare loses its mint too, and Clear returns when the
-   * wearer steps back), and not before the model
+   * The Clear card. It never shows right at the edge (the amber warning wins,
+   * the model's spare loses its mint too, and Clear returns when the wearer
+   * steps back), and not before the model
    * has finished rising to a new result: until then a neutral card holds its
    * place, so the old warning never sits over the new numbers.
    */
   private updateClearCard(ev: Evaluation, detail: string, detailChanged: boolean): void {
     const clear = ev.status === "clear";
     if (this.section) {
-      this.section.setSpareWithheld(clear && this.nearEdge());
+      this.section.setSpareWithheld(clear && this.atEdge());
     }
     if (!this.card || !clear) {
       this.clearCardDue = false;
@@ -899,7 +891,7 @@ export class TetherMain extends BaseScriptComponent {
     if (this.section && this.section.isRising()) {
       this.card.showPending(CHECKING_TITLE);
       this.clearCardDue = true;
-    } else if (this.nearEdge()) {
+    } else if (this.atEdge()) {
       this.card.hide();
       this.clearCardDue = true;
     } else if (this.clearCardDue || (detailChanged && this.card.isShowing())) {
@@ -909,28 +901,23 @@ export class TetherMain extends BaseScriptComponent {
   }
 
   /**
-   * The status chip above the rail, one line at a time, in this order: a
-   * compact amber warning while the card has stepped aside (looking over the
-   * edge) so the reason is never lost; an amber caution within edgeCautionM
-   * of any edge, which takes the place of any Clear; "Clear: 0.41 m spare"
-   * once the Clear card has gone.
+   * The status chip above the rail, one line at a time: a compact amber
+   * warning while the card has stepped aside (looking over the edge) so the
+   * reason is never lost; otherwise "Clear: 0.41 m spare" once the Clear card
+   * has gone, away from the edge. (The edge has its own warning.)
    */
-  private setStatusChip(ev: Evaluation | null, edge: BeyondEdgeFailure | null): void {
+  private setStatusChip(ev: Evaluation | null): void {
     if (!this.rail) {
       return;
     }
-    let warning: Failure | null = edge;
-    let title = edge ? FIXED_LINES.BEYOND_EDGE : "";
-    if (!warning && ev && ev.status === "warning" && ev.failures.length > 0) {
-      warning = ev.failures[0];
-      title = this.titleFor(ev.primary);
-    }
-    let line: string | null = null;
-    if (warning) {
-      line = this.lookingOver ? formatWarningChip(title, warning) : null;
-    } else if (this.nearEdge()) {
-      line = formatNearEdge(this.toEdge);
-    }
+    const warning: Failure | null =
+      ev && ev.status === "warning" && ev.primary !== "BEYOND_EDGE" && ev.failures.length > 0
+        ? ev.failures[0]
+        : null;
+    const line =
+      warning && ev && this.lookingOver
+        ? formatWarningChip(this.titleFor(ev.primary), warning)
+        : null;
     this.cautionShown = line !== null;
     if (line !== null) {
       this.rail.setStatus(line, COLOR.amber);
@@ -943,7 +930,7 @@ export class TetherMain extends BaseScriptComponent {
       this.card !== null &&
       this.card.isShowing() &&
       (!this.resultsRoot || this.resultsRoot.isEnabledInHierarchy);
-    const clear = ev !== null && ev.status === "clear" && !cardOnScreen;
+    const clear = ev !== null && ev.status === "clear" && !cardOnScreen && !this.atEdge();
     this.rail.setStatus(clear ? formatClearChip(ev.spare === null ? 0 : ev.spare) : null);
   }
 
@@ -965,12 +952,49 @@ export class TetherMain extends BaseScriptComponent {
 
   /**
    * While the ghost is watched the whole console stands down, so nothing lies
-   * across the fall; looking up brings it back where it rests.
+   * across the fall; so it does, once set up, while the gaze is steeply down at
+   * the roof (unless a tray or the sources card is in use). Looking up brings
+   * it back where it rests.
    */
-  private updateConsole(): void {
-    const watched = this.watchingGhost() && !this.spectatorShown;
-    if (this.hudFollow) this.hudFollow.setParked(watched);
-    if (this.rail) this.rail.setStoodDown(watched);
+  private updateConsole(camT: Transform): void {
+    const inUse =
+      this.setup === null ||
+      this.selection.sourcesOpen ||
+      (this.rail !== undefined && this.rail !== null && this.rail.isTrayOpen());
+    this.steep = !inUse && steepStep(this.steep, pitchDownDeg(camT.forward.uniformScale(-1)));
+    const aside = (this.watchingGhost() || this.steep) && !this.spectatorShown;
+    if (this.hudFollow) this.hudFollow.setParked(aside);
+    if (this.rail) this.rail.setStoodDown(aside);
+  }
+
+  /**
+   * The edge warning: at the top of the view whatever else shows (clear of the
+   * fall, the ladder, the words and the interface), in the middle once past.
+   */
+  private updateEdgeAlert(camT: Transform): void {
+    const base = this.site ? this.site.unlitMaterial : null;
+    if (!this.edgeAlert) {
+      if (!base) return;
+      this.edgeAlert = new TetherEdgeAlert(this.sceneObject, base);
+    }
+    const warning = this.spectatorShown ? null : this.edge;
+    const was = this.edgeAlert.getLevel();
+    this.edgeAlert.set(warning);
+    if (!warning) {
+      if (was !== "none") this.log("edge warning: (none)");
+      return;
+    }
+    if (was === "none") {
+      if (this.audio && warning.level !== "past") this.audio.attention();
+    }
+    if (was !== warning.level) {
+      this.log("edge warning: " + this.edgeAlert.getText());
+    }
+    const keepOff = this.interfaceOutlines().concat(
+      this.lifeFigure ? this.lifeFigure.getOutlines() : [],
+    );
+    // The zone rim is not kept off: the banner's backing holds it, and a steady spot reads best.
+    this.edgeAlert.place(camT, keepOff, this.lifeFigure ? this.lifeFigure.getLines() : []);
   }
 
   /** The status ring under the wearer and the rope from the chosen anchor to their harness. */
@@ -1020,8 +1044,9 @@ export class TetherMain extends BaseScriptComponent {
     this.placeCard();
     this.updateReplay();
     this.updateMeasureViz();
-    this.updateConsole();
+    this.updateConsole(camT);
     this.updateTether(camT);
+    this.updateEdgeAlert(camT);
     if (this.site) {
       const eye = camT.getWorldPosition();
       // Ring labels name the options during set-up (all three, wherever they are in view).
@@ -1083,9 +1108,9 @@ export class TetherMain extends BaseScriptComponent {
   }
 
   /**
-   * The card and model step aside while looking steeply over the edge, and
-   * while the Drop tray is open (so the Measure ray and its floor reticle, at
-   * the centre of the view, are never under them).
+   * The card and model step aside while looking steeply over the edge, past
+   * the edge, and while the Drop tray is open (so the Measure ray and its floor
+   * reticle, at the centre of the view, are never under them).
    */
   private resultsAside(): boolean {
     const measuring =
@@ -1093,24 +1118,12 @@ export class TetherMain extends BaseScriptComponent {
       this.rail !== null &&
       this.rail.isRowShowing() &&
       this.rail.getOpenChip() === "DROP";
-    return this.lookingOver || measuring;
+    return this.lookingOver || measuring || this.edgeUp;
   }
 
-  /**
-   * The card's spot: "Past the roof edge" centred in the view; a card with no
-   * model beside it centred across; otherwise where it was authored.
-   */
+  /** The card's spot: centred across with no model beside it; otherwise where it was authored. */
   private placeCard(): void {
     if (!this.card) {
-      return;
-    }
-    if (
-      this.card.isShowing() &&
-      this.card.getTitle() === FIXED_LINES.BEYOND_EDGE &&
-      this.hudFollow
-    ) {
-      const c = this.hudFollow.viewCentre();
-      this.card.placeAt(c.x, c.y);
       return;
     }
     const modelShown =
@@ -1152,6 +1165,9 @@ export class TetherMain extends BaseScriptComponent {
     }
     if (ev.status === "clear") {
       this.clearCardDue = true;
+    } else if (ev.primary === "BEYOND_EDGE") {
+      // The edge warning says it; the card would only repeat it.
+      this.card.hide();
     } else {
       this.showWarningCard(ev);
     }
@@ -1284,6 +1300,7 @@ export class TetherMain extends BaseScriptComponent {
     }
     this.ghostKey = key;
     this.ghostFall = shown.fall;
+    figure.setDeckRing(anchor === "FOOT" ? this.site.getRingLocal(anchor) : null);
     figure.setOutcome(o);
     figure.setTarget(
       this.setup.anchor.position,
@@ -1390,15 +1407,12 @@ export class TetherMain extends BaseScriptComponent {
   }
 
   /**
-   * The out-of-view cue: off the slab it points back to the nearest point of
-   * the deck (whichever side the wearer left by), red-orange like the "Past
-   * the roof edge" card; near an edge it points into the roof (the caution's
-   * words stay direction-neutral); otherwise it names the column strike and
-   * points to the column while it is the swing hazard. The column's amber
-   * shell follows the hazard.
+   * The out-of-view cue: it names the column strike and points to the column
+   * while that is the swing hazard. The column's amber shell follows the
+   * hazard. (The roof edge has its own warning.)
    */
-  private updateCue(off: BeyondEdgeFailure | null, ev: Evaluation | null): void {
-    const obstacle = ev ? ev.hazardObstacle : null;
+  private updateCue(ev: Evaluation | null): void {
+    const obstacle = ev && ev.primary !== "BEYOND_EDGE" ? ev.hazardObstacle : null;
     if (this.site) {
       // Watched, the ghost draws its own quiet column.
       this.site.setColumnHighlight(obstacle !== null && !this.watchingGhost());
@@ -1406,23 +1420,18 @@ export class TetherMain extends BaseScriptComponent {
     if (!this.cue) {
       return;
     }
+    const alert = this.edgeAlert ? this.edgeAlert.getCorners() : null;
     this.cue.setKeepOff(
       this.zoneLine ? [this.zoneLine.getRimWorld()] : [],
       (this.site ? this.site.getLabelOutlines() : []).concat(
         this.lifeFigure ? this.lifeFigure.getOutlines() : [],
+        alert ? [alert] : [],
       ),
     );
     const camT = this.cameraObject.getTransform();
     const eye = camT.getWorldPosition();
     const headHeight = localToHeight(worldToLocal(this.siteRoot, eye));
-    if (off && this.site) {
-      const deck = nearestDeckPoint(this.site.getDeckRect(), this.wearer);
-      this.cue.setTarget(deckToWorld(this.siteRoot, deck, headHeight), "Back to roof", COLOR.alert);
-    } else if (this.nearEdge() && this.site) {
-      const r = this.site.getDeckRect();
-      const middle = vec2((r.minX + r.maxX) / 2, (r.minY + r.maxY) / 2);
-      this.cue.setTarget(deckToWorld(this.siteRoot, middle, headHeight), "Away from edge");
-    } else if (obstacle && !this.watchingGhost()) {
+    if (obstacle && !this.watchingGhost()) {
       // Looking at the ghost swinging into the column, it says so in the world.
       // The chip, the card and the voice carry the warning too: with no clear spot it waits.
       this.cue.setTarget(
@@ -1457,10 +1466,18 @@ export class TetherMain extends BaseScriptComponent {
    * all round, in the interface plane's units.
    */
   private behindInterface(eye: vec3, p: vec3, pad: number = 1.5): boolean {
+    const alert = this.edgeAlert;
+    if (alert && alert.isShowing()) {
+      const half = alert.halfSize(pad);
+      const rect = { x0: -half.w, x1: half.w, y0: -half.h, y1: half.h };
+      if (this.hitsPlane(alert.getTransform(), eye, p, [rect])) {
+        return true;
+      }
+    }
     if (!this.hudFollow || !this.hudFollow.getSceneObject().enabled) {
       return false;
     }
-    const hud: { x0: number; x1: number; y0: number; y1: number }[] = [];
+    const hud = this.panelRects(pad);
     const controls = this.rail ? this.rail.getShownRect() : null;
     if (controls) {
       hud.push({
@@ -1470,10 +1487,16 @@ export class TetherMain extends BaseScriptComponent {
         y1: controls.top + pad,
       });
     }
+    return this.hitsPlane(this.hudFollow.getTransform(), eye, p, hud);
+  }
+
+  /** The card, model and sources card now showing, in the interface plane's units. */
+  private panelRects(pad: number): PlaneRect[] {
+    const out: PlaneRect[] = [];
     const resultsOn = this.resultsRoot ? this.resultsRoot.isEnabledInHierarchy : true;
     if (resultsOn && this.card && this.card.isShowing()) {
       const o = this.card.getTransform().getLocalPosition();
-      hud.push({
+      out.push({
         x0: o.x - pad,
         x1: o.x + this.card.widthCm + pad,
         y0: o.y - this.card.getHeight() - pad,
@@ -1482,27 +1505,47 @@ export class TetherMain extends BaseScriptComponent {
     }
     if (resultsOn && this.section && this.section.isVisible()) {
       const r = this.section.getPlateInParent();
-      hud.push({ x0: r.left - pad, x1: r.right + pad, y0: r.bottom - pad, y1: r.top + pad });
+      out.push({ x0: r.left - pad, x1: r.right + pad, y0: r.bottom - pad, y1: r.top + pad });
     }
     if (this.sources && this.sources.isShowing()) {
       const w = this.sources.widthCm / 2 + pad;
-      hud.push({
+      out.push({
         x0: -w,
         x1: w,
         y0: this.sources.getControlsBottomY() - pad,
         y1: this.sources.getTopY() + pad,
       });
     }
-    return this.hitsPlane(this.hudFollow.getTransform(), eye, p, hud);
+    return out;
+  }
+
+  /** The world corners of everything the interface shows, for the edge warning to keep off. */
+  private interfaceOutlines(): vec3[][] {
+    if (!this.hudFollow || !this.hudFollow.getSceneObject().enabled) {
+      return [];
+    }
+    const outline = (t: Transform, r: PlaneRect): vec3[] => {
+      const m = t.getWorldTransform();
+      return [
+        new vec3(r.x0, r.y1, 0),
+        new vec3(r.x1, r.y1, 0),
+        new vec3(r.x1, r.y0, 0),
+        new vec3(r.x0, r.y0, 0),
+      ].map((p) => m.multiplyPoint(p));
+    };
+    const hud = this.hudFollow.getTransform();
+    const out = this.panelRects(0).map((r) => outline(hud, r));
+    if (this.rail) {
+      const rail = this.rail.getTransform();
+      for (const r of [this.rail.getShownRect(), this.rail.getReplayRect()]) {
+        if (r) out.push(outline(rail, { x0: r.left, x1: r.right, y0: r.bottom, y1: r.top }));
+      }
+    }
+    return out;
   }
 
   /** True when the ray from `eye` through `p` meets the plane of `t` (local units) inside one of `rects`. */
-  private hitsPlane(
-    t: Transform,
-    eye: vec3,
-    p: vec3,
-    rects: { x0: number; x1: number; y0: number; y1: number }[],
-  ): boolean {
+  private hitsPlane(t: Transform, eye: vec3, p: vec3, rects: PlaneRect[]): boolean {
     if (rects.length === 0) {
       return false;
     }

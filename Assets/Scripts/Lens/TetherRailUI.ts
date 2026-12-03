@@ -416,6 +416,21 @@ export class TetherRailUI extends BaseScriptComponent {
     return this.replayHost !== null && this.replayHost.isEnabledInHierarchy;
   }
 
+  /** The Replay pill as a rectangle in this plane, local units, or null when not on show. */
+  getReplayRect(): RailRect | null {
+    if (!this.isReplayShowing()) {
+      return null;
+    }
+    const at = this.replayHost!.getTransform().getLocalPosition();
+    const width = REPLAY_ICON + textWidth("Replay", CAP.chipValue) + 0.6;
+    return {
+      left: at.x + REPLAY_ICON / 2 - width,
+      right: at.x + REPLAY_ICON / 2,
+      top: at.y + REPLAY_ICON / 2,
+      bottom: at.y - REPLAY_ICON / 2,
+    };
+  }
+
   /** Names of the controls on show now (for the review table and tests). */
   getVisibleControls(): string[] {
     const out: string[] = [];

@@ -10,6 +10,7 @@
  * stay level (never roll with the head).
  * Positions are in the host's local frame (SiteRoot's, so +Y is up).
  */
+import { LineMesh, showMesh } from "./TetherGeom";
 import { CHAR_WIDTH_PER_CAP, ORDER, child, makeText, setTextColor } from "./TetherTheme";
 
 /** The cap height a label's text is made at; the object is scaled to the size wanted, cm. */
@@ -93,6 +94,8 @@ export class WorldLabel {
   private text: Text;
   private align: Align = "center";
   private color: vec4 | null = null;
+  private backing: SceneObject | null = null;
+  private backingKey = "";
 
   constructor(parent: SceneObject, name: string, order: number = ORDER.worldLabel) {
     this.obj = child(parent, name);
@@ -120,15 +123,49 @@ export class WorldLabel {
     this.obj.enabled = false;
   }
 
+  /**
+   * A dark patch behind the words, or none (null): it takes the Lens's own
+   * bright paint out from behind them, so they still read on it.
+   */
+  setBacking(material: Material | null): void {
+    if (!material) {
+      if (this.backing) this.backing.enabled = false;
+      return;
+    }
+    if (!this.backing) this.backing = child(this.obj, "Backing");
+    this.backing.enabled = true;
+    const key = this.text.text + "|" + this.align;
+    if (key === this.backingKey) {
+      return;
+    }
+    this.backingKey = key;
+    const { left, width, half } = this.extent();
+    const pad = BASE_CAP * 0.35;
+    const m = new LineMesh();
+    m.addQuad(
+      new vec3(left - pad, -half, -0.5),
+      new vec3(left + width + pad, -half, -0.5),
+      new vec3(left + width + pad, half, -0.5),
+      new vec3(left - pad, half, -0.5),
+    );
+    showMesh(this.backing, m.build(), material).setRenderOrder(ORDER.worldLabel - 1);
+  }
+
+  /** The words' box in the label's own units: left edge, width and half height. */
+  private extent(): { left: number; width: number; half: number } {
+    const lines = this.text.text.split("\n");
+    const width = Math.max(...lines.map((l) => widthOf(l, BASE_CAP)));
+    const half = (lines.length * LINE_BOX_CAPS * BASE_CAP) / 2;
+    const left = this.align === "left" ? 0 : this.align === "right" ? -width : -width / 2;
+    return { left, width, half };
+  }
+
   /** The corners of its words in the world while it shows, or null. */
   getCorners(): vec3[] | null {
     if (!this.obj.isEnabledInHierarchy) {
       return null;
     }
-    const lines = this.text.text.split("\n");
-    const width = Math.max(...lines.map((l) => widthOf(l, BASE_CAP)));
-    const half = (lines.length * LINE_BOX_CAPS * BASE_CAP) / 2;
-    const left = this.align === "left" ? 0 : this.align === "right" ? -width : -width / 2;
+    const { left, width, half } = this.extent();
     const toWorld = this.obj.getTransform().getWorldTransform();
     return [
       new vec3(left, half, 0),

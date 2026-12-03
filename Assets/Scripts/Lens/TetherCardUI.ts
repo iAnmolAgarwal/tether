@@ -88,12 +88,6 @@ export class TetherCardUI extends BaseScriptComponent {
     this.show(title, consequence, fix, COLOR.amber, false);
   }
 
-  /** The alert (past the roof edge): as a warning, with a red-orange heading and outline. */
-  showAlert(title: string, consequence: string, fix: string): void {
-    this.thirdColor = FIX_LINE;
-    this.show(title, consequence, fix, COLOR.alert, false);
-  }
-
   /**
    * Puts the card's centre at (x, y) in its parent's local units; a null
    * keeps that axis at the authored spot.

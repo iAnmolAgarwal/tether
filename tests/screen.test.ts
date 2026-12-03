@@ -10,6 +10,9 @@ import {
   WATCH,
   angleBetweenDeg,
   boxAround,
+  chooseSpot,
+  offViewHint,
+  steepStep,
   inside,
   overlapArea,
   pitchDownDeg,
@@ -177,4 +180,39 @@ test("words: stay where wanted when clear, else move off the figure, inside the 
   const box = { left: at.u - 0.1, right: at.u + 0.1, bottom: at.v - 0.02, top: at.v + 0.02 };
   assert.ok(inside(box, WINDOW));
   close(overlapArea(box, figure), 0);
+});
+
+test("steeply down: the console stands down past 50 degrees and returns above 44", () => {
+  assert.equal(steepStep(false, 49), false);
+  assert.equal(steepStep(false, 50), true);
+  assert.equal(steepStep(true, 45), true);
+  assert.equal(steepStep(true, 43), false);
+  assert.equal(steepStep(false, -30), false, "looking up never stands it down");
+});
+
+test("warning spot: first clear one, held while clear, and never none", () => {
+  const spots = [
+    { u: 0, v: 0.28 },
+    { u: 0, v: -0.28 },
+  ];
+  const top: Box = { left: -0.1, right: 0.1, bottom: 0.2, top: 0.33 };
+  const bottom: Box = { left: -0.01, right: 0.01, bottom: -0.3, top: -0.26 };
+  assert.equal(chooseSpot(spots, 0.3, 0.04, []), 0);
+  assert.equal(chooseSpot(spots, 0.3, 0.04, [top]), 1);
+  assert.equal(chooseSpot(spots, 0.3, 0.04, [], [], 1), 1, "held while it is clear");
+  assert.equal(chooseSpot(spots, 0.3, 0.04, [bottom], [], 1), 0, "leaves it once covered");
+  assert.equal(chooseSpot(spots, 0.3, 0.04, [top, bottom]), 1, "least covered");
+  assert.equal(chooseSpot(spots, 0.3, 0.04, [], [[-1, 0.28, 1, 0.28]]), 1, "a line counts");
+});
+
+test("view hint: in the window, or which way to look", () => {
+  assert.equal(offViewHint({ x: 0, y: 0, z: -100 }, 15, 18), "view");
+  assert.equal(offViewHint({ x: 0, y: 90, z: -100 }, 15, 18), "up");
+  assert.equal(offViewHint({ x: 0, y: -80, z: -100 }, 15, 18), "down");
+  assert.equal(offViewHint({ x: 90, y: 0, z: -100 }, 15, 18), "right");
+  assert.equal(offViewHint({ x: -90, y: 10, z: -100 }, 15, 18), "left");
+  assert.equal(offViewHint({ x: -5, y: 0, z: 100 }, 15, 18), "left", "behind");
+  const edge = 100 * Math.tan((17.5 * Math.PI) / 180);
+  assert.equal(offViewHint({ x: 0, y: edge, z: -100 }, 15, 18), "view");
+  assert.equal(offViewHint({ x: 0, y: edge, z: -100 }, 15, 18, "up"), "up", "holds");
 });

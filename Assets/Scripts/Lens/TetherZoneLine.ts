@@ -47,8 +47,9 @@ const DASH_CM = 14;
 const GAP_CM = 10;
 /** The solid rope is drawn in lengths of at most this, cm. */
 const PIECE_CM = 7;
-/** Within this of the eyes the rope thins in proportion, cm. */
-const THIN_WITHIN_CM = 160;
+/** The rope's core is never wider than this angle at the eyes, degrees; its glow in proportion. */
+const MAX_CORE_DEG = 0.22;
+const GLOW_TIMES = 2.4;
 
 @component
 export class TetherZoneLine extends BaseScriptComponent {
@@ -104,9 +105,9 @@ export class TetherZoneLine extends BaseScriptComponent {
   tetherCm: number = 1.2;
 
   @input
-  @widget(new SliderWidget(0, 80, 1))
+  @widget(new SliderWidget(0, 120, 1))
   @hint("Tether gap around the eyes, cm")
-  eyeClearanceCm: number = 60;
+  eyeClearanceCm: number = 90;
   @ui.group_end
   private mode: Mode = "hidden";
   private rim: vec3[] = [];
@@ -280,13 +281,14 @@ export class TetherZoneLine extends BaseScriptComponent {
     const none = vec3.zero();
     for (let i = 0; i < TETHER_SEGMENTS; i++) {
       const p = i < pieces.length ? pieces[i] : null;
-      // Close to the eyes the rope is drawn finer, so it never looks like a post.
-      const near =
-        p && eye
-          ? Math.max(0.3, Math.min(1, vec3.lerp(p[0], p[1], 0.5).distance(eye) / THIN_WITHIN_CM))
-          : 1;
-      this.coreSet.set(i, p ? p[0] : none, p ? p[1] : none, p ? this.tetherCm * near : 0);
-      this.glowSet.set(i, p ? p[0] : none, p ? p[1] : none, p ? this.tetherCm * 2.8 * near : 0);
+      // Never more than a thin line on screen, so close by it never looks like a bar or a post.
+      let width = p ? this.tetherCm : 0;
+      if (p && eye) {
+        const away = vec3.lerp(p[0], p[1], 0.5).distance(eye);
+        width = Math.min(width, away * Math.tan((MAX_CORE_DEG * Math.PI) / 180));
+      }
+      this.coreSet.set(i, p ? p[0] : none, p ? p[1] : none, width);
+      this.glowSet.set(i, p ? p[0] : none, p ? p[1] : none, width * GLOW_TIMES);
     }
     this.coreSet.commit();
     this.glowSet.commit();

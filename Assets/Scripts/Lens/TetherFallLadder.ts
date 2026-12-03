@@ -7,7 +7,8 @@
  * leader line. Bars and ticks keep one thin width on screen however near the
  * eyes they come. Labels face the wearer and are placed on the window
  * (TetherScreenLayout) so they stay inside it and never lie on each other,
- * the worker or the result words. Bars are revealed as the ghost falls past
+ * the worker or the result words; a label seen against the roof's bright paint
+ * gets a dark backing. Bars are revealed as the ghost falls past
  * them. Drawn without depth, so the roof never hides it.
  * Must not: compute any length; the bars and words come from the caller.
  */
@@ -26,7 +27,7 @@ import {
   viewFrom,
   wordsWidth,
 } from "./TetherWorldLabel";
-import { COLOR, child } from "./TetherTheme";
+import { COLOR, child, flatMaterial } from "./TetherTheme";
 
 const BAR_SLOTS = 10;
 const LABEL_SLOTS = 8;
@@ -82,6 +83,15 @@ function fold(text: string): string {
   return text.replace(/ (?=\d+\.\d+ m$)/, "\n");
 }
 
+/** Where the ladder's labels may go. */
+export interface LadderRoom {
+  window: Box;
+  keepOff: readonly Box[];
+  side: 1 | -1;
+  /** True where a point (local) is seen against the roof's bright paint. */
+  onPaint: (p: vec3) => boolean;
+}
+
 export class FallLadder {
   readonly root: SceneObject;
   private bars: { obj: SceneObject; set: SegmentSet; tint: Tinted }[] = [];
@@ -92,9 +102,12 @@ export class FallLadder {
   private labels: WorldLabel[] = [];
   private data: LadderData | null = null;
   private spots: LabelSpot[] = [];
+  private line: [vec3, vec3] | null = null;
+  private backing: Material;
 
   constructor(parent: SceneObject, base: Material, order: number) {
     this.root = child(parent, "FallLadder");
+    this.backing = flatMaterial(base, new vec4(0, 0, 0, 0.78), true);
     const line = (name: string, n: number, color: vec4, alpha: number, o: number): SegmentSet => {
       const set = new SegmentSet(n);
       const t = seeThrough(base, alpha, 1, color);
@@ -143,6 +156,15 @@ export class FallLadder {
     return outlinesOf(this.labels);
   }
 
+  /** The ladder's own line, world, from deck level down; null while it is not shown. */
+  getLine(): vec3[] | null {
+    if (!this.line || !this.root.isEnabledInHierarchy) {
+      return null;
+    }
+    const toWorld = this.root.getTransform().getWorldTransform();
+    return this.line.map((p) => toWorld.multiplyPoint(p));
+  }
+
   /** The label texts showing, top to bottom (for tests). */
   getLabels(): string[] {
     return this.data ? this.data.labels.map((l) => l.text) : [];
@@ -153,20 +175,17 @@ export class FallLadder {
    * @param foot the point on the deck plane the ladder hangs from, local cm
    * @param head the wearer's head, local
    * @param revealM depth the ghost has reached, metres (Infinity when at rest)
-   * @param room where the labels may go: the window, what to keep off, and the
-   * side of their bars they take when both are free (1 right, -1 left)
+   * @param room where the labels may go: the window, what to keep off, the
+   * side of their bars they take when both are free (1 right, -1 left), and
+   * whether a point of a label is seen against bright paint
    */
-  update(
-    foot: vec3,
-    head: Head,
-    revealM: number,
-    room: { window: Box; keepOff: readonly Box[]; side: 1 | -1 },
-  ): void {
+  update(foot: vec3, head: Head, revealM: number, room: LadderRoom): void {
     const data = this.data;
     if (!data) {
       return;
     }
     const at = (depthM: number): vec3 => foot.add(new vec3(0, -depthM * 100, 0));
+    this.line = [at(0), at(data.floorDepth)];
     const sized = (p: vec3, deg: number): number => Math.max(0.5, p.distance(head.eye) * tan(deg));
     const across = viewFrom(head, foot).right;
     const none = vec3.zero();
@@ -229,7 +248,7 @@ export class FallLadder {
     at: (depthM: number) => vec3,
     head: Head,
     revealM: number,
-    room: { window: Box; keepOff: readonly Box[]; side: 1 | -1 },
+    room: LadderRoom,
   ): void {
     const data = this.data as LadderData;
     const list = data.labels.slice(0, LABEL_SLOTS);
@@ -278,6 +297,17 @@ export class FallLadder {
       const edge = right ? spot.left : spot.left + wishes[i].width;
       this.labels[i].set(texts[i], KIND_COLOR[l.kind] ?? COLOR.text);
       this.labels[i].place(pointAt(head, edge, spot.v, depth), view, cap, right ? "left" : "right");
+      const half = wishes[i].height / 2;
+      const painted = [
+        spot.left,
+        spot.left + wishes[i].width / 2,
+        spot.left + wishes[i].width,
+      ].some((u) =>
+        [spot.v - half, spot.v, spot.v + half].some((v) =>
+          room.onPaint(pointAt(head, u, v, depth)),
+        ),
+      );
+      this.labels[i].setBacking(painted ? this.backing : null);
       const out = right ? 1 : -1;
       this.leaders.set(
         i,
