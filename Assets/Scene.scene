@@ -450,7 +450,7 @@
       widthCm: !<float> 4.000000
       warnWidthCm: !<float> 5.000000
       emptyRingRadiusM: !<float> 1.000000
-      liftCm: !<float> 4.000000
+      liftCm: !<float> 6.000000
       fenceHeightCm: !<float> 18.000000
       fenceRangeM: 1.500000
       footRingCm: !<float> 30.000000
@@ -2244,7 +2244,9 @@
   Enabled: true
   ScriptAsset: !<reference> d1e17b01-f3a0-4550-8593-9363e384f0a4
   ScriptInputsDefault:
+    promiseText: true
     disclaimerText: true
+    standInText: true
     targetHeightCm: true
     autoCloseSeconds: true
   ScriptTypesDefault:
@@ -2252,8 +2254,10 @@
   ScriptInputs:
     "":
       flatMaterialAsset: !<reference.Material> 48b481ef-b13b-4309-91e2-86eff2f6a525
+      promiseText: See your fall before you take it.
       purposeText: T.E.T.H.E.R. checks a harness tie-off before you clip on.
       disclaimerText: Planning aid. Not a certified safety device.
+      standInText: Stand-in site
       railY: !<float> -13.000000
       targetHeightCm: 6.500000
       autoCloseSeconds: !<float> 4.000000

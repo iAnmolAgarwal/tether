@@ -96,8 +96,10 @@ export class WorldEdges {
     set.commit();
   }
 
-  setEnabled(on: boolean): void {
-    if (this.obj.enabled !== on) this.obj.enabled = on;
+  /** How strongly the lines show: 1 full. */
+  setStrength(k: number): void {
+    const c = this.material.mainPass.baseColor;
+    this.material.mainPass.baseColor = new vec4(c.x, c.y, c.z, k);
   }
 
   /**
