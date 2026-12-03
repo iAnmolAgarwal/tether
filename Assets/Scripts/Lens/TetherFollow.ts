@@ -178,6 +178,8 @@ export class TetherFollow extends BaseScriptComponent {
   private bottomY = -16;
   private keepBottom = false;
   private riseWithGaze = false;
+  /** Degrees of the window's top kept free for the edge warning. */
+  private reservedTopDeg = 0;
   private parked = false;
   /** The control layer's placement in plane units: its scale, tilt (radians about X) and origin. */
   private control = { near: 1, tilt: 0, y: 0, z: 0 };
@@ -204,6 +206,11 @@ export class TetherFollow extends BaseScriptComponent {
     this.bottomY = bottomY;
     this.keepBottom = keepBottom;
     this.riseWithGaze = riseWithGaze;
+  }
+
+  /** Keeps this many more degrees below the window's top free (the edge warning's strip). */
+  reserveTop(degrees: number): void {
+    this.reservedTopDeg = Math.max(0, degrees);
   }
 
   /**
@@ -376,8 +383,9 @@ export class TetherFollow extends BaseScriptComponent {
       }
     };
     const holdBottom = this.keepBottom || (this.riseWithGaze && gazePitch > 0);
+    const ceiling = half - TetherFollow.rad(this.reservedTopDeg);
     if (!this.parked) {
-      solve(this.topY, gazePitch + half, false);
+      solve(this.topY, gazePitch + ceiling, false);
       if (holdBottom) {
         solve(this.bottomY, gazePitch - half, true);
       }
@@ -386,7 +394,7 @@ export class TetherFollow extends BaseScriptComponent {
     this.pitch = force ? p : this.pitch + (p - this.pitch) * Math.min(1, dt * 14);
     if (
       !this.parked &&
-      (this.elevationOf(anchorEye, headEye, this.pitch, this.topY) > gazePitch + half ||
+      (this.elevationOf(anchorEye, headEye, this.pitch, this.topY) > gazePitch + ceiling ||
         (holdBottom &&
           this.elevationOf(anchorEye, headEye, this.pitch, this.bottomY) < gazePitch - half))
     ) {

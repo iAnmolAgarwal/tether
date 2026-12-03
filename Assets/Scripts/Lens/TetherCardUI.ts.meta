@@ -50,7 +50,7 @@
     - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">TetherCardUI – status card (warning / Clear)</span>"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Settings"}'
-    - '// @input float widthCm = 25 {"hint":"Card width in the interface plane, cm", "widget":"slider", "min":15, "max":40, "step":0.5}'
+    - '// @input float widthCm = 36 {"hint":"Card width in the interface plane, cm", "widget":"slider", "min":15, "max":40, "step":0.5}'
     - '// @input float clearHoldSeconds = 3 {"hint":"Seconds the Clear card holds before it fades (direction: 3)", "widget":"slider", "min":0.5, "max":10, "step":0.5}'
     - '// @input float clearFadeSeconds = 1 {"hint":"Seconds the Clear card takes to fade (direction: 1)", "widget":"slider", "min":0.2, "max":3, "step":0.1}'
     - '// @ui {"widget":"group_end"}'

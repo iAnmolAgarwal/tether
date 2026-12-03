@@ -122,6 +122,9 @@ const OPEN_EDGE: DeckRect = {
   maxY: Infinity,
 };
 
+/** The strip at the window's top the near-edge warning takes, degrees. */
+const ALERT_STRIP_DEG = 5;
+
 /** Closer to the edge than this, no mint "Clear" card or chip: the amber warning has it, metres. */
 const CLEAR_HOLD_M = 0.3;
 
@@ -677,9 +680,13 @@ export class TetherMain extends BaseScriptComponent {
       return;
     }
     if (this.selection.sourcesOpen && this.sources) {
+      this.hudFollow.reserveTop(0);
       this.hudFollow.setExtents(this.sources.getTopY(), this.sources.getControlsBottomY(), true);
       return;
     }
+    // Near the edge the interface sits a little lower, so the warning keeps its place on top.
+    const nearEdge = this.edge !== null && this.edge.level !== "past" && !this.spectatorShown;
+    this.hudFollow.reserveTop(nearEdge ? ALERT_STRIP_DEG : 0);
     const rail = this.rail;
     const cardUp =
       !this.resultsAside() &&
