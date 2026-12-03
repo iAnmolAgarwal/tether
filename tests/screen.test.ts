@@ -14,6 +14,7 @@ import {
   overlapArea,
   pitchDownDeg,
   placeLabels,
+  placeWords,
   segmentHitsBox,
   spreadWithin,
   watchStep,
@@ -167,4 +168,13 @@ test("labels: stand clear of the slanted ladder over their whole height", () => 
       assert.ok(rail(v) < b.left || rail(v) > b.right, "label " + i + " lies on the ladder");
     }
   });
+});
+
+test("words: stay where wanted when clear, else move off the figure, inside the window", () => {
+  assert.deepEqual(placeWords(0, -0.2, 0.2, 0.04, [], WINDOW), { u: 0, v: -0.2 });
+  const figure: Box = { left: -0.15, right: 0.15, bottom: -0.31, top: 0.1 };
+  const at = placeWords(0, -0.4, 0.2, 0.04, [figure], WINDOW);
+  const box = { left: at.u - 0.1, right: at.u + 0.1, bottom: at.v - 0.02, top: at.v + 0.02 };
+  assert.ok(inside(box, WINDOW));
+  close(overlapArea(box, figure), 0);
 });

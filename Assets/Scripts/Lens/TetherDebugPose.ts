@@ -229,8 +229,8 @@ const PRESETS: { [name: string]: CapturePreset } = {
   ghostSwing: {
     x: 0.3,
     y: 1.24,
-    yaw: 24,
-    pitch: 56,
+    yaw: 19,
+    pitch: 60,
     anchor: "BEAM",
     rope: "LIFELINE",
     freezeAnim: "swing",

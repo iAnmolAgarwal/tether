@@ -5,9 +5,10 @@
  * - FloorTarget: the ring at floor depth under the ghost (solid and see-through
  *   passes); when the fall hits, a pulsing double ring with short burst spikes;
  *   and the large result words ("0.81 m short") below it on screen.
- * - SwingMarks: the dashed swing path, its arrow head, the column shown
- *   through the roof, and at its face the impact burst with the "Column
- *   strike" words.
+ * - SwingMarks: one thin swing arc with a mark where it starts and an arrow
+ *   along it; while watched, a quiet column seen through the roof (a very
+ *   faint fill, its two silhouette edges and three thin rings); a small burst
+ *   at the point of contact only; and the "Column strike" words.
  * Must not: compute any length; they come from the caller.
  */
 import { SwingPlan } from "./TetherGhostLayout";
@@ -33,6 +34,16 @@ const OUTER_RING_CM = 52;
 /** The rings lie this far above the floor, cm. */
 const FLOOR_LIFT_CM = 3;
 const SPIKES = 14;
+/** The strike's burst: few and short, round the point of contact only. */
+const STRIKE_SPIKES = 8;
+const STRIKE_INNER_CM = 4;
+const STRIKE_SPIKE_CM = 9;
+/** The swing arc's width, cm, and how far short of its end the arrow head sits, metres. */
+const ARC_CM = 1.5;
+const ARROW_SHORT_M = 0.5;
+/** The column's silhouette edges as an angle at the eye, degrees, and its thin rings, cm. */
+const EDGE_DEG = 0.2;
+const COLUMN_RING_CM = 0.9;
 /** Result words' cap height as an angle, degrees. */
 const RESULT_DEG = 1.55;
 const STRIKE_DEG = 1.35;
@@ -59,9 +70,10 @@ function burst(
   t: number,
   width: number,
   clear: vec3 | null = null,
+  count: number = SPIKES,
 ): void {
-  for (let i = 0; i < SPIKES; i++) {
-    const angle = (2 * Math.PI * (i + 0.5)) / SPIKES;
+  for (let i = 0; i < count; i++) {
+    const angle = (2 * Math.PI * (i + 0.5)) / count;
     const d = a.uniformScale(Math.cos(angle)).add(b.uniformScale(Math.sin(angle)));
     // None towards `clear`, where words stand.
     const long = clear !== null && d.dot(clear) > 0.8 ? 0 : i % 2 === 0 ? 1 : 0.55;
@@ -161,6 +173,12 @@ export class FloorTarget {
     this.tints.forEach((t) => t.setFade(a));
   }
 
+  /** Shows or hides the whole target (a swing does not land under the anchor). */
+  setShown(shown: boolean): void {
+    this.root.enabled = shown;
+    if (!shown) this.words.hide();
+  }
+
   /** The corners (world) of the result words while they show. */
   getOutlines(): vec3[][] {
     return outlinesOf([this.words]);
@@ -216,35 +234,42 @@ export class SwingMarks {
   readonly root: SceneObject;
   private path: SceneObject;
   private spikes: SceneObject;
-  private spikeSet = new SegmentSet(SPIKES);
+  private spikeSet = new SegmentSet(STRIKE_SPIKES);
   private pathTint: Tinted;
-  private spikeTint: Tinted;
   private words: WorldLabel;
   private strikeAt: vec3 | null = null;
   private text = "";
-  private clock = 0;
   private order: number;
   private column: SceneObject;
-  private columnEdges: SceneObject;
+  private columnFill: SceneObject;
+  private columnRings: SceneObject;
   private columnTint: Tinted;
-  private edgeTint: Tinted;
+  private ringTint: Tinted;
+  private edgeSet = new SegmentSet(2);
+  /** The column's centre on the deck plane, its radius and depth, cm; null for none. */
+  private post: { foot: vec3; radius: number; depth: number } | null = null;
 
   constructor(parent: SceneObject, base: Material, order: number) {
     this.root = child(parent, "SwingMarks");
-    this.pathTint = seeThrough(base, 0.95);
-    this.spikeTint = seeThrough(base, 1, 1, COLOR.alert);
+    this.order = order;
+    this.pathTint = seeThrough(base, 0.9, 1, COLOR.amber);
     this.path = child(this.root, "SwingPath");
     this.spikes = child(this.root, "StrikeBurst");
     // Before the body, so the spikes burst out from behind the worker instead of across them.
-    showMesh(this.spikes, this.spikeSet.getMesh(), this.spikeTint.material).setRenderOrder(
-      order + 2,
-    );
-    this.order = order;
-    this.column = child(this.root, "ColumnSeeThrough");
-    this.columnEdges = child(this.root, "ColumnEdges");
-    this.columnTint = seeThrough(base, 0.34, 1, COLOR.amber);
+    const spikeTint = seeThrough(base, 1, 1, COLOR.alert);
+    showMesh(this.spikes, this.spikeSet.getMesh(), spikeTint.material).setRenderOrder(order + 3);
+    this.column = child(this.root, "Column");
+    this.columnFill = child(this.column, "ColumnSeeThrough");
+    this.columnRings = child(this.column, "ColumnRings");
+    this.columnTint = seeThrough(base, 0.1, 1, COLOR.amber);
     oncePerPixel(this.columnTint.material, 7);
-    this.edgeTint = seeThrough(base, 0.75, 1, COLOR.amber);
+    this.ringTint = seeThrough(base, 0.6, 1, COLOR.amber);
+    const edgeTint = seeThrough(base, 0.9, 1, COLOR.amber);
+    showMesh(
+      child(this.column, "ColumnEdges"),
+      this.edgeSet.getMesh(),
+      edgeTint.material,
+    ).setRenderOrder(order + 1);
     this.words = new WorldLabel(this.root, "StrikeWords");
     this.root.enabled = false;
   }
@@ -266,72 +291,72 @@ export class SwingMarks {
     const end = plan.strikes ? plan.end : plan.r;
     const n = 40;
     const at = (i: number): vec3 => point(-plan.r + ((end + plan.r) * i) / n);
-    for (let i = 0; i < n; i += 2) {
-      m.addSegment(at(i), at(i + 1), 2.6);
-    }
-    // Arrow head where the path ends, pointing the way the ghost travels.
-    const tip = at(n);
-    const back = at(n - 3)
-      .sub(tip)
-      .normalize();
+    const arc: vec3[] = [];
+    for (let i = 0; i <= n; i++) arc.push(at(i));
+    m.addPolyline(arc, ARC_CM);
+    // A small ring where the swing starts, and one arrow head the way the worker travels.
+    m.addRing(arc[0], vec3.forward(), 6, ARC_CM, 20);
+    // Just short of the worker's reach, where it is seen beside the figure.
+    const head = Math.round(n * Math.max(0.2, 1 - ARROW_SHORT_M / Math.max(0.1, end + plan.r)));
+    const tip = arc[head];
+    const back = arc[head - 2].sub(tip).normalize();
     const wing = back.cross(vec3.forward()).normalize();
-    m.addSegment(tip, tip.add(back.uniformScale(18)).add(wing.uniformScale(10)), 3.4);
-    m.addSegment(tip, tip.add(back.uniformScale(18)).sub(wing.uniformScale(10)), 3.4);
-    this.pathTint.setColor(COLOR.amber);
-    showMesh(this.path, m.build(), this.pathTint.material).setRenderOrder(this.order + 1);
+    for (const s of [-1, 1]) {
+      m.addSegment(tip, tip.add(back.uniformScale(12)).add(wing.uniformScale(7 * s)), ARC_CM * 1.3);
+    }
+    showMesh(this.path, m.build(), this.pathTint.material).setRenderOrder(this.order + 2);
   }
 
   /**
    * The struck column, seen through the roof: without it the ghost swings into
    * nothing, since the roof hides the real one.
    * @param foot the column's centre on the deck plane, local cm, or null
+   * @param contactY the height the worker meets it, local cm
    */
-  setColumn(foot: vec3 | null, radiusCm: number, depthCm: number): void {
-    this.column.enabled = foot !== null;
-    this.columnEdges.enabled = foot !== null;
+  setColumn(foot: vec3 | null, radiusCm: number, depthCm: number, contactY: number): void {
+    this.post = foot ? { foot, radius: radiusCm, depth: depthCm } : null;
     if (!foot) {
       return;
     }
     const fill = new LineMesh();
     fill.addCylinder(foot.x, foot.z, -depthCm, 0, radiusCm, 20);
-    showMesh(this.column, fill.build(), this.columnTint.material).setRenderOrder(this.order);
-    const edges = new LineMesh();
-    for (const dx of [-radiusCm, radiusCm]) {
-      edges.addSegment(
-        new vec3(foot.x + dx, -depthCm, foot.z),
-        new vec3(foot.x + dx, 0, foot.z),
-        2,
-      );
+    showMesh(this.columnFill, fill.build(), this.columnTint.material).setRenderOrder(this.order);
+    const rings = new LineMesh();
+    for (const y of [-depthCm + 2, contactY, 0]) {
+      rings.addRing(new vec3(foot.x, y, foot.z), vec3.up(), radiusCm, COLUMN_RING_CM, 28);
     }
-    for (const y of [-depthCm, -depthCm * 0.66, -depthCm * 0.33, 0]) {
-      edges.addRing(new vec3(foot.x, y, foot.z), vec3.up(), radiusCm, 1.6, 28);
-    }
-    showMesh(this.columnEdges, edges.build(), this.edgeTint.material).setRenderOrder(
+    showMesh(this.columnRings, rings.build(), this.ringTint.material).setRenderOrder(
       this.order + 1,
     );
   }
 
   /**
    * @param impact 0..1 while the ghost is held on the column, else -1
+   * @param read the wearer is watching: the quiet column and the words show
    * @param keepOff the room on the window the words must not take
    */
-  update(
-    head: Head,
-    impact: number,
-    wordsAt: vec3,
-    dt: number,
-    read: boolean,
-    keepOff: readonly Box[],
-  ): void {
-    this.clock += dt;
+  update(head: Head, impact: number, wordsAt: vec3, read: boolean, keepOff: readonly Box[]): void {
     const struck = this.strikeAt !== null && impact >= 0;
     this.spikes.enabled = struck;
-    let view: View;
-    if (this.strikeAt) {
-      view = viewFrom(head, this.strikeAt);
-      if (struck) {
-        burst(this.spikeSet, this.strikeAt, view.right, view.up, 14, 22, (impact * 2.2) % 1, 4);
-      }
+    if (this.strikeAt && struck) {
+      const view = viewFrom(head, this.strikeAt);
+      burst(
+        this.spikeSet,
+        this.strikeAt,
+        view.right,
+        view.up,
+        STRIKE_INNER_CM,
+        STRIKE_SPIKE_CM,
+        (impact * 2.2) % 1,
+        2.4,
+        null,
+        STRIKE_SPIKES,
+      );
+    }
+    // Not watched, the site's own marked column stands for it.
+    this.column.enabled = read && this.post !== null;
+    if (this.column.enabled) {
+      this.drawEdges(head);
     }
     if (!read) {
       this.words.hide();
@@ -339,6 +364,38 @@ export class SwingMarks {
     }
     // The words stay up through the whole loop, so a single glance reads them.
     const color = this.strikeAt ? COLOR.alert : COLOR.amber;
-    standWords(this.words, head, this.text, color, wordsAt, STRIKE_DEG, keepOff);
+    const clear = keepOff.concat(this.columnBoxes(head));
+    standWords(this.words, head, this.text, color, wordsAt, STRIKE_DEG, clear);
+  }
+
+  /** The room the quiet column takes on the window, in short lengths. */
+  private columnBoxes(head: Head): Box[] {
+    const p = this.post;
+    if (!p) {
+      return [];
+    }
+    const out: Box[] = [];
+    for (let k = 0; k < 8; k++) {
+      const ends = [k / 8, (k + 1) / 8].map((f) =>
+        seenFrom(head, p.foot.add(new vec3(0, -p.depth * f, 0))),
+      );
+      out.push(boxAround(ends, p.radius / ends[0].z));
+    }
+    return out;
+  }
+
+  /** The column's two silhouette edges as the eyes see it. */
+  private drawEdges(head: Head): void {
+    const p = this.post as { foot: vec3; radius: number; depth: number };
+    const middle = p.foot.add(new vec3(0, -p.depth / 2, 0));
+    const to = head.eye.sub(middle);
+    const flat = new vec3(to.x, 0, to.z);
+    const side = flat.length > 1 ? vec3.up().cross(flat).normalize() : viewFrom(head, middle).right;
+    const width = middle.distance(head.eye) * Math.tan((EDGE_DEG * Math.PI) / 180);
+    [-1, 1].forEach((s, i) => {
+      const x = p.foot.add(side.uniformScale(p.radius * s));
+      this.edgeSet.set(i, x.add(new vec3(0, -p.depth, 0)), x, width);
+    });
+    this.edgeSet.commit();
   }
 }

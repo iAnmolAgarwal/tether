@@ -80,7 +80,7 @@ const STEEP_FARTHER_CM = 35;
 /** The ladder moves to the other side once the ghost is this far off the middle (window units). */
 const LADDER_FLIP = 0.07;
 /** The drawn figure's half width, so its side meets the column's face, metres. */
-const HALF_BODY_M = 0.32;
+const HALF_BODY_M = 0.3;
 /** The length of rope left into the D-ring while the ghost is watched, cm. */
 const STUB_CM = 60;
 /** The stub's far end is this share of its width at the ring. */
@@ -415,6 +415,8 @@ export class TetherLifeFigure extends BaseScriptComponent {
       this.ladder.setData(null);
     }
     const s = o.swing;
+    // A swing does not land under the anchor: no floor target for it.
+    this.floor.setShown(s === null);
     this.swingMarks.root.enabled = s !== null;
     if (s && this.plan) {
       const plan = this.plan;
@@ -429,6 +431,7 @@ export class TetherLifeFigure extends BaseScriptComponent {
         c ? deckToLocal(c.position, 0) : null,
         c ? c.radius * 100 : 0,
         this.floorDepth * 100,
+        strike ? strike.y : stop.y,
       );
     }
   }
@@ -662,8 +665,7 @@ export class TetherLifeFigure extends BaseScriptComponent {
     if (o.swing && this.plan) {
       // The words sit under the end of the swing, between the ghost and the column.
       const low = this.swingPoint(this.plan.end).add(new vec3(0, -HANG_DROP_CM - 30, 0));
-      this.floor.update(head, landed, dt, false, figure);
-      this.swingMarks.update(head, this.impact, low, dt, read, figure);
+      this.swingMarks.update(head, this.impact, low, read, figure);
       return;
     }
     const words = this.floor.update(head, landed, dt, read, figure);
