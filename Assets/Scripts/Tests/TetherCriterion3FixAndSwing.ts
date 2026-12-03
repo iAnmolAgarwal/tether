@@ -140,5 +140,21 @@ export class TetherCriterion3FixAndSwing extends Scenario {
     expect(t.audio.getLastAnnounced()).toBe("CLEAR");
     expect(t.cue.isVisible()).toBe(false);
     expect(t.life.isSwinging()).toBe(false);
+    // The spot the demo video is filmed from, with the figures it shows.
+    await t.standAt(-0.45, 0.8, 22, 66);
+    await sleep(500);
+    t.log(
+      "c3 filmed spot: " +
+        t.life.getWords() +
+        " / " +
+        t.life.getDetail() +
+        " ladder=" +
+        t.life.getLadderLabels().join(","),
+    );
+    expect(t.life.getWords()).toBe("Clear");
+    expect(t.life.getDetail()).toBe("0.20 m beyond the safety margin");
+    const ladder = t.life.getLadderLabels().join(",");
+    expect(ladder.indexOf("Stopping 1.07 m") >= 0).toBe(true);
+    expect(ladder.indexOf("Swing drop 0.21 m") >= 0).toBe(true);
   }
 }
