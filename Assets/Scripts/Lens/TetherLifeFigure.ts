@@ -898,9 +898,9 @@ export class TetherLifeFigure extends BaseScriptComponent {
     const figure = this.figureBoxes(head);
     if (o.swing && this.plan) {
       // The words sit under the end of the swing, clear of everywhere the worker
-      // swings through and of the roof's yellow edge.
+      // swings through; their plate keeps them readable on anything else.
       const low = this.swingPoint(this.plan.end).add(new vec3(0, -HANG_DROP_CM - 30, 0));
-      const taken = figure.concat(this.sweepBoxes(head, this.plan), this.stripeBoxes(head));
+      const taken = figure.concat(this.sweepBoxes(head, this.plan));
       this.swingMarks.update(head, this.impact, low, read, taken);
       return;
     }
@@ -1036,7 +1036,7 @@ export class TetherLifeFigure extends BaseScriptComponent {
       const seen = [ring.add(new vec3(0, 55, 0)), ring.add(new vec3(0, -HANG_DROP_CM, 0))].map(
         (p) => seenFrom(head, p),
       );
-      if (seen.every((q) => q.z > 20)) out.push(boxAround(seen, 38 / seen[0].z));
+      if (seen.every((q) => q.z > 20)) out.push(boxAround(seen, 30 / seen[0].z));
     }
     return out;
   }

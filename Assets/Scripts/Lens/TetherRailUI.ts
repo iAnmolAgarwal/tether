@@ -356,6 +356,11 @@ export class TetherRailUI extends BaseScriptComponent {
     this.refresh();
   }
 
+  /** DEBUG staging: closes the open tray as its Done button would. */
+  debugClose(): void {
+    this.closeTray();
+  }
+
   /**
    * Hides the console or the rail row (and any tray) while something covers
    * it: the sources card (it has its own controls) or the edge warning. The

@@ -37,7 +37,10 @@ export interface FilmHost {
   startOver(): void;
   pickAnchor(a: DemoAnchor): void;
   pickRope(r: Connector): void;
-  openTray(row: "ANCHOR" | "ROPE"): void;
+  openTray(row: "ANCHOR" | "ROPE" | "DROP"): void;
+  closeTray(): void;
+  /** One press of the "Drop below" minus (-1) or plus (1) button. */
+  stepDrop(direction: number): void;
   target(choice: DemoAnchor | Connector | null): void;
   showInterface(on: boolean): void;
   figure: TetherLifeFigure;
@@ -385,6 +388,26 @@ export class TetherFilm {
           [6, NEARING_TO],
         ],
         cues: [],
+      },
+      {
+        id: "extra-drop",
+        length: 11,
+        // A changed input: the drop below is lowered with the minus button and the
+        // clear set-up is worked out again, ending short.
+        open: () => {
+          show(null, true);
+          h.startOver();
+          h.pickAnchor("BEAM");
+          h.pickRope("LIFELINE");
+        },
+        path: [[0, RESULT_LEVEL]],
+        cues: [
+          [1.2, () => h.openTray("DROP")],
+          [3.2, () => h.stepDrop(-1)],
+          [4.4, () => h.stepDrop(-1)],
+          [5.6, () => h.stepDrop(-1)],
+          [7.6, () => h.closeTray()],
+        ],
       },
     ];
   }

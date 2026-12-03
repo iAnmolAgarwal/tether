@@ -681,6 +681,10 @@ export class TetherMain extends BaseScriptComponent {
       openTray: (row) => {
         if (this.rail) this.rail.debugOpen(row);
       },
+      closeTray: () => {
+        if (this.rail) this.rail.debugClose();
+      },
+      stepDrop: (direction) => this.stepDrop(direction),
       target: (choice) => {
         this.filmTarget =
           choice === "FOOT" || choice === "POST" || choice === "BEAM" ? choice : null;
