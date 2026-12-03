@@ -319,6 +319,39 @@
   // A typeset results card (not a screenshot): the real tail of `npm test` and the scenario run, verbatim.
   // v5: one large plain-English screen. The rows come from timeline.json (results.rows); the test-scenario
   // line is results.leaf: change its "line" and "sub" there, or set "leaf" to null to drop it.
+  function proofScene(s, local) {
+    const R = s.results, P = R.panel;
+    const fo = 1 - prog(local, s.dur - 0.45, s.dur);
+    const at = (t) => prog(local, t, t + 0.4) * fo;
+    const rows = [...R.rows];
+    if (R.leaf) rows.push({ at: R.leaf.at, head: R.leaf.line, sub: R.leaf.sub });
+    const HS = 56, LH = 66, SS = 31, GAP = 70;
+    const laid = rows.map((row) => {
+      const lines = wrap(row.head, HS, 700, 800), subs = wrap(row.sub, SS, 400, 800);
+      return { row, lines, subs, h: lines.length * LH + subs.length * 40 + 8 };
+    });
+    let y = (H - 80 - (laid.reduce((t, r) => t + r.h, 0) + GAP * (laid.length - 1))) / 2 + 62;
+    laid.forEach(({ row, lines, subs, h }) => {
+      const a = at(row.at), yy = y + 14 * (1 - eOut(prog(local, row.at, row.at + 0.6)));
+      ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = ICE; ctx.fillRect(80, yy - HS * 0.8, 6, h - 6); ctx.restore();
+      lines.forEach((l, k) => text(l, 112, yy + k * LH, HS, "#FFFFFF", a, { weight: 700 }));
+      subs.forEach((l, k) => text(l, 112, yy + (lines.length - 1) * LH + 50 + k * 40, SS, WHITE, a * 0.8, { weight: 400 }));
+      y += h + GAP;
+    });
+    const px = 990, py = 170, pw = 850, ph = 740, pa = at(P.at - 0.4);
+    ctx.save(); ctx.globalAlpha = pa; ctx.fillStyle = "#0B1216"; ctx.strokeStyle = "#2C4650"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 22); ctx.fill(); ctx.stroke(); ctx.restore();
+    text(P.title, px + 44, py + 70, 36, "#FFFFFF", pa, { weight: 700 });
+    text(P.sub, px + 44, py + 114, 28, ICE, pa, { weight: 500 });
+    P.runs.forEach(([name, time], i) => {
+      const a = at(P.at + i * P.step), ry = py + 192 + i * 80;
+      ctx.save(); ctx.globalAlpha = a; ctx.font = `700 26px ${MONO}`; ctx.fillStyle = "#6EE7A0"; ctx.fillText("\u2713", px + 44, ry);
+      ctx.font = `400 25px ${MONO}`; ctx.fillStyle = "#E8F6FA"; ctx.fillText(name, px + 84, ry);
+      ctx.fillStyle = "#7FA9B8"; ctx.font = `400 20px ${MONO}`; ctx.fillText("completed successfully  " + time, px + 84, ry + 30);
+      ctx.restore();
+    });
+    text(R.note, W / 2, 1040, 30, WHITE, at(R.noteAt) * 0.9, { weight: 500, align: "center" });
+  }
   function plainScene(s, local) {
     const R = s.results;
     const fo = 1 - prog(local, s.dur - 0.45, s.dur);
@@ -339,6 +372,7 @@
     text(R.note, W / 2, 1040, 30, WHITE, at(R.noteAt) * 0.9, { weight: 500, align: "center" });
   }
   function resultsScene(s, local) {
+    if (s.results.panel) return proofScene(s, local);
     if (s.results.plain) return plainScene(s, local);
     const R = s.results;
     const fo = 1 - prog(local, s.dur - 0.45, s.dur);
