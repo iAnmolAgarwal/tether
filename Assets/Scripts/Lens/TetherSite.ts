@@ -599,6 +599,26 @@ export class TetherSite extends BaseScriptComponent {
     }
   }
 
+  /**
+   * The outlines (world) of what is drawn at the anchors and on the edge: each
+   * ring (the post's with its bracket arm), the labels and the "Roof edge" sign.
+   */
+  getFixtureOutlines(): vec3[][] {
+    const toWorld = this.sceneObject.getTransform().getWorldTransform();
+    const out = this.getLabelOutlines();
+    this.ringCentres.forEach((c, a) => {
+      const points = (this.ringRims.get(a) ?? []).map((d) => toWorld.multiplyPoint(c.add(d)));
+      if (a === "POST") {
+        points.push(toWorld.multiplyPoint(new vec3(POST_X * 100, c.y, c.z)));
+      }
+      out.push(points);
+    });
+    if (this.isEdgeMarkerShown()) {
+      out.push(this.signCorners());
+    }
+    return out;
+  }
+
   /** True while the "Roof edge" sign is on show. */
   isEdgeMarkerShown(): boolean {
     return this.markerSign !== null && this.markerSign.isEnabledInHierarchy;

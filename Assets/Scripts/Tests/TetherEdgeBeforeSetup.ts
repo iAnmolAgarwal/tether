@@ -11,10 +11,10 @@ import { Tether } from "./TetherLeafHelpers";
 /**
  * Nothing picks an option without a pinch: walking forward through where the
  * options are, along the edge and past it leaves the selection empty, and
- * every option accepts pinch only (no finger poke). Past the deck edge, the
- * card says so before any choice is made, the cue points back to the deck,
- * and both clear on returning. Near an edge the caution chip shows during
- * set-up too.
+ * every option accepts pinch only (no finger poke). The one roof edge warning
+ * starts 0.75 m from the open edge, says how far and which way, and carries on
+ * past it before any choice is made. The drawn roof past the side kerbs and
+ * behind never warns. Looking up, "Look down to choose" shows inside the view.
  */
 @component
 export class TetherEdgeBeforeSetup extends Scenario {
@@ -42,44 +42,57 @@ export class TetherEdgeBeforeSetup extends Scenario {
       expect(t.main.getSelection().anchor === null).toBe(true);
       expect(t.main.getSelection().connector === null).toBe(true);
     }
-    // 20 cm past the edge, before any choice: the card says so.
-    await t.standAt(0, -0.2, 0, 30);
-    t.log("edge: card=" + t.card.getTitle() + " | " + t.card.getBody() + " | " + t.card.getThird());
-    expect(t.card.isShowing()).toBe(true);
-    expect(t.card.getTitle()).toBe("Past the roof edge");
-    expect(t.card.getBody()).toBe("You are 0.20 m past the roof edge");
-    expect(t.card.getThird()).toBe("Return to the roof");
-    // No set-up: nothing is drawn on the roof or below it.
+    // Well back from the edge: no warning.
+    await t.standAt(0, 2.0, 0, 0);
+    expect(t.edgeWarning()).toBe("");
+    // Within 0.75 m of it: how far, where it lies and the way to step, by where one faces.
+    await t.standAt(0, 0.505, 0, 0);
+    t.log("edge near: " + t.edgeWarning());
+    expect(t.edgeWarning()).toBe("Roof edge 0.50 m ahead \u00b7 Step back");
+    expect(t.rail.isConsoleShowing()).toBe(true);
+    expect(t.rail.getStatusLine()).toBe("");
+    expect(t.main.isEdgeWarningUp()).toBe(false);
+    await t.standAt(0, 0.505, 180, 0);
+    expect(t.edgeWarning()).toBe("Roof edge 0.50 m behind you \u00b7 Step forward");
+    await t.standAt(0, 0.505, 90, 0);
+    expect(t.edgeWarning()).toBe("Roof edge 0.50 m to your left \u00b7 Step right");
+    // 20 cm past the edge (rounded up), before any choice: the same warning carries on.
+    await t.standAt(0, -0.195, 0, 30);
+    t.log("edge past: " + t.edgeWarning());
+    expect(t.edgeWarning()).toBe("Past the roof edge: 0.20 m \u00b7 Step back to the roof");
+    expect(t.main.isEdgeWarningUp()).toBe(true);
+    // No set-up: nothing is drawn on the roof or below it, and no card repeats the warning.
+    expect(t.card.isShowing()).toBe(false);
+    expect(t.cue.isVisible()).toBe(false);
     expect(t.life.isVisible()).toBe(false);
     expect(t.zone.isShown()).toBe(false);
     expect(t.audio.getLastAnnounced()).toBe("BEYOND_EDGE");
-    // Facing away from the deck, the cue points back to it.
-    expect(t.cue.isVisible()).toBe(true);
-    // While the edge warning is up the console steps aside (no text over text).
+    // While past the edge the console steps aside (no text over text).
     expect(t.rail.isConsoleShowing()).toBe(false);
-    expect(t.main.isEdgeWarningUp()).toBe(true);
-    // Off the slab's left side and its back: the same warning, with the distance past that edge.
-    await t.standAt(-2.8, 1.0, 0, 30);
-    t.log("edge left: " + t.card.getTitle() + " | " + t.card.getBody());
-    expect(t.card.getTitle()).toBe("Past the roof edge");
-    expect(t.card.getBody()).toBe("You are 0.30 m past the roof edge");
-    await t.standAt(0, 4.2, 0, 30);
-    t.log("edge back: " + t.card.getBody());
-    expect(t.card.getBody()).toBe("You are 0.20 m past the roof edge");
-    // Within 0.30 m of an edge, on the deck: a caution chip, no warning card.
-    await t.standAt(-2.25, 1.0, 0, 0);
-    await sleep(400);
-    t.log("edge caution: " + t.rail.getStatusLine() + " card=" + t.card.isShowing());
-    expect(t.rail.getStatusLine()).toBe("Roof edge 0.25 m away");
-    expect(t.rail.isStatusShowing()).toBe(true);
-    expect(t.rail.isConsoleShowing()).toBe(true);
-    expect(t.main.isEdgeWarningUp()).toBe(false);
-    // The caution's words name no direction; the cue's arrow points into the roof.
-    expect(t.cue.isVisible()).toBe(true);
-    // Back on the deck: it clears.
-    await t.standAt(0, 0.5, 0, 20);
-    await sleep(400);
-    expect(t.card.isShowing()).toBe(false);
+    // The drawn roof carries on past the side kerbs and behind: never "past the roof edge".
+    for (const [x, y] of [
+      [-2.8, 1.0],
+      [-4.0, 1.0],
+      [4.5, 2.0],
+      [0, 4.2],
+      [0, 5.0],
+    ]) {
+      await t.standAt(x, y, 0, 15);
+      t.log("walk " + x + "," + y + ": " + (t.edgeWarning() || "(no warning)"));
+      expect(t.edgeWarning()).toBe("");
+      expect(t.main.isEdgeWarningUp()).toBe(false);
+      expect(t.rail.isConsoleShowing()).toBe(true);
+    }
+    // Far along the edge, the front edge still warns.
+    await t.standAt(-5.0, -0.295, 0, 30);
+    expect(t.edgeWarning()).toBe("Past the roof edge: 0.30 m \u00b7 Step back to the roof");
+    // Looking up from the start, the options are below the view: the cue says so, inside it.
+    await t.standAt(0, 2.0, 0, -30);
+    await sleep(300);
+    expect(t.main.isGlanceCueShowing()).toBe(true);
+    await t.standAt(0, 2.0, 0, 0);
+    await sleep(300);
+    expect(t.main.isGlanceCueShowing()).toBe(false);
     expect(t.rail.isConsoleShowing()).toBe(true);
   }
 }
