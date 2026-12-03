@@ -26,9 +26,13 @@ export interface CapturePreset {
   /** A third-person view: the camera goes here (deck x, y, height above deck; yaw, look-down). */
   view?: { x: number; y: number; h: number; yaw: number; pitch: number };
   /** Hold this animation at a fraction of its length (frame captures). */
-  freezeAnim?: "fall" | "rise" | "swing";
+  freezeAnim?: "fall" | "swing";
   freeze?: number;
-  /** A set-up change this many seconds after start (the fix-rise frames). */
+  /** Hold this anchor's option as targeted (the preview has no hands). */
+  hover?: "FOOT" | "POST" | "BEAM";
+  /** Keep a Clear card up instead of letting it fade. */
+  holdClear?: boolean;
+  /** A set-up change this many seconds after start (a fix being made). */
   then?: { at: number; anchor: "FOOT" | "POST" | "BEAM"; rope: "LANYARD" | "LIFELINE" };
 }
 
@@ -68,6 +72,8 @@ const PRESETS: { [name: string]: CapturePreset } = {
   c5p2: { x: 0, y: 0.5, yaw: 0, pitch: 18, anchor: "POST", rope: "LANYARD", page: 2 },
   c5p3: { x: 0, y: 0.5, yaw: 0, pitch: 18, anchor: "POST", rope: "LANYARD", page: 3 },
   c5p4: { x: 0, y: 0.5, yaw: 0, pitch: 18, anchor: "POST", rope: "LANYARD", page: 4 },
+  c5p5: { x: 0, y: 0.5, yaw: 0, pitch: 18, anchor: "POST", rope: "LANYARD", page: 5 },
+  c5p6: { x: 0, y: 0.5, yaw: 0, pitch: 18, anchor: "POST", rope: "LANYARD", page: 6 },
   zoneInside: { x: 0.3, y: 0.6, yaw: 60, pitch: 62, anchor: "BEAM", rope: "LIFELINE" },
   zoneCross: { x: 1.4, y: 0.4, yaw: -110, pitch: 60, anchor: "BEAM", rope: "LIFELINE" },
   overEdge: { x: 0, y: 0.5, yaw: 0, pitch: 68, anchor: "POST", rope: "LANYARD" },
@@ -143,39 +149,6 @@ const PRESETS: { [name: string]: CapturePreset } = {
     anchor: "POST",
     rope: "LANYARD",
     freezeAnim: "fall",
-    freeze: 1,
-  },
-  rise1: {
-    x: 0,
-    y: 0.35,
-    yaw: 0,
-    pitch: 22,
-    anchor: "POST",
-    rope: "LANYARD",
-    then: { at: 3.6, anchor: "BEAM", rope: "LIFELINE" },
-    freezeAnim: "rise",
-    freeze: 0.15,
-  },
-  rise2: {
-    x: 0,
-    y: 0.35,
-    yaw: 0,
-    pitch: 22,
-    anchor: "POST",
-    rope: "LANYARD",
-    then: { at: 3.6, anchor: "BEAM", rope: "LIFELINE" },
-    freezeAnim: "rise",
-    freeze: 0.5,
-  },
-  rise3: {
-    x: 0,
-    y: 0.35,
-    yaw: 0,
-    pitch: 22,
-    anchor: "POST",
-    rope: "LANYARD",
-    then: { at: 3.6, anchor: "BEAM", rope: "LIFELINE" },
-    freezeAnim: "rise",
     freeze: 1,
   },
   swing1: {
@@ -259,6 +232,43 @@ const PRESETS: { [name: string]: CapturePreset } = {
   // docs/progress/v12: looking up from a result, near the edge.
   upShort: { x: 0, y: 0.5, yaw: 0, pitch: -4, anchor: "POST", rope: "LANYARD" },
   upBeam: { x: 0, y: 0.5, yaw: 0, pitch: -35, anchor: "BEAM", rope: "LIFELINE" },
+  // docs/progress/v13: looking round from the start, pointing at a choice, and a fix.
+  startLeft: { x: 0, y: EDITOR_ROOF.startBackM, yaw: -40, pitch: 0 },
+  startRight: { x: 0, y: EDITOR_ROOF.startBackM, yaw: 40, pitch: 0 },
+  startBehind: { x: 0, y: EDITOR_ROOF.startBackM, yaw: 180, pitch: 0 },
+  startLow: { x: 0, y: EDITOR_ROOF.startBackM, yaw: 0, pitch: 40 },
+  startHigh: { x: 0, y: EDITOR_ROOF.startBackM, yaw: 0, pitch: -35 },
+  hoverPost: { x: 0, y: EDITOR_ROOF.startBackM, yaw: 0, pitch: 0, hover: "POST" },
+  hoverBeam: { x: 0, y: EDITOR_ROOF.startBackM, yaw: 0, pitch: -30, hover: "BEAM" },
+  hoverFoot: { x: 0, y: EDITOR_ROOF.startBackM, yaw: 0, pitch: 35, hover: "FOOT" },
+  fixCard: {
+    x: 0,
+    y: 0.5,
+    yaw: 0,
+    pitch: 22,
+    anchor: "POST",
+    rope: "LANYARD",
+    then: { at: 4, anchor: "BEAM", rope: "LIFELINE" },
+    holdClear: true,
+  },
+  fixDown: {
+    x: -0.45,
+    y: 0.8,
+    yaw: 22,
+    pitch: 66,
+    anchor: "POST",
+    rope: "LANYARD",
+    then: { at: 4, anchor: "BEAM", rope: "LIFELINE" },
+  },
+  c4down: {
+    x: -0.45,
+    y: 0.8,
+    yaw: 22,
+    pitch: 66,
+    anchor: "BEAM",
+    rope: "LIFELINE",
+    drop: 2.5,
+  },
 };
 
 @component

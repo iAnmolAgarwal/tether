@@ -219,6 +219,20 @@ export class LineMesh {
     radius: number,
     segments: number = 20,
   ): void {
+    this.addTube(centerX, centerZ, y0, y1, radius, segments);
+    this.addDisc(new vec3(centerX, y1, centerZ), vec3.up(), radius, segments);
+    this.addDisc(new vec3(centerX, y0, centerZ), vec3.up(), radius, segments);
+  }
+
+  /** The wall of an upright cylinder, with both ends open. */
+  addTube(
+    centerX: number,
+    centerZ: number,
+    y0: number,
+    y1: number,
+    radius: number,
+    segments: number = 20,
+  ): void {
     for (let i = 0; i < segments; i++) {
       const a0 = (2 * Math.PI * i) / segments;
       const a1 = (2 * Math.PI * (i + 1)) / segments;
@@ -231,8 +245,6 @@ export class LineMesh {
         new vec3(p0.x, y1, p0.z),
       );
     }
-    this.addDisc(new vec3(centerX, y1, centerZ), vec3.up(), radius, segments);
-    this.addDisc(new vec3(centerX, y0, centerZ), vec3.up(), radius, segments);
   }
 
   /**

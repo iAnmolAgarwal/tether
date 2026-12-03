@@ -3,27 +3,37 @@
  * pointing at something that needs attention but is out of view (the column,
  * or the deck when the wearer has stepped off it).
  *
- * Owns: one unit, an outlined pill (no fill: the additive display cannot
- * draw dark; amber unless TetherMain names another colour) carrying the
+ * Owns: one unit, an outlined pill (amber unless TetherMain names another
+ * colour; a dark backing takes the Lens's own paint out from behind it in the
+ * preview, and is simply not drawn on the additive display) carrying the
  * target's name with a mark beside it (on the side the target is): a tailed
  * arrow pointing ahead (up in the view) or to the side of the shorter turn,
  * never down, or a curved U-turn arrow when the target is more than about
  * 100 degrees round from where the wearer faces; placing it each frame;
  * showing it only while
- * the target is outside the comfortable view cone; and moving it round the
- * view's rim, as one unit, to the nearest spot that is clear of the interface
- * and inside the window (TetherMain says which points are blocked, and gives
- * the zone rim and the world labels it must not cross), so it never lands on
- * the model or on them; a cue that only repeats what is shown elsewhere hides
- * when there is no clear spot. Its spot starts low in the view, on the target's
- * side (never across the centre), and the unit eases after the head instead of
- * being locked to it. The arrow keeps pointing the way to turn.
+ * the target is outside the comfortable view cone; and moving it along the
+ * view's rim on the target's side, as one unit, to the nearest spot that is
+ * clear of the interface and inside the window (TetherMain says which points
+ * are blocked, and gives the zone rim and the world labels). It never comes in
+ * towards the middle of the view or crosses to the other side; it keeps off the
+ * zone rim when it can and lies on it, on its backing, when it cannot; and a
+ * cue that only repeats what is shown elsewhere hides when there is no clear
+ * spot. Its spot starts low, and the unit eases after the head instead of being
+ * locked to it. The arrow keeps pointing the way to turn.
  * Inputs: camera object, unlit material, colour, cone and placement. This
  * object sits under the camera so the cue stays at the edge of the view.
  * Must not: decide what is a hazard (TetherMain passes the target and its name).
  */
 import { LineMesh, showMesh, tintedMaterial } from "./TetherGeom";
-import { CHAR_WIDTH_PER_CAP, COLOR, ORDER, child, makeText, setTextColor } from "./TetherTheme";
+import {
+  CHAR_WIDTH_PER_CAP,
+  COLOR,
+  ORDER,
+  child,
+  flatMaterial,
+  makeText,
+  setTextColor,
+} from "./TetherTheme";
 import { Box, boxAround, overlapArea, segmentHitsBox } from "./TetherScreenLayout";
 
 /** Label cap height and the pill around it, cm at the cue's distance. */
@@ -34,15 +44,17 @@ const PILL_PAD = 1.1;
 const CHEVRON_GAP = 0.9;
 /** Steps round the rim tried when the cue's own spot is blocked, degrees, and how far it may go. */
 const TURN_STEP_DEG = 10;
-const TURN_MAX_DEG = 180;
+const TURN_MAX_DEG = 90;
+/** A cue for a target to one side keeps at least this far to that side (a unit direction's x). */
+const KEEP_SIDE = 0.5;
 /** How far below the view centre the rim runs at the bottom, degrees (the cue's usual spot). */
 const LOW_RIM_DEG = 15;
 /** Clear space kept round the unit from the world labels, cm at the cue's distance. */
 const KEEP_OFF_PAD = 1.2;
 /** Clear space from a line's middle: the zone rim is a few cm wide, cm at the cue's distance. */
 const LINE_PAD = 2.4;
-/** Further steps in from the rim tried when no spot on it is clear, cm. */
-const INSETS = [0, 4, 8, 12];
+/** The one further step in from the rim tried when no spot on it is clear, cm. */
+const INSETS = [0, 3];
 /** Seconds without (or with) a clear spot before a yielding cue hides (or returns). */
 const CROWD_SECONDS = 0.25;
 /** Points behind this plane in front of the eyes are cut off, cm. */
@@ -118,6 +130,7 @@ export class TetherOffscreenCue extends BaseScriptComponent {
   private label: Text | null = null;
   private pillMaterial: Material | null = null;
   private outlineMaterial: Material | null = null;
+  private backingMaterial: Material | null = null;
   private pillWidth = 0;
   private target: vec3 | null = null;
   private blocked: ((world: vec3) => boolean) | null = null;
@@ -252,7 +265,7 @@ export class TetherOffscreenCue extends BaseScriptComponent {
     return this.target !== null && this.steerTo(this.target) !== null;
   }
 
-  /** The pill round the name: an amber outline with round ends, sized to the text, no fill. */
+  /** The pill round the name: an amber outline with round ends over a dark backing, sized to the text. */
   private buildPill(name: string): void {
     if (!this.pill || !this.pillMaterial) {
       return;
@@ -273,6 +286,16 @@ export class TetherOffscreenCue extends BaseScriptComponent {
     m.addPolyline(outline, 0.18, true);
     showMesh(child(this.pill, "Outline"), m.build(), this.pillMaterial).setRenderOrder(
       ORDER.hudPlate + 3,
+    );
+    const fill = new LineMesh();
+    for (let i = 0; i < outline.length; i++) {
+      fill.addTriangle(vec3.zero(), outline[i], outline[(i + 1) % outline.length]);
+    }
+    if (!this.backingMaterial) {
+      this.backingMaterial = flatMaterial(this.unlitMaterial, new vec4(0, 0, 0, 0.72), true);
+    }
+    showMesh(child(this.pill, "Backing"), fill.build(), this.backingMaterial).setRenderOrder(
+      ORDER.hudPlate + 2,
     );
   }
 
@@ -357,8 +380,8 @@ export class TetherOffscreenCue extends BaseScriptComponent {
     return this.pillCentre(at).add(new vec3(side * this.chevronOut(), 0, 0));
   }
 
-  /** True when the unit, sitting along `at`, would touch anything blocked. */
-  private touchesBlocked(at: vec2, dir: vec2): boolean {
+  /** True when the unit, sitting along `at`, would touch anything blocked (`lines`: the rim too). */
+  private touchesBlocked(at: vec2, dir: vec2, lines: boolean): boolean {
     if (!this.blocked) {
       return false;
     }
@@ -384,7 +407,7 @@ export class TetherOffscreenCue extends BaseScriptComponent {
       bottom: c.y - h - pad,
       top: c.y + h + pad,
     });
-    return this.crossesLine(grown(LINE_PAD)) || this.coversBox(grown(KEEP_OFF_PAD));
+    return (lines && this.crossesLine(grown(LINE_PAD))) || this.coversBox(grown(KEEP_OFF_PAD));
   }
 
   /** A world point on the cue's own plane (its local units), or null when behind the eyes. */
@@ -434,24 +457,44 @@ export class TetherOffscreenCue extends BaseScriptComponent {
     return new vec2(x / n, y / n);
   }
 
+  /** True when a spot along `at` stays on the side of the view the target is on. */
+  private onSide(at: vec2, dir: vec2): boolean {
+    return Math.abs(dir.x) < KEEP_SIDE || at.x * Math.sign(dir.x) >= KEEP_SIDE;
+  }
+
   /**
-   * Finds the spot to use: the present one while it is clear, else the
-   * smallest turn that is, on the rim first and then further in. Returns false
-   * when nowhere is clear (the unit then takes its starting spot).
+   * Finds the spot to use: the present one while it is clear of everything,
+   * else the smallest turn that is, on the rim first and then a little in;
+   * failing that the same again allowing it to lie on the zone rim. Returns
+   * false when nowhere is clear (the unit then takes its starting spot).
    */
   private findClearSpot(dir: vec2): boolean {
     const base = this.lowered(dir);
-    if (!this.touchesBlocked(this.turned(base, this.turn), dir)) {
+    const fits = (turn: number, lines: boolean): boolean => {
+      const at = this.turned(base, turn);
+      return this.onSide(at, dir) && !this.touchesBlocked(at, dir, lines);
+    };
+    if (fits(this.turn, true)) {
       return true;
     }
     const step = (TURN_STEP_DEG * Math.PI) / 180;
-    for (const inset of INSETS) {
-      this.inset = inset;
-      for (let i = 0; i * TURN_STEP_DEG <= TURN_MAX_DEG; i++) {
-        for (const a of i === 0 ? [0] : [-i * step, i * step]) {
-          if (!this.touchesBlocked(this.turned(base, a), dir)) {
-            this.turn = a;
-            return true;
+    const held = { turn: this.turn, inset: this.inset };
+    for (const lines of [true, false]) {
+      if (!lines) {
+        this.turn = held.turn;
+        this.inset = held.inset;
+        if (fits(this.turn, false)) {
+          return true;
+        }
+      }
+      for (const inset of INSETS) {
+        this.inset = inset;
+        for (let i = 0; i * TURN_STEP_DEG <= TURN_MAX_DEG; i++) {
+          for (const a of i === 0 ? [0] : [-i * step, i * step]) {
+            if (fits(a, lines)) {
+              this.turn = a;
+              return true;
+            }
           }
         }
       }

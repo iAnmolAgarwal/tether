@@ -30,11 +30,29 @@ export class TetherCriterion1FootAnchor extends Scenario {
     expect(t.rail.getRingHint("POST")).toBe("view");
     expect(t.rail.getRingHint("BEAM")).toBe("up");
     expect(t.site.isEdgeMarkerShown()).toBe(true);
-    const beam = findInteractableByName("AnchorBeamButton", undefined, true)!;
-    const hovering = t.interactor.hover(beam, 1200);
-    await sleep(700);
-    expect(t.rail.getHoveredAnchor()).toBe("BEAM");
-    await hovering;
+    // From the home pose the promise stands in the world over the roof edge.
+    await t.standAt(0, 2.0, 0, 0);
+    expect(t.main.isHeadlineShowing()).toBe(true);
+    expect(t.main.getHeadlineText().indexOf("See your fall before you take it.") >= 0).toBe(true);
+    expect(t.site.getLitRing()).toBe("");
+    // Pointing at a choice lights its ring: grown, with a pulsing ring round it.
+    for (const [button, ring] of [
+      ["AnchorPostButton", "POST"],
+      ["AnchorBeamButton", "BEAM"],
+    ]) {
+      const target = findInteractableByName(button, undefined, true)!;
+      const hovering = t.interactor.hover(target, 1200);
+      await sleep(700);
+      t.log("c1 hover " + button + ": lit ring=" + t.site.getLitRing());
+      expect(t.rail.getHoveredAnchor()).toBe(ring);
+      expect(t.site.getLitRing()).toBe(ring);
+      expect(t.site.getRingScale(ring as "POST" | "BEAM")).toBeGreaterThan(1.5);
+      await hovering;
+      await sleep(200);
+    }
+    expect(t.site.getLitRing()).toBe("");
+    expect(t.site.getRingScale("BEAM")).toBeCloseTo(1, 3);
+    await t.standAt(0, 0.5, 0, 0);
     await t.pick("AnchorFootButton");
     await t.pick("RopeLanyardButton");
     await sleep(300);
@@ -56,12 +74,10 @@ export class TetherCriterion1FootAnchor extends Scenario {
       "You fall 3.35 m before the rope tightens. It is rated for 1.83 m",
     );
     expect(t.card.getThird()).toBe("Try: Overhead beam + Retractable lifeline");
-    // The model explains the number: slack rope, the fall against the rating.
-    expect(t.model.isVisible()).toBe(true);
-    expect(t.model.isFreeFall()).toBe(true);
-    expect(t.model.getLabel("ffRating")).toBe("Rated 1.83 m");
     expect(t.zone.isAmber()).toBe(true);
     expect(t.audio.getLastAnnounced()).toBe("FREE_FALL_TOO_LONG");
+    expect(t.audio.getLastTone()).toBe("warning");
+    expect(t.main.isHeadlineShowing()).toBe(false); // the start is over
     expect(t.rail.isConsoleShowing()).toBe(false);
     // After set-up: the rail row, four chips, nothing else.
     expect(t.rail.isRowShowing()).toBe(true);

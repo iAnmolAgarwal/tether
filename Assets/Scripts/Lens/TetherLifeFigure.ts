@@ -8,19 +8,24 @@
  * the soles never below that level); the rope from the anchor into the back
  * D-ring, never wider on screen than a thin line, cut to a short stub while the
  * ghost is watched so nothing crosses it (from a ring on the deck a faint thin
- * line still shows where it really comes from); the measured ladder beside it (TetherFallLadder); the floor target and
- * the result words (TetherGhostMarks); the fall played once from the core's
- * keyframes; and, for a swing hazard, the ghost swinging along the edge into
- * the column on a loop. Mint when clear, amber when failing, red-orange when
- * it hits. Whether the wearer is watching it (TetherScreenLayout.watchStep).
- * Whenever any part of the body is within `nearFadeM` of the eyes it fades out
- * (so it never fills the view at the start of the fall). Everything draws after
- * the site and before the interface.
+ * line still shows where it really comes from); the measured ladder beside it
+ * (TetherFallLadder); the floor target and the result words with their figure
+ * (TetherGhostMarks); the fall played from the core's keyframes, and again the
+ * first time the wearer looks down at one they have not seen; the rise when a
+ * fix lifts the fall clear of the level below; and, for a swing hazard, the
+ * ghost swinging along the edge into the column on a loop. Mint when clear,
+ * amber when failing, red-orange when it hits. Whether the wearer is watching
+ * it (TetherScreenLayout.watchStep). Whenever any part of the body is within
+ * `nearFadeM` of the eyes it fades out (so it never fills the view at the start
+ * of the fall); and when it is not watched and lies well off the gaze, or to
+ * one side, it fades out too, so no fragment of it is cut across the window's
+ * edge. Everything
+ * draws after the site and before the interface.
  * Inputs: flat material, camera (rope eye gap, near fade, facing the labels).
  * Lives under SiteRoot. Must not: compute a fall-arrest number (it all comes
  * from Core through TetherMain).
  */
-import { FallKeyframe, Vec2, vec2 } from "../Core/index";
+import { DEMO_ANCHOR_HEIGHTS, FallKeyframe, Vec2, vec2 } from "../Core/index";
 import { deckToLocal } from "./TetherSiteMap";
 import { SegmentSet, showMesh, splitAroundPoint } from "./TetherGeom";
 import { GHOST_ORDER, GhostBody, Tinted, depthSolid, seeThrough } from "./TetherGhostBody";
@@ -57,8 +62,10 @@ export interface GhostOutcome {
     /** The rated free-fall limit, or null. */
     limit: { metres: number; text: string } | null;
   } | null;
-  /** The result in large words at the floor ("0.81 m short"), or "". */
+  /** The outcome in large words at the floor ("Hits the floor"), or "". */
   words: string;
+  /** The figure under those words ("Needs 0.81 m more room"), or "". */
+  detail: string;
   /** A swing hazard: the ghost swings along the edge instead of falling. */
   swing: {
     /** Swing radius and swing drop from the core, metres. */
@@ -99,6 +106,16 @@ const STRIPE_Y = 3.5;
 const STRIPE_Z: [number, number] = [-5, 20];
 /** The figure's thickness about its joints, for the near fade, cm. */
 const JOINT_CM = 14;
+
+/** A fall first looked at before this fraction of its length counts as seen; later, it plays again. */
+const SEEN_BY = 0.3;
+/**
+ * An unwatched result fades out once all of it is this far off the gaze, or the
+ * figure's middle is this far to one side (it would hang cut over the window's
+ * edge or corner), degrees; each comes back under the second figure.
+ */
+const ASIDE_OFF_DEG: [number, number] = [27, 25];
+const ASIDE_SIDE_DEG: [number, number] = [16.5, 14.5];
 
 /** The width, cm, that spans `degrees` at the eyes for something at `at`. */
 function angleCm(eye: vec3, at: vec3, degrees: number): number {
@@ -147,6 +164,16 @@ export class TetherLifeFigure extends BaseScriptComponent {
   moveSeconds: number = 0.6;
 
   @input
+  @widget(new SliderWidget(1, 5, 0.1))
+  @hint("Length of the slow-motion fall, seconds (presentation only)")
+  fallSeconds: number = 2.7;
+
+  @input
+  @widget(new SliderWidget(0.3, 3, 0.1))
+  @hint("Length of the rise when a fix lifts the fall clear, seconds")
+  riseSeconds: number = 1.0;
+
+  @input
   @widget(new SliderWidget(0, 120, 1))
   @hint("Rope gap around the eyes, cm")
   eyeClearanceCm: number = 80;
@@ -186,7 +213,13 @@ export class TetherLifeFigure extends BaseScriptComponent {
   private held = false;
   private fall: FallKeyframe[] = [];
   private fallT = 1;
-  private fallSeconds = 2.7;
+  private clipSeconds = 2.7;
+  private rising = false;
+  /** The clip now running or finished has not been looked at yet. */
+  private unseen = false;
+  /** The whole result lies well off the gaze. */
+  private aside = false;
+  private spectator = false;
   private out = 1;
   private fade = 1;
   private near = false;
@@ -221,20 +254,74 @@ export class TetherLifeFigure extends BaseScriptComponent {
   }
 
   /**
-   * Plays the fall (the core's keyframes, same length as the model): step off,
-   * free fall, deceleration, rest. A swing starts its loop again.
+   * Plays the fall (the core's keyframes): step off, free fall, deceleration,
+   * rest. A swing starts its loop again.
    */
-  playFall(keys: FallKeyframe[], seconds: number): void {
+  playFall(keys: FallKeyframe[]): void {
+    this.rising = false;
+    this.startClip(keys, this.fallSeconds);
+  }
+
+  /** A fix: lifts the ghost from the old feet depth to the new one, both the core's, metres. */
+  playRise(fromFeetM: number, toFeetM: number): void {
+    this.startClip(
+      [
+        { key: "rise", at: 0, feetDepth: fromFeetM, out: 1 },
+        { key: "rest", at: 1, feetDepth: toFeetM, out: 1 },
+      ],
+      this.riseSeconds,
+    );
+    this.rising = true;
+  }
+
+  /** True while a fix is lifting the ghost for the first time (no verdict to show yet). */
+  isRising(): boolean {
+    return this.rising && this.fallT < 1;
+  }
+
+  /** True while the fall or the rise is running. */
+  isPlaying(): boolean {
+    return this.visible && !this.isSwinging() && this.fallT < 1;
+  }
+
+  /** True once a fall or rise has played to its end, so it can be asked for again. */
+  canReplay(): boolean {
+    return this.isDrawn() && !this.isSwinging() && this.fall.length >= 2 && this.fallT >= 1;
+  }
+
+  /** The feet depth drawn now, metres below the deck. */
+  getShownFeetDepthM(): number {
+    return this.shownDepth;
+  }
+
+  private startClip(keys: FallKeyframe[], seconds: number): void {
     this.swingClock = 0;
     if (keys.length < 2) {
       return;
     }
     this.fall = keys;
-    this.fallSeconds = seconds;
+    this.clipSeconds = seconds;
+    this.unseen = true;
+    this.rewind();
+  }
+
+  private rewind(): void {
     this.fallT = 0;
     this.moveT = 1;
-    this.shownDepth = keys[0].feetDepth;
-    this.out = keys[0].out;
+    this.shownDepth = this.fall[0].feetDepth;
+    this.out = this.fall[0].out;
+  }
+
+  /** A fall that ran while the wearer was looking elsewhere plays again when they look down at it. */
+  private showOnFirstLook(): void {
+    if (!this.watched || !this.unseen || this.freezeAt >= 0) {
+      return;
+    }
+    this.unseen = false;
+    if (this.fallT > SEEN_BY && !this.isSwinging() && this.fall.length >= 2) {
+      this.rising = false;
+      this.rewind();
+    }
   }
 
   /** What the result means for the ghost; call before setTarget. */
@@ -283,14 +370,19 @@ export class TetherLifeFigure extends BaseScriptComponent {
   setVisible(on: boolean): void {
     this.visible = on;
     if (on && this.cameraObject) {
-      // Decide the near fade before the first frame, so it never flashes in front of the eyes.
+      // Decide the fades before the first frame, so it never flashes in front of the eyes.
       this.pose(0);
       this.near = this.nearestCm() < this.nearFadeM * 100;
-      this.fade = this.near ? 0 : this.fade;
     }
     this.updateWatch();
+    if (on && (this.near || this.aside)) this.fade = 0;
     this.applyShown();
     this.draw();
+  }
+
+  /** A third-person capture: the camera is not the wearer, so nothing fades for being off to a side. */
+  setSpectator(on: boolean): void {
+    this.spectator = on;
   }
 
   isVisible(): boolean {
@@ -327,6 +419,11 @@ export class TetherLifeFigure extends BaseScriptComponent {
     return this.visible && !this.held;
   }
 
+  /** Drawn, and not faded away. */
+  private isSeen(): boolean {
+    return this.isDrawn() && this.fade > 0.01;
+  }
+
   /**
    * True while the ghost is drawn and the wearer is looking down at the fall
    * (with hysteresis, TetherScreenLayout.WATCH). The console stands down then.
@@ -337,7 +434,7 @@ export class TetherLifeFigure extends BaseScriptComponent {
 
   /** The corners (world) of the labels showing and of the figure, so screen cues keep off them. */
   getOutlines(): vec3[][] {
-    if (!this.isDrawn() || !this.body || !this.ladder || !this.floor || !this.swingMarks) {
+    if (!this.isSeen() || !this.body || !this.ladder || !this.floor || !this.swingMarks) {
       return [];
     }
     const toWorld = this.getTransform().getWorldTransform();
@@ -351,7 +448,7 @@ export class TetherLifeFigure extends BaseScriptComponent {
 
   /** The lines (world) of the result: the ladder, and the rope into the D-ring. */
   getLines(): vec3[][] {
-    if (!this.isDrawn() || !this.ladder) {
+    if (!this.isSeen() || !this.ladder) {
       return [];
     }
     const toWorld = this.getTransform().getWorldTransform();
@@ -370,6 +467,11 @@ export class TetherLifeFigure extends BaseScriptComponent {
   getWords(): string {
     if (!this.outcome) return "";
     return this.outcome.swing ? this.outcome.swing.words : this.outcome.words;
+  }
+
+  /** The figure under the large words, or "". */
+  getDetail(): string {
+    return this.outcome && !this.outcome.swing ? this.outcome.detail : "";
   }
 
   /** The ladder's labels, from the deck down. */
@@ -423,7 +525,7 @@ export class TetherLifeFigure extends BaseScriptComponent {
     this.setFocus();
     const under = deckToLocal(vec2(this.rest.x, this.rest.y - this.outNow()), -this.floorDepth);
     const color = o.swing ? COLOR.amber : this.toneColor();
-    this.floor.set(under, color, o.hits && !o.swing, o.swing ? "" : o.words);
+    this.floor.set(under, color, o.hits && !o.swing, o.swing ? "" : o.words, o.detail);
     if (o.ladder && !o.swing) {
       const limit = o.ladder.limit;
       const labels: LadderLabel[] = [];
@@ -481,10 +583,13 @@ export class TetherLifeFigure extends BaseScriptComponent {
         : null;
       this.swingMarks.set(plan, (u) => this.swingPoint(u), strike, s.words);
       const c = s.column;
+      // The mast stands from the level below up to the beam: one amber column, with no lid at
+      // deck level.
       this.swingMarks.setColumn(
         c ? deckToLocal(c.position, 0) : null,
         c ? c.radius * 100 : 0,
         this.floorDepth * 100,
+        DEMO_ANCHOR_HEIGHTS.BEAM * 100,
         strike ? strike.y : stop.y,
       );
     }
@@ -597,10 +702,11 @@ export class TetherLifeFigure extends BaseScriptComponent {
     }
     this.pose(dt);
     this.updateWatch();
-    // Near fade: any part within nearFadeM of the eyes fades the whole body out.
+    this.showOnFirstLook();
+    // Any part within nearFadeM of the eyes, or the whole of it well off the gaze, fades it out.
     if (this.cameraObject) {
       this.near = this.nearestCm() < this.nearFadeM * 100;
-      const target = this.near ? 0 : 1;
+      const target = this.near || this.aside ? 0 : 1;
       if (Math.abs(target - this.fade) > 1e-3) {
         const step = dt / Math.max(0.01, this.fadeSeconds);
         this.fade =
@@ -611,7 +717,7 @@ export class TetherLifeFigure extends BaseScriptComponent {
   }
 
   private advanceFall(dt: number): void {
-    this.fallT = Math.min(1, this.fallT + dt / Math.max(0.5, this.fallSeconds));
+    this.fallT = Math.min(1, this.fallT + dt / Math.max(0.3, this.clipSeconds));
     if (this.freezeAt >= 0 && this.freezeAt < 1) {
       this.fallT = Math.min(this.fallT, this.freezeAt);
     }
@@ -674,6 +780,11 @@ export class TetherLifeFigure extends BaseScriptComponent {
     const look = head.back.uniformScale(-1);
     const angle = Math.min(...this.focus.map((p) => angleBetweenDeg(look, p.sub(head.eye))));
     this.watched = watchStep(this.watched, angle, pitchDownDeg(look));
+    const middle = vec3.lerp(this.focus[0], this.focus[1], 0.5);
+    const side = (Math.atan(Math.abs(seenFrom(head, middle).u)) * 180) / Math.PI;
+    const k = this.aside ? 1 : 0;
+    this.aside =
+      !this.spectator && !this.watched && (angle > ASIDE_OFF_DEG[k] || side > ASIDE_SIDE_DEG[k]);
   }
 
   /** The points of the result a wearer looks at: the worker at rest, below it, and the strike. */
@@ -692,7 +803,8 @@ export class TetherLifeFigure extends BaseScriptComponent {
 
   /** Shows or hides the whole ghost and fades the body, rope and floor ring by the near fade. */
   private applyShown(): void {
-    if (this.root) this.root.enabled = this.visible && !this.held;
+    const gone = this.aside && this.fade <= 0.01;
+    if (this.root) this.root.enabled = this.visible && !this.held && !gone;
     if (!this.body || !this.floor) {
       return;
     }

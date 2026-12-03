@@ -1,7 +1,6 @@
 /**
  * TetherFollow: a lazy tag-along for the start console, the rail, the result
- * card, the section model and the "How this is worked out" card. Nothing is
- * stuck to the face.
+ * card and the "How this is worked out" card. Nothing is stuck to the face.
  *
  * Owns: a resting place in the world, low in the view (the rail row at
  * `railElevationDeg` below eye level, the card and model just above it), that
@@ -11,7 +10,8 @@
  * held it for `dwellSeconds` does it glide (`glideSeconds`) to a new resting
  * place in front of them. Vertically it is as lazy: it rests with the rail row
  * `railElevationDeg` below eye level (a tablet held at the waist) and never
- * goes higher; when the wearer looks more than `pitchDeadZoneDeg` below where
+ * goes higher (but see riseWithGaze: after set-up it rides up under an upward
+ * gaze rather than be cut in half); when the wearer looks more than `pitchDeadZoneDeg` below where
  * the row should sit and holds it, the row glides down to `pitchRestAboveDeg`
  * above the centre of the view (the lower half stays clear for the roof), and
  * back to its home once the gaze comes back up and holds. Looking further
@@ -37,7 +37,7 @@
  * to face the eyes there: controls are within reach, tilted back like a held
  * tablet, while the reading content stays behind them at `distanceCm`.
  * `controlPointFor` gives the spot on that layer that covers a point of the
- * reading plane (the Replay icon on the model's corner).
+ * reading plane.
  *
  * The SPECS window in the preview is about 31.5 x 37 degrees (measured from
  * round 3 captures: a 46.8 cm row at 90 cm spans 1475 of the 1604 lit pixels).
@@ -177,6 +177,7 @@ export class TetherFollow extends BaseScriptComponent {
   private topY = 18;
   private bottomY = -16;
   private keepBottom = false;
+  private riseWithGaze = false;
   private parked = false;
   /** The control layer's placement in plane units: its scale, tilt (radians about X) and origin. */
   private control = { near: 1, tilt: 0, y: 0, z: 0 };
@@ -194,12 +195,15 @@ export class TetherFollow extends BaseScriptComponent {
   /**
    * The part of the plane that must stay inside the window (local cm, y up):
    * its top always stays below the window's top edge; with `keepBottom` its
-   * bottom also stays above the bottom edge (reading cards).
+   * bottom also stays above the bottom edge (reading cards). With
+   * `riseWithGaze` the bottom is kept only while the wearer looks above level,
+   * so looking up never leaves the row cut in half at the window's edge.
    */
-  setExtents(topY: number, bottomY: number, keepBottom: boolean): void {
+  setExtents(topY: number, bottomY: number, keepBottom: boolean, riseWithGaze = false): void {
     this.topY = topY;
     this.bottomY = bottomY;
     this.keepBottom = keepBottom;
+    this.riseWithGaze = riseWithGaze;
   }
 
   /**
@@ -371,9 +375,10 @@ export class TetherFollow extends BaseScriptComponent {
         p += below ? step : -step;
       }
     };
+    const holdBottom = this.keepBottom || (this.riseWithGaze && gazePitch > 0);
     if (!this.parked) {
       solve(this.topY, gazePitch + half, false);
-      if (this.keepBottom) {
+      if (holdBottom) {
         solve(this.bottomY, gazePitch - half, true);
       }
     }
@@ -381,7 +386,9 @@ export class TetherFollow extends BaseScriptComponent {
     this.pitch = force ? p : this.pitch + (p - this.pitch) * Math.min(1, dt * 14);
     if (
       !this.parked &&
-      this.elevationOf(anchorEye, headEye, this.pitch, this.topY) > gazePitch + half
+      (this.elevationOf(anchorEye, headEye, this.pitch, this.topY) > gazePitch + half ||
+        (holdBottom &&
+          this.elevationOf(anchorEye, headEye, this.pitch, this.bottomY) < gazePitch - half))
     ) {
       this.pitch = p;
     }

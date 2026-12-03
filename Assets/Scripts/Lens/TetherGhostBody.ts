@@ -7,8 +7,8 @@
  *   part from the farthest to the nearest as the roof sees it, each a soft
  *   fill with a bright outline (the part grown by a couple of cm, showing only
  *   where its own fill did not draw), so arms, legs and torso stay apart; then
- *   a white harness and D-ring and a yellow hard hat, so it reads as a worker
- *   in a harness. The stencil buffer touches each pixel once per part.
+ *   a muted steel harness with a brighter D-ring and a yellow hard hat, so it
+ *   reads as a worker in a harness. The stencil buffer touches each pixel once per part.
  * - solid: depth tested, shaded in three tones of the status colour with the
  *   harness all round and the hat, so past the edge it reads as a body.
  * Must not: choose the posture or place the figure; TetherLifeFigure does.
@@ -24,6 +24,13 @@ const OUTLINE_CM = 1.7;
 const LIGHT = new vec3(0.45, 0.8, 0.4).normalize();
 /** Tone brightness: faces towards the light, side faces, faces away. */
 const TONES = [1.0, 0.76, 0.54];
+/**
+ * The harness webbing and the D-ring. White is the brightest thing an additive
+ * display can draw, so the webbing is kept well under it and only the D-ring,
+ * where the rope lands, stands out.
+ */
+const WEBBING = new vec4(0.47, 0.53, 0.62, 1);
+const DRING = new vec4(0.8, 0.85, 0.92, 1);
 /** Safety yellow, the hard hat in every state, and the light along its ridge. */
 const HAT = new vec4(1, 0.86, 0.12, 1);
 const HAT_LIGHT = new vec4(1, 0.96, 0.66, 1);
@@ -152,7 +159,7 @@ export class GhostBody {
       "SolidStraps",
       solid.strap,
       first,
-      () => this.solidTint(1, false, COLOR.text),
+      () => this.solidTint(1, false, WEBBING),
       this.opt.order + 1,
     );
     this.draw(
@@ -271,7 +278,8 @@ export class GhostBody {
 }
 
 function colorOf(stuff: Stuff): vec4 {
-  if (stuff === "strap") return COLOR.text;
+  if (stuff === "strap") return WEBBING;
+  if (stuff === "ring") return DRING;
   if (stuff === "ridge") return HAT_LIGHT;
   return stuff === "body" ? COLOR.ice : HAT;
 }
