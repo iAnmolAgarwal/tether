@@ -157,3 +157,26 @@ Gates now: G1 pass (one capture left), G2 partial, G7 pass, rest pending. F1 to 
 
 ### 3 Dec 15:08 IST
 - Owner likes the first 22 seconds. Look locked (2D); remaining effort on 0:22 to 1:35.
+
+### 3 Dec 15:11 IST
+- Owner: may extend past 1:35 if needed (cap 3:00). Spare takes added (rope choice, edge warning); first cut stays 1:35; decide on extension after a cold viewer sees it.
+
+### 3 Dec 15:14 IST
+- Owner: opening must show the person going down and colliding, not lying static. App already animates a 2.7 s fall with a buckle; scene 1 take to be recorded from a side spectator view (preferred) and first person, checked frame by frame.
+
+### 3 Dec 15:32 IST
+- Footage ready early: run2-film.mp4 (227 s) checked by main session; all takes present, spectator takes read well. Deadlines pulled in because the Mac is on battery (about 17:20): full cut 16:20, final 17:00.
+- Open check: whether the 7 LEAF scenarios really replay every step shown (scene 8 voiceover claim).
+
+### 3 Dec 15:38 IST
+- Full cut v1 (95 s, real footage) sent to owner. Main-session frame check: cropped labels about 0:33, caption over a chip about 0:36, "Column strike" words missing about 1:12; sent to producer. Gemini review of v1 running (scratchpad judge-v1).
+- Battery estimate about 17:05; v2 by 16:15.
+
+### 3 Dec 15:42 IST
+- Scene 8 voice claim "replay every step you just saw" was untrue (builder check); reworded to "repeat these choices and check the results", s08 regenerated. "Passing" on screen only after 7 of 7 is confirmed (3 of 7 so far).
+
+### 3 Dec 15:43 IST
+- Gemini on v1: Presentation 5, Design 5, Technical 4, Innovation 7 (docs/video/reviews/cut-v1-gemini.md). Extra faults offered to owner: 0:30 cut rope buttons, 0:51 sliced card, short swing hit, "Hand pinch" line with no hand shown. Not applied without the owner.
+
+### 3 Dec 15:44 IST
+- LEAF 7 of 7 passed (15:37 to 15:43, build 6a53155). Owner: fix all four review faults (cut rope buttons, sliced card, short swing hit, "Hand pinch" wording). Producer asked for the next cut by 16:10.
