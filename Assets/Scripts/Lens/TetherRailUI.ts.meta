@@ -31,8 +31,10 @@
     autoCloseSeconds: false
     disclaimerText: false
     flatMaterialAsset: false
+    promiseText: false
     purposeText: false
     railY: false
+    standInText: false
     targetHeightCm: false
   ScriptTypesHidden:
     {}
@@ -44,8 +46,10 @@
     []
   DefaultScriptInputs:
     - flatMaterialAsset: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      promiseText: See your fall before you take it.
       purposeText: Check a fall-arrest tie-off before anyone clips on.
       disclaimerText: Planning aid. Not a certified safety device.
+      standInText: Stand-in site
       railY: -15.500000
       targetHeightCm: 6.500000
       autoCloseSeconds: !<float> 4.000000
@@ -60,8 +64,10 @@
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Words"}'
-    - "// @input string purposeText = \"T.E.T.H.E.R. checks a harness tie-off before you clip on.\" {\"hint\":\"The console's first line: the name and what it does, in one plain sentence\"}"
+    - "// @input string promiseText = \"See your fall before you take it.\" {\"hint\":\"The console's headline: the one promise\"}"
+    - '// @input string purposeText = "T.E.T.H.E.R. checks a harness tie-off before you clip on." {"hint":"Under it: the name and what it does, in one plain sentence"}'
     - '// @input string disclaimerText = "Planning aid. Not a certified safety device." {"hint":"Small disclaimer on the console"}'
+    - '// @input string standInText = "Stand-in site" {"hint":"Said before the disclaimer: what the roof and its anchors are"}'
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Layout"}'
