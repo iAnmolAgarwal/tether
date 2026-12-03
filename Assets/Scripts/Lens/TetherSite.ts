@@ -145,6 +145,8 @@ const POST_RADIUS_CM = 2.2;
  * console and above it from the home pose).
  */
 const MARKER = { x: 0.51, y: 0.04, left: 0.16, low: 1.45, high: 1.6 };
+/** The hook of the lifeline hanging from the beam: this far above the deck, cm. */
+const REEL_HOOK_CM = 262;
 /** Outlines of the painted steel, the safety yellow, in the world (not the tool's colours). */
 const EDGE_STEEL = new vec4(0.92, 0.94, 0.96, 1);
 const EDGE_YELLOW = new vec4(1, 0.84, 0.16, 1);
@@ -220,6 +222,7 @@ export class TetherSite extends BaseScriptComponent {
   private floorCollider: ColliderComponent | null = null;
   private deckCollider: ColliderComponent | null = null;
   private columnHighlight: SceneObject | null = null;
+  private reelLine: SceneObject | null = null;
   private rings: Map<DemoAnchor, Material> = new Map();
   private ringObjs: Map<DemoAnchor, SceneObject> = new Map();
   private ringLabels: Map<DemoAnchor, Text> = new Map();
@@ -257,6 +260,8 @@ export class TetherSite extends BaseScriptComponent {
   setChosenAnchor(which: DemoAnchor | null): void {
     this.build();
     this.chosen = which;
+    // Once the beam is clipped to, the wearer's own line hangs from it instead.
+    if (this.reelLine) this.reelLine.enabled = which !== "BEAM";
     this.rings.forEach((m, a) => {
       m.mainPass.baseColor = withAlpha(COLOR.ice, this.ringAlpha(a));
       this.sizeRing(a);
@@ -828,6 +833,23 @@ export class TetherSite extends BaseScriptComponent {
     words("Drop", formatMetresDown(drop) + " drop", 3.1, MARKER.low + 0.04, COLOR.text);
   }
 
+  /** The retractable lifeline waiting on the beam: its reel, the line hanging down and its hook. */
+  private buildReelLine(parent: SceneObject): SceneObject {
+    const top = this.getAnchorLocal("BEAM");
+    const reel = top.add(new vec3(0, -16, 0));
+    const hook = new vec3(top.x, REEL_HOOK_CM, top.z);
+    const m = new LineMesh();
+    m.addSegment(top.add(new vec3(0, -6, 0)), reel, 1);
+    m.addWireBox(reel.add(new vec3(-6, -13, -4)), reel.add(new vec3(6, 0, 4)), 1.3);
+    m.addSegment(reel.add(new vec3(0, -13, 0)), hook.add(new vec3(0, 5, 0)), 0.8);
+    m.addRing(hook, vec3.forward(), 4.5, 1, 20);
+    const material = flatMaterial(this.unlitMaterial, EDGE_STEEL);
+    material.mainPass.depthTest = true;
+    const o = child(parent, "BeamLifeline");
+    showMesh(o, m.build(), material).setRenderOrder(ORDER.site + 1);
+    return o;
+  }
+
   private build(): void {
     if (this.built) {
       return;
@@ -1215,6 +1237,7 @@ export class TetherSite extends BaseScriptComponent {
       new vec3(0, 0.5, 0.87),
     );
     ring("BEAM", this.getAnchorLocal("BEAM").add(new vec3(0, -5, 0)), up);
+    this.reelLine = this.buildReelLine(S);
 
     // Colliders: Measure must hit the terrace beyond the edge; a hit on the roof is a miss.
     const colObj = child(this.floorHost, "FloorCollider");

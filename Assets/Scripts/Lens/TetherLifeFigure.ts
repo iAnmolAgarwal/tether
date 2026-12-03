@@ -220,6 +220,12 @@ export class TetherLifeFigure extends BaseScriptComponent {
   /** The whole result lies well off the gaze. */
   private aside = false;
   private spectator = false;
+  /** Film staging (TetherFilm): figure away, blocks of the measure built (null: all), words. */
+  private staged: { hidden: boolean; blocks: number | null; words: boolean } = {
+    hidden: false,
+    blocks: null,
+    words: true,
+  };
   private out = 1;
   private fade = 1;
   private near = false;
@@ -416,7 +422,62 @@ export class TetherLifeFigure extends BaseScriptComponent {
 
   /** True when the ghost is on screen: shown and not stepped aside. */
   isDrawn(): boolean {
-    return this.visible && !this.held;
+    return this.visible && !this.held && !this.staged.hidden;
+  }
+
+  // ---- film staging (TetherFilm only): how much of the same result shows, and when it falls ----
+
+  /** Once staged the figure never fades for being off the gaze, and is read from outside too. */
+  private directed = false;
+
+  stage(to: { hidden: boolean; blocks: number | null; words: boolean }): void {
+    this.directed = true;
+    this.staged = to;
+    this.updateWatch();
+    this.applyShown();
+  }
+
+  /** Waits at the roof edge, about to fall. */
+  arm(): void {
+    if (this.fall.length < 2) return;
+    this.freezeAt = 0;
+    this.unseen = false;
+    this.rewind();
+  }
+
+  /** Lets an armed fall go, over this many seconds. */
+  drop(seconds: number): void {
+    if (this.fall.length < 2) return;
+    this.freezeAt = -1;
+    this.unseen = false;
+    this.clipSeconds = seconds;
+    this.rewind();
+  }
+
+  /** The fall already at its end. */
+  land(): void {
+    this.freezeAt = -1;
+    this.unseen = false;
+    this.rising = false;
+    this.fallT = 1;
+    this.shownDepth = this.targetDepth;
+    this.out = 1;
+  }
+
+  /** The rise from an earlier feet depth to where the fall now stops. */
+  lift(fromFeetM: number, seconds: number): void {
+    this.freezeAt = -1;
+    this.playRise(fromFeetM, this.targetDepth);
+    this.clipSeconds = seconds;
+    this.unseen = false;
+  }
+
+  /** The depth the measure is built to: the staged blocks, else as far as the fall has gone. */
+  private builtDepth(): number {
+    const blocks = this.staged.blocks;
+    if (blocks === null) return this.fallT >= 1 ? Infinity : this.shownDepth;
+    const segments = this.outcome && this.outcome.ladder ? this.outcome.ladder.segments : [];
+    return segments.slice(0, blocks).reduce((a, s) => a + s.metres, 0) + 1e-4;
   }
 
   /** Drawn, and not faded away. */
@@ -784,7 +845,10 @@ export class TetherLifeFigure extends BaseScriptComponent {
     const side = (Math.atan(Math.abs(seenFrom(head, middle).u)) * 180) / Math.PI;
     const k = this.aside ? 1 : 0;
     this.aside =
-      !this.spectator && !this.watched && (angle > ASIDE_OFF_DEG[k] || side > ASIDE_SIDE_DEG[k]);
+      !this.spectator &&
+      !this.directed &&
+      !this.watched &&
+      (angle > ASIDE_OFF_DEG[k] || side > ASIDE_SIDE_DEG[k]);
   }
 
   /** The points of the result a wearer looks at: the worker at rest, below it, and the strike. */
@@ -804,7 +868,7 @@ export class TetherLifeFigure extends BaseScriptComponent {
   /** Shows or hides the whole ghost and fades the body, rope and floor ring by the near fade. */
   private applyShown(): void {
     const gone = this.aside && this.fade <= 0.01;
-    if (this.root) this.root.enabled = this.visible && !this.held && !gone;
+    if (this.root) this.root.enabled = this.isDrawn() && !gone;
     if (!this.body || !this.floor) {
       return;
     }
@@ -818,7 +882,7 @@ export class TetherLifeFigure extends BaseScriptComponent {
   /** Everything that depends on where the eyes are: the rope, the labels, the marks. */
   private draw(): void {
     const o = this.outcome;
-    if (!this.visible || this.held || !o || !this.floor || !this.ladder || !this.swingMarks) {
+    if (!this.isDrawn() || !o || !this.floor || !this.ladder || !this.swingMarks) {
       return;
     }
     const head = this.head();
@@ -826,7 +890,7 @@ export class TetherLifeFigure extends BaseScriptComponent {
     const landed = this.fallT >= 1 || (o.hits && this.shownDepth >= this.floorDepth - 1e-3);
     const dt = getDeltaTime();
     // Words and measures show while the ghost is watched; otherwise they would only clutter.
-    const read = this.watched;
+    const read = this.watched || (this.spectator && this.directed);
     const figure = this.figureBoxes(head);
     if (o.swing && this.plan) {
       // The words sit under the end of the swing, between the ghost and the column.
@@ -834,8 +898,8 @@ export class TetherLifeFigure extends BaseScriptComponent {
       this.swingMarks.update(head, this.impact, low, read, figure);
       return;
     }
-    const words = this.floor.update(head, landed, dt, read, figure);
-    this.ladder.setShown(read);
+    const words = this.floor.update(head, landed, dt, read && this.staged.words, figure);
+    this.ladder.setShown(read && this.staged.blocks !== 0);
     const ring = this.restRing();
     const ghost = seenFrom(head, ring);
     if (ghost.u > LADDER_FLIP) this.ladderSide = -1;
@@ -852,7 +916,7 @@ export class TetherLifeFigure extends BaseScriptComponent {
       this.ladderSide > 0
         ? { ...WINDOW, left: -1, right: ghost.u }
         : { ...WINDOW, left: ghost.u, right: 1 };
-    this.ladder.update(foot, head, this.fallT >= 1 ? Infinity : this.shownDepth, {
+    this.ladder.update(foot, head, this.builtDepth(), {
       window,
       keepOff: figure.concat(words ? [words, far] : [far]),
       side: this.ladderSide,

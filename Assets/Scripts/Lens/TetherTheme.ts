@@ -94,7 +94,7 @@ export const ORDER = {
   deckPlate: 2,
   site: 10,
   zone: 20,
-  world: 30,
+  world: 45,
   worldLabel: 90,
   hudPlate: 200,
   hudLine: 210,
