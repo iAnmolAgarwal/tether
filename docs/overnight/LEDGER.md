@@ -126,3 +126,34 @@ Gates now: G1 pass (one capture left), G2 partial, G7 pass, rest pending. F1 to 
 ## 14:28, video approved
 - Owner approved storyline draft 6 with the closing line. Brief: `docs/video/PRODUCTION.md`.
 - 5-hour usage 67% (resets 18:20 IST), main context 504k, swap 4.2 of 5 GB. Order: (1) builder 3b finishes, verify, tell the owner the build is ready to record for tonight's review; (2) after the reset, spawn a fresh Sonnet video producer for Gate 1; (3) then World Query drop measurement, after the owner has recorded.
+
+### 3 Dec 14:43 IST, pacing
+- Builder 3b checkpoint 44cf829 checked by the main session: 93/93 tests, typecheck and format clean, tagline gone from the Lens, pushed. Builder still running LEAF and captures.
+- 5-hour usage 76% at 14:41 (resets 18:20). Owner has one custom usage reset; it is theirs to apply. Advice given: hold it for the final night unless it expires sooner.
+- To save usage the 30-minute heartbeat (edf04e31) is replaced by one one-shot at 18:23 (7141a876).
+- Check before video footage: storyline scene 4 says the three choices are "anchor, rope and drop"; the build's opening shows three anchor choices (step 1 of 2). Beam is not in view from the standing pose.
+
+### 3 Dec 14:51 IST, video sprint: whole film due 18:00 IST
+- Owner: no need to save usage (will apply their own manual reset if the limit hits); "start the video"; "i need the whole video by 6PM". Supersedes the 14:43 pacing note.
+- Producer a6e0bdfbb4561792c (Opus): gate1 by 15:45, full cut 17:20, final 17:50, output docs/video/render/ (ignored).
+- Builder a9fd9ce0281e48938 redirected to app footage: film run ready 15:50; in-Lens voice dropped for now.
+- Screen recording from the shell is not permitted (preflight false). Either Lens Studio records its preview, or the owner records with the macOS screenshot toolbar into docs/video/render/footage/.
+- Real-surface measurement waits until after the video. Heartbeat: every 15 min until 18:00.
+
+### 3 Dec 15:01 IST, recording route settled
+- Owner: "record it yourself". Lens Studio's own "Record Video" checkbox in the preview panel works: 1594x1834, 30 fps, with audio (test clip verified). Save dialog may need a click; Lens Studio window must stay unhidden.
+- OBS access was approved by the owner but OBS closed itself after start twice (logged an unclean shutdown); dropped, hold released.
+- Window shots (scenes 4, 8): real still of the Lens Studio window with the real preview recording placed in its panel, unless the owner prefers to hand-record them.
+
+### 3 Dec 15:03 IST
+- Owner approved assembled window shots; wants the first 22 seconds as a preview now ("that would tell whether i would like it or not"). Producer asked for gate1-preview.mp4 by about 15:20.
+
+### 3 Dec 15:07 IST
+- Owner floated a third-person view. Builder: spectator takes for scenes 4 and 7 as alternates (20 minute cap), labelled "Spectator view". Proposed to owner: Lens Studio window only in scene 8; awaiting answer.
+
+### 3 Dec 15:07 IST
+- gate1-preview.mp4 checked and sent to the owner (22 s, 1080p30, -14.3 LUFS). Scene 2 is a flat code-rendered drawing, not Blender; owner verdict pending.
+- Owner decision: no Lens Studio window anywhere; first-person plus spectator views. Storyline rows 4 and 8 amended; both agents told.
+
+### 3 Dec 15:08 IST
+- Owner likes the first 22 seconds. Look locked (2D); remaining effort on 0:22 to 1:35.
