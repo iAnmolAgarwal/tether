@@ -228,3 +228,11 @@ Gates now: G1 pass (one capture left), G2 partial, G7 pass, rest pending. F1 to 
 
 ### 3 Dec 20:27 IST
 - Owner moves to another account in the terminal; agents and heartbeat stopped here. See docs/overnight/HANDOFF.md.
+
+### 3 Dec 21:19 IST, sixth cut shipped to the owner
+- Final cut `docs/video/render/tether-demo-v6.mp4` (102.4 s, -13.7 LUFS), on the Desktop as TETHER-demo.mp4 with TETHER-demo.srt (27 cues; opening lines from word timings, the rest estimated from pauses; not listened to).
+- Two fresh judge runs: Design 7 and 8, Technical 7 and 7, Innovation 8 and 8, Presentation 8 and 7. Bar (7 on all four) met.
+- Two fresh viewer runs: understandability 7/10 both (bar 8, not met). Remaining asks need real glasses footage, a visible hand, or a new recording (look-down, swing).
+- LEAF 7/7 passed on this build (c3 20:42; the others 20:52 to 20:58). npm test 94/94 at 20:59. `run_leaf_scenario` can time out while the scenario goes on to pass; read the Lens Studio log.
+- README pictures and counts refreshed; docs/devpost holds thumbnail, six gallery images and subtitles; Devpost text was given to the owner in chat, in the first person.
+- Not done: merge to main (needs the owner's yes), repo sharing, upload, submit, live-review post.
