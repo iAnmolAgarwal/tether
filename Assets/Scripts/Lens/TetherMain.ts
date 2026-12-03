@@ -1109,25 +1109,37 @@ export class TetherMain extends BaseScriptComponent {
 
   /**
    * The glance-down cue shows during set-up while the console's option row is
-   * below the window, and gives way to the edge caution, which takes its place
-   * above the console.
+   * below the window: inside the view, clear of the console, the edge warning
+   * and the site's rings, labels and sign.
    */
   private updateGlanceCue(camT: Transform, setUp: boolean): void {
     if (!this.rail || !this.site || !this.site.unlitMaterial) {
       return;
     }
     if (!this.glanceCue) {
-      this.glanceCue = new TetherGlanceCue(this.rail.getLayer(), this.site.unlitMaterial);
+      this.glanceCue = new TetherGlanceCue(this.sceneObject, this.site.unlitMaterial);
     }
-    const shown = this.rail.getShownRect();
     const row = this.rail
       .getTransform()
       .getWorldTransform()
       .multiplyPoint(new vec3(0, this.rail.railY, 0));
+    const below =
+      offViewHint(
+        camT.getInvertedWorldTransform().multiplyPoint(row),
+        VIEW_HALF_W_DEG,
+        VIEW_HALF_H_DEG,
+      ) === "down";
+    const alert = this.edgeAlert ? this.edgeAlert.getCorners() : null;
     this.glanceCue.update(
-      setUp && shown !== null && !this.rail.isStatusShowing() && !this.insideWindow(camT, row),
-      shown ? shown.top : 0,
+      setUp && below && !this.spectatorShown,
+      camT,
+      this.interfaceOutlines().concat(this.site.getFixtureOutlines(), alert ? [alert] : []),
     );
+  }
+
+  /** True while the "Look down to choose" cue is on show. */
+  isGlanceCueShowing(): boolean {
+    return this.glanceCue !== null && this.glanceCue.isShowing();
   }
 
   /** True when a world point is inside the SPECS window (with a small margin), so no caption is cut by its edge. */

@@ -21,6 +21,7 @@ import { TetherOffscreenCue } from "../Lens/TetherOffscreenCue";
 import { TetherSourcesUI } from "../Lens/TetherSourcesUI";
 import { TetherRailUI } from "../Lens/TetherRailUI";
 import { TetherLifeFigure } from "../Lens/TetherLifeFigure";
+import { TetherSite } from "../Lens/TetherSite";
 
 function component<T>(objectName: string, typeName: TypeName<any>): T {
   const obj = findSceneObjectByName(objectName);
@@ -59,6 +60,7 @@ export class Tether {
   readonly cue = component<TetherOffscreenCue>("OffscreenCue", TetherOffscreenCue.getTypeName());
   readonly sources = component<TetherSourcesUI>("SourcesCard", TetherSourcesUI.getTypeName());
   readonly life = component<TetherLifeFigure>("LifeFigureRoot", TetherLifeFigure.getTypeName());
+  readonly site = component<TetherSite>("SiteRoot", TetherSite.getTypeName());
 
   /** Presses an Interaction Kit target by its scene-object name. */
   async tap(name: string): Promise<void> {
@@ -106,6 +108,11 @@ export class Tether {
   /** The controls on show now: the rail's (row, tray, Replay) and the console's options. */
   controls(): string[] {
     return this.rail.getVisibleControls();
+  }
+
+  /** The words of the roof edge warning on show, or "". */
+  edgeWarning(): string {
+    return this.main.getEdgeAlertText();
   }
 
   primary(): string {

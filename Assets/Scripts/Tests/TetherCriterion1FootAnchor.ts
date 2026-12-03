@@ -4,6 +4,7 @@
  */
 import { Scenario } from "Leaf.lspkg/Scenarios/scenario/Scenario";
 import { expect } from "Leaf.lspkg/Utils/common/Expect";
+import { findInteractableByName } from "Leaf.lspkg/Interactors/InteractableUtils";
 import { sleep } from "Leaf.lspkg/Utils/common/Utils";
 import { Tether } from "./TetherLeafHelpers";
 
@@ -22,6 +23,18 @@ export class TetherCriterion1FootAnchor extends Scenario {
     expect(t.rail.isRowShowing()).toBe(false);
     t.log("c1 start controls: " + t.controls().join(","));
     expect(t.controls().length).toBe(3);
+    // The choices are linked to their places: a chevron towards each ring out of view, and
+    // targeting a choice names its ring.
+    await sleep(300);
+    expect(t.rail.getRingHint("FOOT")).toBe("down");
+    expect(t.rail.getRingHint("POST")).toBe("view");
+    expect(t.rail.getRingHint("BEAM")).toBe("up");
+    expect(t.site.isEdgeMarkerShown()).toBe(true);
+    const beam = findInteractableByName("AnchorBeamButton", undefined, true)!;
+    const hovering = t.interactor.hover(beam, 1200);
+    await sleep(700);
+    expect(t.rail.getHoveredAnchor()).toBe("BEAM");
+    await hovering;
     await t.pick("AnchorFootButton");
     await t.pick("RopeLanyardButton");
     await sleep(300);
@@ -52,6 +65,7 @@ export class TetherCriterion1FootAnchor extends Scenario {
     expect(t.rail.isConsoleShowing()).toBe(false);
     // After set-up: the rail row, four chips, nothing else.
     expect(t.rail.isRowShowing()).toBe(true);
+    expect(t.site.isEdgeMarkerShown()).toBe(false); // the sign was for set-up
     t.log("c1 result controls: " + t.controls().join(","));
     expect(t.controls().length).toBe(4);
     // In the world: the full-size ghost falls into the floor, with the fall measured against

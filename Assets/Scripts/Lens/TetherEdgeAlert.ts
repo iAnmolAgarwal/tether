@@ -31,6 +31,8 @@ import {
 /** The banner's local units are cm at this distance from the eyes. */
 const DISTANCE_CM = 90;
 const TITLE_CAP = 1.05;
+/** These lines run a little narrower than the general estimate (digits, spaces, stops). */
+const WIDTH_PER_CAP = CHAR_WIDTH_PER_CAP * 0.94;
 const PAD = 1.3;
 const ARROW = 2.4;
 const ARROW_GAP = 0.8;
@@ -237,7 +239,7 @@ export class TetherEdgeAlert {
     const color = past ? COLOR.alert : COLOR.amber;
     const title = past || w.level === "at" ? w.title : w.title + " · " + w.action.toLowerCase();
     const action = past ? w.action : "";
-    const textWidth = Math.max(title.length, action.length) * TITLE_CAP * CHAR_WIDTH_PER_CAP;
+    const textWidth = Math.max(title.length, action.length) * TITLE_CAP * WIDTH_PER_CAP;
     this.width = PAD * 2 + ARROW + ARROW_GAP + textWidth;
     this.height = past ? 6.4 : 3.8;
     const left = -this.width / 2 + PAD + ARROW + ARROW_GAP;

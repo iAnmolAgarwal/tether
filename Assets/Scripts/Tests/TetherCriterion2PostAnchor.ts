@@ -85,6 +85,10 @@ export class TetherCriterion2PostAnchor extends Scenario {
     expect(t.rail.getOpacity()).toBe(0);
     expect(t.controls().length).toBe(0);
     expect(t.zone.isTetherDrawn()).toBe(false); // no stray line across the ghost
+    // Watching the fall is when the wearer is near the edge: the warning stays up.
+    t.log("c2 watching: warning=" + t.edgeWarning());
+    expect(t.edgeWarning().indexOf("Roof edge 0.") === 0).toBe(true);
+    expect(t.edgeWarning().indexOf(" m ahead \u00b7 Step back") > 0).toBe(true);
     await t.standAt(0, 0.5, 0, 12);
     t.log("c2 looked up: controls=" + t.controls().join(",") + " opacity=" + t.rail.getOpacity());
     expect(t.life.isWatched()).toBe(false);
@@ -92,6 +96,12 @@ export class TetherCriterion2PostAnchor extends Scenario {
     expect(t.rail.getOpacity()).toBe(1);
     expect(t.controls().indexOf("AnchorChip") >= 0).toBe(true);
     expect(t.zone.isTetherDrawn()).toBe(true);
+    // Steeply down with the fall out of view (along the roof), the console stands down too.
+    await t.standAt(0, 1.5, 90, 62);
+    expect(t.life.isWatched()).toBe(false);
+    expect(t.rail.isStoodDown()).toBe(true);
+    await t.standAt(0, 0.5, 0, 12);
+    expect(t.rail.isStoodDown()).toBe(false);
     // Standing at the edge, any part of the figure within 1.2 m of the eyes fades it out:
     // here the head is 1.6 m above the deck and the figure hangs below, so it stays.
     await t.standAt(0, 0.08, 0, 62);

@@ -10,7 +10,7 @@ import { Tether, ensureDropThree } from "./TetherLeafHelpers";
 
 /**
  * 3. The fix (overhead anchor + lifeline: the figure rises, then Clear; on the edge line the
- * edge caution takes its place until the wearer steps back), then the swing at about 1.0 m.
+ * edge warning takes its place until the wearer steps back), then the swing at about 1.0 m.
  */
 @component
 export class TetherCriterion3FixAndSwing extends Scenario {
@@ -64,16 +64,19 @@ export class TetherCriterion3FixAndSwing extends Scenario {
     expect(t.model.getDifferenceLabel()).toBe("0.41 m spare");
     expect(t.life.isVisible()).toBe(true);
     expect(t.life.getWords()).toBe("0.41 m spare");
-    // On the edge line the amber caution wins: no mint Clear card or chip beside it.
-    expect(t.rail.getStatusLine()).toBe("At roof edge: move away");
+    // On the edge line the amber warning wins: no mint Clear card or chip beside it.
+    expect(t.edgeWarning()).toBe("At roof edge: move away");
+    expect(t.rail.getStatusLine()).toBe("");
     expect(t.card.isShowing()).toBe(false);
     // One step back from the edge the Clear verdict returns on the card.
-    await t.standAt(0, 0.35);
+    await t.standAt(0, 0.355);
     t.log("c3 stepped back: card=" + t.card.getTitle() + " | " + t.card.getBody());
     expect(t.card.isShowing()).toBe(true);
     expect(t.card.getTitle()).toBe("Clear");
     expect(t.card.getBody().indexOf(" m spare") > 0).toBe(true);
     expect(t.rail.getStatusLine()).toBe("");
+    // The edge is still 0.35 m ahead: the warning says so beside the verdict.
+    expect(t.edgeWarning()).toBe("Roof edge 0.35 m ahead \u00b7 Step back");
 
     // Step back from the edge and along it: once the Clear card has gone, the Clear chip shows
     // and updates as the wearer moves (the swing uses some spare).
