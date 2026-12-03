@@ -52,9 +52,9 @@ const INSIDE_H_DEG = 17.9;
 
 /** Spots tried, as angles off the gaze in degrees (right, up): the top of the view first. */
 const NEAR_SPOTS: [number, number][] = [
-  [0, 15.8],
-  [-4.5, 15.8],
-  [4.5, 15.8],
+  [0, 16.5],
+  [-6, 16.5],
+  [6, 16.5],
   [0, 12.4],
   [-4.5, 12.4],
   [4.5, 12.4],

@@ -105,14 +105,17 @@ const DECK_LIFT_M = 0.03;
  * to each side, m. The terrace below runs as far along the edge, so no side of
  * the scene's black roof or the dark under it shows through.
  */
-const APRON_BACK_M = 1.5;
+const APRON_BACK_M = 5.0;
 const APRON_SIDE_M = 3.0;
+/** The column's surface and the far rim of the terrace are built in this many lengths. */
+const COLUMN_LENGTHS = 7;
+const RIM_LENGTHS = 9;
 /** The edge's face stands this far out from the building's own, m, so the two never tear. */
 const FACE_OUT_M = 0.012;
 /** How strongly the outlines show while the fall is watched. */
 const QUIET_OUTLINES = 0.45;
 /** Opacity of a stand-in surface while part of it is behind the interface. */
-const DIMMED = 0.15;
+const DIMMED = 0.18;
 /** Anchor ring alpha: every option during set-up, the chosen one, the others once one is chosen. */
 const RING_OPTION = 0.6;
 /** An anchor ring's radius and band width, cm (8 cm across). */
@@ -725,6 +728,19 @@ export class TetherSite extends BaseScriptComponent {
     return e;
   }
 
+  /** The corners of a post's square base plate on the deck, round (x, y), local cm. */
+  private basePlate(x: number, y: number): vec3[] {
+    const h = DECK_LIFT_M + 0.015;
+    const r = 0.08;
+    const front = Math.max(0.005, y - r);
+    return [
+      [x - r, front],
+      [x + r, front],
+      [x + r, y + r],
+      [x - r, y + r],
+    ].map(([px, py]) => deckToLocal(vec2(px, py), h));
+  }
+
   /**
    * The "Roof edge" marker: a yellow stanchion on the fall edge with a sign
    * giving the drop to the terrace, high enough to be seen from a level gaze.
@@ -739,7 +755,7 @@ export class TetherSite extends BaseScriptComponent {
     this.solid(marker, "Stanchion", pole, "rail", WORLD.rail);
     const stem = this.outlines(marker, "StanchionEdges", EDGE_YELLOW);
     stem.silhouette(foot, top, 2, 0.8);
-    stem.ring(foot.add(new vec3(0, DECK_LIFT_M * 100 + 1.5, 0)), 9, 1.2, 16);
+    stem.path(this.basePlate(MARKER.x, MARKER.y), 1.1, true);
     stem.build();
     const sign = child(marker, "Sign");
     this.markerSign = sign;
@@ -836,9 +852,9 @@ export class TetherSite extends BaseScriptComponent {
     this.fromAbove(S, "DeckSlab", deck, "deck", WORLD.deck);
     const seams = new LineMesh();
     for (let x = Math.ceil(WL * 2) / 2; x <= WR; x += 0.5) {
-      seams.addFlatRibbon([P(x, 0.17, lift + 0.007), P(x, D, lift + 0.007)], 0.8, up, false);
+      seams.addFlatRibbon([P(x, 0.17, lift + 0.007), P(x, back, lift + 0.007)], 0.8, up, false);
     }
-    for (let y = 0.65; y <= D; y += 0.5) {
+    for (let y = 0.65; y <= back; y += 0.5) {
       seams.addFlatRibbon([P(WL, y, lift + 0.007), P(WR, y, lift + 0.007)], 0.8, up, false);
     }
     this.fromAbove(S, "DeckSeams", seams, "seam", WORLD.seam);
@@ -896,8 +912,17 @@ export class TetherSite extends BaseScriptComponent {
       joints.addFlatRibbon([P(TL, y, -drop + 0.012), P(TR, y, -drop + 0.012)], 1.6, up, false);
     }
     this.solid(this.floorHost, "TerraceJoints", joints, "terraceSeam", WORLD.terraceSeam);
+    // The far rim is built in lengths, so only the length behind a panel fades.
+    for (let i = 0; i < RIM_LENGTHS; i++) {
+      const x0 = TL + ((TR - TL) * i) / RIM_LENGTHS;
+      const x1 = TL + ((TR - TL) * (i + 1)) / RIM_LENGTHS;
+      const key = "terraceRim" + i;
+      const far = new LineMesh();
+      this.box(far, P(x0, F, -drop - 0.25), P(x1, F + 0.07, -drop + 0.02));
+      this.solid(this.floorHost, "TerraceRim" + i, far, key, WORLD.terraceEdge);
+      this.dimmable(key, this.along(P(x0, F, -drop + 0.02), P(x1, F, -drop + 0.02)));
+    }
     const edge = new LineMesh();
-    this.box(edge, P(TL, F, -drop - 0.25), P(TR, F + 0.07, -drop + 0.02));
     this.box(edge, P(TL, F + 0.07, -drop - 0.25), P(TL + 0.07, 0, -drop + 0.02));
     this.box(edge, P(TR - 0.07, F + 0.07, -drop - 0.25), P(TR, 0, -drop + 0.02));
     this.solid(this.floorHost, "TerraceEdge", edge, "terraceEdge", WORLD.terraceEdge);
@@ -908,21 +933,29 @@ export class TetherSite extends BaseScriptComponent {
     const r = DEMO_COLUMN_RADIUS;
     const cc = P(c, 0);
     const colTop = DEMO_ANCHOR_HEIGHTS.BEAM;
-    const col = new LineMesh();
-    col.addCylinder(cc.x, cc.z, -drop * 100, (colTop + 0.05) * 100, r * 100, 20);
-    this.solid(S, "Column", col, "columnPaint", WORLD.columnPaint);
     const steelwork = this.outlines(S, "SteelEdges", EDGE_STEEL);
     steelwork.silhouette(P(c, 0, -drop), P(c, 0, colTop), r * 100, 1.4);
-    for (let h = -drop + 0.02; h < colTop; h += 1) {
-      steelwork.ring(P(c, 0, h), r * 100 + 0.4, 1.1, 20);
+    for (let h = 0.5 - Math.ceil(drop); h < colTop; h += 1) {
+      if (h > -drop) steelwork.ring(P(c, 0, h), r * 100 + 0.4, 1.1, 20);
     }
-    // Tested down its middle and both sides: it is 30 cm across.
-    this.dimmable(
-      "columnPaint",
-      this.along(P(c, 0, -drop), P(c, 0, colTop))
-        .concat(this.along(P(c - r, 0, -drop), P(c - r, 0, colTop)))
-        .concat(this.along(P(c + r, 0, -drop), P(c + r, 0, colTop))),
-    );
+    // Its surface is built in lengths, so only the length behind a panel fades. Each is tested
+    // down its middle and both sides: it is 30 cm across.
+    for (let i = 0; i < COLUMN_LENGTHS; i++) {
+      const low = -drop + ((colTop + drop) * i) / COLUMN_LENGTHS;
+      const high = -drop + ((colTop + drop) * (i + 1)) / COLUMN_LENGTHS;
+      const key = "columnPaint" + i;
+      const col = new LineMesh();
+      const top = i === COLUMN_LENGTHS - 1 ? high + 0.05 : high;
+      col.addCylinder(cc.x, cc.z, low * 100, top * 100, r * 100, 20);
+      this.solid(S, "Column" + i, col, key, WORLD.columnPaint);
+      this.dimmable(
+        key,
+        this.along(P(c, 0, low), P(c, 0, high)).concat(
+          this.along(P(c - r, 0, low), P(c - r, 0, high)),
+          this.along(P(c + r, 0, low), P(c + r, 0, high)),
+        ),
+      );
+    }
     this.columnHighlight = child(S, "ColumnHazardHighlight");
     const hiFill = new LineMesh();
     hiFill.addCylinder(cc.x, cc.z, -drop * 100, colTop * 100, r * 100 + 1, 20);
@@ -969,7 +1002,8 @@ export class TetherSite extends BaseScriptComponent {
       0.8,
     );
     steel.ring(P(POST_X, POST_RING_Y, postTop), POST_RADIUS_CM + 0.2, 0.7, 12);
-    steel.ring(P(POST_X, POST_RING_Y, DECK_LIFT_M + 0.02), 11, 1.2, 20);
+    // Square base plates: only an anchor is drawn as a ring.
+    steel.path(this.basePlate(POST_X, POST_RING_Y), 1.1, true);
     const rim = (RING_RADIUS_CM + RING_WIDTH_CM / 2) / 100;
     steel.line(P(POST_X + 0.022, POST_RING_Y, ringH), P(-rim, POST_RING_Y, ringH), 1.6);
     // The beam ring hangs from the beam on two short shackle rods.

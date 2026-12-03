@@ -6,7 +6,9 @@
  * two silhouette lines as the eyes see them. On the additive display a grey
  * body washes out and a dark one vanishes; these lines are what makes each
  * structure recognisable. A length that would lie behind the interface is not
- * drawn, so a structure never has to dim as a whole.
+ * drawn, so a structure never has to dim as a whole; and nothing within arm's
+ * reach of the eyes is drawn, nor wider than a thin angle, so a near piece (the
+ * post's bracket) never turns into a bright bar across the view.
  * Inputs: parent, material, then lines in the parent's local cm; each frame
  * the eyes and what is behind the interface.
  * Must not: move or measure anything.
@@ -16,6 +18,10 @@ import { child } from "./TetherTheme";
 
 /** Lines are cut into lengths of at most this, cm. */
 const PIECE_CM = 22;
+/** No line is drawn wider than this angle at the eyes, degrees. */
+const MAX_DEG = 0.45;
+/** Lengths nearer the eyes than this are not drawn, cm. */
+const NEAR_CM = 75;
 
 interface Piece {
   a: vec3;
@@ -126,10 +132,14 @@ export class WorldEdges {
         a = a.add(out);
         b = b.add(out);
       }
-      const shown = !hidden(a, b);
-      if (shown !== p.shown || (moved && p.off !== 0)) {
+      const middle = vec3.lerp(a, b, 0.5);
+      const shown = middle.distance(this.eye as vec3) > NEAR_CM && !hidden(a, b);
+      if (shown !== p.shown || moved) {
         p.shown = shown;
-        set.set(i, a, b, shown ? p.width : 0);
+        const at = this.eye as vec3;
+        const cap = (end: vec3): number =>
+          Math.min(p.width, at.distance(end) * Math.tan((MAX_DEG * Math.PI) / 180));
+        set.set(i, a, b, shown ? cap(a) : 0, shown ? cap(b) : 0);
         dirty = true;
       }
     });
