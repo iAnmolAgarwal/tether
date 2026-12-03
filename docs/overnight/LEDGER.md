@@ -115,3 +115,9 @@ Gates now: G1 pass (one capture left), G2 partial, G7 pass, rest pending. F1 to 
 - Builder 3a (aaaf4d86c1a28e1e5) failed some time after 08:53: API unreachable. Heartbeats queued until about 13:25. Commits e69dfb8..03d9352 were in; EdgeAlert, Site and WorldEdges changes and docs/progress/v12 uncommitted. Resumed with SendMessage at 13:30.
 - Owner is awake and asked for progress (about 60% done, my estimate). Mac was on battery at 13:27; owner asked to plug in. 5-hour usage 4% (resets about 18:20 IST), weekly 23%.
 - Live review post is due 22:30 IST tonight (owner posts).
+
+## 14:30, video storyline (owner awake)
+- `docs/video/STORYLINE.md` draft 5 (1:35). Four review rounds said revise (latest comp judge: Presentation 8, Design 8, Technical 6, Innovation 9); fifth running. Owner approves before production. Humanizer on voiceovers; Laura voice.
+- Live review correction told to owner: 22:30 IST is the start; register and post earlier. Owner must plug in (battery 90% at 14:17).
+- Builder 3b a9fd9ce0281e48938 running (Spec 3 D, E, wording). After it: verify, let the owner record for the review, then consider a builder for real-surface drop measurement (World Query) and the video's build needs (see storyline).
+- 14:25 owner approved: download of the reference (done: 70.6 s, about 107 BPM, -12.3 LUFS, 8 hard cuts, quiet first 8 s) and use of the TapeTalk ElevenLabs key from `~/tape-talk/workspace/.env.media` (voice draft in docs/video/vo-draft, not committed; all lines fit their scenes). Owner: no slogan on the Lens opening screen (sent to builder 3b).
