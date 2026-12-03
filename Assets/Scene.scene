@@ -7,8 +7,8 @@
     - !<own> a26a5d84-656c-4a80-9a1e-07f065768210
     - !<own> d6c68ce4-624f-4209-8a55-a431c4cf2ce9
     - !<own> 703575d0-1165-4230-8aea-cbe8aedcc18e
-    - !<own> f6e3caff-2722-402c-a315-db27b3152250
     - !<own> 90f11ee9-4763-4825-86c6-74c1a162b1a5
+    - !<own> bda13bf8-613a-4d57-8cfb-c1c817754246
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       - id: 1
@@ -436,19 +436,26 @@
   Enabled: true
   ScriptAsset: !<reference> 0ee986d2-f247-4d7e-9946-280ad3d73675
   ScriptInputsDefault:
-    widthCm: true
     warnWidthCm: true
     emptyRingRadiusM: true
-    liftCm: true
+    fenceHeightCm: true
+    fenceRangeM: true
+    footRingCm: true
+    tetherCm: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
     "":
       unlitMaterial: !<reference.Material> 48b481ef-b13b-4309-91e2-86eff2f6a525
-      widthCm: !<float> 3.000000
+      widthCm: !<float> 4.000000
       warnWidthCm: !<float> 5.000000
       emptyRingRadiusM: !<float> 1.000000
-      liftCm: 1.500000
+      liftCm: !<float> 6.000000
+      fenceHeightCm: !<float> 18.000000
+      fenceRangeM: 1.500000
+      footRingCm: !<float> 30.000000
+      tetherCm: 1.200000
+      eyeClearanceCm: !<float> 90.000000
   ScriptTypes:
     "":
       {}
@@ -828,7 +835,7 @@
     {}
   ScriptInputs:
     "":
-      widthCm: !<float> 22.000000
+      widthCm: !<float> 36.000000
       clearHoldSeconds: !<float> 3.000000
       clearFadeSeconds: !<float> 1.000000
   ScriptTypes:
@@ -920,6 +927,22 @@
     - !<own> cec12eef-3a06-4b4a-b0ba-3de212ca34dc
   Components:
     []
+- !<ScriptComponent/36e01247-fc1d-447c-8364-7dcabd20c94e>
+  PrefabRemaps:
+    []
+  Name: AgentInspectScript
+  Enabled: true
+  ScriptAsset: !<reference> 0b25079c-f5bf-4c6d-96c4-f43b89dfa213
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/38562bff-09c5-4232-bff1-7ea62a1e7ec5>
   PrefabRemaps:
     []
@@ -935,33 +958,6 @@
     - !<own> 4051028a-c608-4a97-b3d5-1a3912a7c007
   Components:
     []
-- !<ScriptComponent/38a58ec1-74c4-4162-a4cb-c0bbb6e50243>
-  PrefabRemaps:
-    []
-  Name: TetherSectionModel
-  Enabled: true
-  ScriptAsset: !<reference> 08ea831a-186a-43d7-a2be-bdcbfc8f6edd
-  ScriptInputsDefault:
-    fallSeconds: true
-    riseSeconds: true
-    outFromEdgeM: true
-    stackOutM: true
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      bodyMaterial: !<reference.Material> 48b481ef-b13b-4309-91e2-86eff2f6a525
-      unlitMaterial: !<reference.Material> 48b481ef-b13b-4309-91e2-86eff2f6a525
-      cmPerMetre: !<float> 8.000000
-      maxHeightCm: !<float> 27.000000
-      maxWidthCm: !<float> 24.000000
-      fallSeconds: 2.700000
-      riseSeconds: !<float> 1.000000
-      outFromEdgeM: 0.350000
-      stackOutM: 1.250000
-  ScriptTypes:
-    "":
-      {}
 - !<SceneObject/3a794764-c758-4d72-9d89-bf3ed978113f>
   PrefabRemaps:
     []
@@ -1067,21 +1063,6 @@
     []
   Components:
     []
-- !<SceneObject/45476417-35f8-4c64-85ae-43e72dfddc78>
-  PrefabRemaps:
-    []
-  Name: SectionModel
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: -1.500000, y: -5.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> 38a58ec1-74c4-4162-a4cb-c0bbb6e50243
 - !<SceneObject/46b79537-a269-46f1-9483-500d7a4170d6>
   PrefabRemaps:
     []
@@ -1112,22 +1093,6 @@
     - !<own> 8fe2a532-9bf3-4cde-b598-04ce5470718d
   Components:
     []
-- !<ScriptComponent/4ae159ea-ad73-4813-8769-40ec7a8f333a>
-  PrefabRemaps:
-    []
-  Name: AgentInspectScript
-  Enabled: true
-  ScriptAsset: !<reference> 0b25079c-f5bf-4c6d-96c4-f43b89dfa213
-  ScriptInputsDefault:
-    {}
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      {}
-  ScriptTypes:
-    "":
-      {}
 - !<SceneObject/4c195c04-c397-454e-bd08-3485f37d84fe>
   PrefabRemaps:
     []
@@ -1226,20 +1191,27 @@
   ScriptAsset: !<reference> 48a1fb94-78aa-4906-9b7b-8bade7b91363
   ScriptInputsDefault:
     outFromEdgeM: true
+    swingOutM: true
+    swingSeconds: true
     moveSeconds: true
-    eyeClearanceCm: true
+    fallSeconds: true
+    riseSeconds: true
     nearFadeM: true
     fadeSeconds: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
     "":
-      bodyMaterial: !<reference.Material> 48b481ef-b13b-4309-91e2-86eff2f6a525
       unlitMaterial: !<reference.Material> 48b481ef-b13b-4309-91e2-86eff2f6a525
       cameraObject: !<reference.SceneObject> 00000000-0000-0065-0000-000000000064
       outFromEdgeM: 0.350000
+      swingOutM: 0.220000
+      ladderSideM: 0.620000
+      swingSeconds: 2.400000
       moveSeconds: 0.600000
-      eyeClearanceCm: !<float> 40.000000
+      fallSeconds: 2.700000
+      riseSeconds: !<float> 1.000000
+      eyeClearanceCm: !<float> 80.000000
       nearFadeM: 1.200000
       fadeSeconds: 0.200000
   ScriptTypes:
@@ -2117,13 +2089,12 @@
     placeSiteAtStart: true
     eyeHeightM: true
     editorPlaceOnRoof: true
-    edgeCautionM: true
+    resultsBottomCm: true
     dropStepM: true
     dropMinM: true
     dropMaxM: true
     measureRangeM: true
     clearDelayS: true
-    clearModelSeconds: true
     debugStartAnchor: true
     debugStartRope: true
     debugStartDropM: true
@@ -2140,26 +2111,24 @@
       sources: !<MappingBased.AssignableType_4> 8f508ca2-1d8d-4ecf-ad04-0bfe19cd116e
       zoneLine: !<MappingBased.AssignableType_5> 0fb12079-fe80-4ecf-848c-81a256c71073
       lifeFigure: !<MappingBased.AssignableType_6> 5a28697c-0ef6-4f47-b649-a13f27eb5432
-      section: !<MappingBased.AssignableType_7> 38a58ec1-74c4-4162-a4cb-c0bbb6e50243
-      audio: !<MappingBased.AssignableType_8> f4a238ac-6971-4009-99fc-c6a97fb69acd
-      cue: !<MappingBased.AssignableType_9> 2aaf2727-e70b-4d7c-a6be-ba1fe7932b4d
+      audio: !<MappingBased.AssignableType_7> f4a238ac-6971-4009-99fc-c6a97fb69acd
+      cue: !<MappingBased.AssignableType_8> 2aaf2727-e70b-4d7c-a6be-ba1fe7932b4d
       resultsRoot: !<reference.SceneObject> f97e2a34-b9d0-4279-aa6a-0b349f9f1fb6
-      hudFollow: !<MappingBased.AssignableType_10> a107e498-9b07-4029-94ed-bcc0b5125dcc
-      debugPose: !<MappingBased.AssignableType_11> 2714e977-8138-4e32-b8b3-ef291e84645e
+      hudFollow: !<MappingBased.AssignableType_9> a107e498-9b07-4029-94ed-bcc0b5125dcc
+      debugPose: !<MappingBased.AssignableType_10> 2714e977-8138-4e32-b8b3-ef291e84645e
       placeSiteAtStart: true
       eyeHeightM: 1.600000
       homeBackM: !<float> 2.000000
       editorPlaceOnRoof: true
       lookOverHideDeg: !<float> 32.000000
       lookOverShowDeg: !<float> 26.000000
-      edgeCautionM: 0.300000
-      resultsTopCm: 22.500000
+      edgeCautionM: 0.750000
+      resultsBottomCm: -3.900000
       dropStepM: 0.100000
       dropMinM: 0.500000
       dropMaxM: !<float> 12.000000
       measureRangeM: !<float> 25.000000
       clearDelayS: 0.300000
-      clearModelSeconds: !<float> 4.000000
       debugLog: false
       debugStartAnchor: ""
       debugStartRope: ""
@@ -2235,7 +2204,9 @@
   Enabled: true
   ScriptAsset: !<reference> d1e17b01-f3a0-4550-8593-9363e384f0a4
   ScriptInputsDefault:
+    productName: true
     disclaimerText: true
+    standInText: true
     targetHeightCm: true
     autoCloseSeconds: true
   ScriptTypesDefault:
@@ -2243,8 +2214,10 @@
   ScriptInputs:
     "":
       flatMaterialAsset: !<reference.Material> 48b481ef-b13b-4309-91e2-86eff2f6a525
-      purposeText: T.E.T.H.E.R. checks a harness tie-off before you clip on.
+      productName: T.E.T.H.E.R.
+      purposeText: Fall clearance check
       disclaimerText: Planning aid. Not a certified safety device.
+      standInText: Stand-in site
       railY: !<float> -13.000000
       targetHeightCm: 6.500000
       autoCloseSeconds: !<float> 4.000000
@@ -2476,6 +2449,21 @@
     - !<own> fe93d992-1114-4f1f-8bef-0a0bbd75747d
   Components:
     []
+- !<SceneObject/bda13bf8-613a-4d57-8cfb-c1c817754246>
+  PrefabRemaps:
+    []
+  Name: AiPreviewAgent Handler
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 36e01247-fc1d-447c-8364-7dcabd20c94e
 - !<SceneObject/bf2095b6-c6f8-48c8-b840-e0a6cec0dc99>
   PrefabRemaps:
     []
@@ -3046,25 +3034,16 @@
   Enabled: true
   ScriptAsset: !<reference> 7de26a52-6f1e-45de-b320-64f1fb816a75
   ScriptInputsDefault:
-    chimeVolume: true
-    voiceVolume: true
-    voiceDelayS: true
+    volume: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
     "":
-      warningChime: !<reference.AudioTrackAsset> e649418a-b7c1-4bfd-9ce5-2d1487ed82c8
       clearChime: !<reference.AudioTrackAsset> 2cbe1c38-f806-4571-a726-373845a601da
       attentionChime: !<reference.AudioTrackAsset> 8ef1cb1e-e64f-40fe-87f0-432231847038
-      voiceFreeFall: !<reference.AudioTrackAsset> 71a82517-def1-43e9-9360-3c0d79f4311a
-      voiceClearanceShort: !<reference.AudioTrackAsset> 314f4f1f-bbf8-44b0-a150-e74e4f520ec8
-      voiceSwing: !<reference.AudioTrackAsset> eff16ef8-f680-4b61-a058-3236a6d9a8e6
-      voiceClear: !<reference.AudioTrackAsset> f98b03b4-c30a-480d-8f0b-5cb14f3dc676
-      voiceOutOfReach: !<reference.AudioTrackAsset> f80b6d35-cc55-4098-be84-5042385415a8
-      voiceNeedsOverhead: !<reference.AudioTrackAsset> b893d808-681f-45fa-9697-61bb21383f17
-      chimeVolume: 0.600000
-      voiceVolume: !<float> 1.000000
-      voiceDelayS: 0.450000
+      warningChime: !<reference.AudioTrackAsset> e649418a-b7c1-4bfd-9ce5-2d1487ed82c8
+      alertTone: !<reference.AudioTrackAsset> baa27f8f-3b8f-4c08-bbcc-d6a98ec44862
+      volume: 0.700000
   ScriptTypes:
     "":
       {}
@@ -3244,21 +3223,6 @@
     - !<own> 181c239f-175e-4912-94fc-d37a2599b2d6
   Components:
     []
-- !<SceneObject/f6e3caff-2722-402c-a315-db27b3152250>
-  PrefabRemaps:
-    []
-  Name: AiPreviewAgent Handler
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> 4ae159ea-ad73-4813-8769-40ec7a8f333a
 - !<SceneObject/f7274b16-3eab-4451-9ee0-7b053e55bdae>
   PrefabRemaps:
     []
@@ -3302,7 +3266,6 @@
     HasSegmentScaleCompensation: false
   Children:
     - !<own> 7433758d-5cf5-4359-9ecc-e30c826df7b8
-    - !<own> 45476417-35f8-4c64-85ae-43e72dfddc78
   Components:
     []
 - !<SceneObject/fcc185fc-4e88-4e9e-9c71-40bd83b1b0ed>

@@ -6,11 +6,16 @@
  * the fall edge, a low kerb round the other three sides, the terrace 3.0 m
  * down that projects out under the fall edge (with the collider Measure
  * hits), the painted steel mast (amber shell while it is the swing hazard),
- * the post, the gantry frame whose front rail is the overhead beam, a few
+ * the anchor post with its bracket arm and base plate (so no ring floats on
+ * nothing), a "Roof edge" marker standing on the fall edge during set-up (it
+ * names the edge and the drop from a level gaze), the bright outlines that
+ * make each structure read on the additive display (TetherWorldEdges), the
+ * gantry frame whose front rail is the overhead beam, a few
  * props for scale (pallet with boxes on the terrace, a short guardrail away
  * from the work spot), a low "Stand-in site" plaque on the right-hand kerb,
  * and the three anchor rings (tool graphics, 8 cm, the chosen one lit and
- * larger, the others faint once one is chosen) each with a small
+ * larger, the others faint once one is chosen; the one whose option is targeted
+ * grown, with a pulsing ring round it) each with a small
  * world label on a dark plate (the anchor's name from Core) that shows while
  * that ring is in view, square on to the eyes beside the ring. Every upright
  * part (gantry, post, mast, kerb, guardrail, props) dims while any part of it
@@ -21,13 +26,15 @@
  * black top, its real facade is the wall below the fall edge, and the street
  * is far below beyond the terrace. No walls are drawn.
  *
- * Separation rule: the WORLD is solid, matte and muted painted steel and
- * concrete (the post is a 6 cm tube; nothing in the world is in the tool's
- * colours); the TOOL is thin bright lines in ice, amber and mint. The preview
- * adds the Lens to its scene, so the terrace, which is seen over the lit
- * street, is a mid tone that reads as solid without washing out the tool. Solid surfaces write depth, so tool
- * graphics genuinely behind them (the life-size figure below the roof) are
- * hidden; the HUD draws as an overlay and is never hidden.
+ * Separation rule: the WORLD is solid surfaces in low, muted tones with
+ * bright outlines in steel white and safety yellow (nothing in the world is in
+ * the tool's ice, amber or mint); the TOOL is the bright lines in those
+ * colours. The additive display only adds light, so a surface is kept low (it
+ * lets the real world and the tool through) and each structure is recognised
+ * by its outline: the roof edge by its lit lip, the level below by its grid
+ * and rim. The outlines step back while the fall is watched. Solid surfaces
+ * write depth, so tool graphics genuinely behind them (the life-size figure
+ * below the roof) are hidden; the HUD draws as an overlay and is never hidden.
  *
  * Everything the maths depends on (edge, drop, column, post, beam, anchor
  * positions) is built at exact size from Core/DemoSite and the core's default
@@ -43,10 +50,12 @@ import {
   DemoAnchor,
   defaultSettings,
   demoAnchor,
+  formatMetresDown,
   vec2,
 } from "../Core/index";
 import { EDITOR_ROOF, deckToLocal } from "./TetherSiteMap";
 import { LineMesh, showMesh } from "./TetherGeom";
+import { WorldEdges } from "./TetherWorldEdges";
 import {
   CHAR_WIDTH_PER_CAP,
   COLOR,
@@ -58,29 +67,26 @@ import {
   withAlpha,
 } from "./TetherTheme";
 
-/** Matte, mid-tone, slightly desaturated world colours. */
+/** Matte, low-tone world surface colours; the outlines carry the shapes. */
 function rgb(r: number, g: number, b: number): vec4 {
   return new vec4(r / 255, g / 255, b / 255, 1);
 }
 const WORLD = {
-  deck: rgb(150, 156, 162),
-  seam: rgb(118, 124, 130),
-  stripe: rgb(214, 182, 64),
-  concrete: rgb(152, 148, 140),
-  /** The terrace: a mid tone, solid over the lit street, that the Measure reticle and the hat read against. */
-  terrace: rgb(132, 136, 142),
-  terraceSeam: rgb(100, 104, 110),
-  /** A pale lip round the terrace's three open edges, so its outline is crisp over the street. */
-  terraceEdge: rgb(200, 202, 206),
-  /** The gantry and the guardrail: light enough that the additive display draws them solid. */
-  paint: rgb(158, 168, 182),
-  steel: rgb(132, 128, 122),
-  /** The column and the post: lighter, so on the additive display they read as solid, still muted. */
-  columnPaint: rgb(172, 180, 192),
-  postSteel: rgb(178, 174, 166),
-  rail: rgb(224, 190, 84),
-  wood: rgb(140, 116, 86),
-  cardboard: rgb(158, 132, 96),
+  deck: rgb(86, 92, 102),
+  /** Paving joints: lighter than the deck, so it reads as a floor. */
+  seam: rgb(140, 150, 164),
+  stripe: rgb(212, 170, 40),
+  concrete: rgb(96, 94, 90),
+  /** The terrace below: darker than the roof, with a bright grid and rim. */
+  terrace: rgb(58, 66, 82),
+  terraceSeam: rgb(132, 150, 180),
+  terraceEdge: rgb(214, 224, 238),
+  paint: rgb(74, 84, 100),
+  columnPaint: rgb(78, 88, 104),
+  postSteel: rgb(110, 108, 102),
+  rail: rgb(246, 196, 40),
+  wood: rgb(96, 78, 56),
+  cardboard: rgb(108, 90, 64),
 };
 
 /** The "Stand-in site" plaque: its text cap height and half its plate's width and height, cm. */
@@ -94,11 +100,23 @@ const LABEL_CAP = 2;
 /** Half the height of a label at scale 1, cm. */
 const LABEL_HALF_HEIGHT = LABEL_CAP * 1.1;
 /** How far the drawn roof surfaces sit above the building's own roof, m (paint only). */
-const DECK_LIFT_M = 0.015;
-/** How far the drawn roof surface carries on past the kerbs, m (covers the scene's black roof). */
-const DECK_APRON_M = 1.5;
-/** Brightness of a stand-in piece while part of it is behind the interface. */
-const DIMMED = 0.15;
+const DECK_LIFT_M = 0.03;
+/**
+ * How far the drawn roof carries on past the kerbs: behind, and along the edge
+ * to each side, m. The terrace below runs as far along the edge, so no side of
+ * the scene's black roof or the dark under it shows through.
+ */
+const APRON_BACK_M = 5.0;
+const APRON_SIDE_M = 3.0;
+/** The column's surface and the far rim of the terrace are built in this many lengths. */
+const COLUMN_LENGTHS = 7;
+const RIM_LENGTHS = 9;
+/** The edge's face stands this far out from the building's own, m, so the two never tear. */
+const FACE_OUT_M = 0.012;
+/** How strongly the outlines show while the fall is watched. */
+const QUIET_OUTLINES = 0.45;
+/** Opacity of a stand-in surface while part of it is behind the interface. */
+const DIMMED = 0.18;
 /** Anchor ring alpha: every option during set-up, the chosen one, the others once one is chosen. */
 const RING_OPTION = 0.6;
 /** An anchor ring's radius and band width, cm (8 cm across). */
@@ -106,8 +124,35 @@ const RING_RADIUS_CM = 4;
 const RING_WIDTH_CM = 0.9;
 const RING_CHOSEN = 1;
 const RING_UNCHOSEN = 0.15;
+/** A targeted ring grows by this much and gets a second, pulsing ring round it. */
+const RING_HOVER_SCALE = 1.7;
+const RING_CHOSEN_SCALE = 1.15;
+const HALO_RADIUS = 1.75;
+const HALO_WIDTH_CM = 0.45;
+const HALO_PULSE_HZ = 1.5;
 /** The post's ring: this far towards the wearer from the anchor point, on the bracket's line, m. */
 const POST_RING_Y = 0.03;
+/**
+ * Where the anchor post stands along the edge, m: clear to the left of the
+ * start console from the home pose, so it is seen from the window's bottom up
+ * to its ring. Its radius, cm.
+ */
+const POST_X = -0.5;
+const POST_RADIUS_CM = 2.2;
+/**
+ * The roof edge marker: its stanchion's place along the edge and back from it,
+ * and its sign's span along the edge and above the deck, m (right of the start
+ * console and above it from the home pose).
+ */
+const MARKER = { x: 0.51, y: 0.04, left: 0.16, low: 1.45, high: 1.6 };
+/** The hook of the lifeline hanging from the beam: this far above the deck, cm. */
+const REEL_HOOK_CM = 262;
+/** Outlines of the painted steel, the safety yellow, in the world (not the tool's colours). */
+const EDGE_STEEL = new vec4(0.92, 0.94, 0.96, 1);
+const EDGE_YELLOW = new vec4(1, 0.84, 0.16, 1);
+/** The lit lip of the roof edge, and the quieter rims of kerbs and props. */
+const EDGE_LIP = new vec4(1, 0.95, 0.72, 1);
+const EDGE_RIM = new vec4(0.66, 0.67, 0.66, 1);
 
 /** A stand-in piece that dims behind the interface: where to test it, and its materials. */
 interface Dimmable {
@@ -177,6 +222,7 @@ export class TetherSite extends BaseScriptComponent {
   private floorCollider: ColliderComponent | null = null;
   private deckCollider: ColliderComponent | null = null;
   private columnHighlight: SceneObject | null = null;
+  private reelLine: SceneObject | null = null;
   private rings: Map<DemoAnchor, Material> = new Map();
   private ringObjs: Map<DemoAnchor, SceneObject> = new Map();
   private ringLabels: Map<DemoAnchor, Text> = new Map();
@@ -184,6 +230,7 @@ export class TetherSite extends BaseScriptComponent {
   private ringCentres: Map<DemoAnchor, vec3> = new Map();
   /** Offsets from each ring's centre to points round its outer rim (local, unscaled). */
   private ringRims: Map<DemoAnchor, vec3[]> = new Map();
+  private halos: Map<DemoAnchor, { obj: SceneObject; mat: Material }> = new Map();
   private chosen: DemoAnchor | null = null;
   private mats: Map<string, Material> = new Map();
   private built = false;
@@ -213,17 +260,50 @@ export class TetherSite extends BaseScriptComponent {
   setChosenAnchor(which: DemoAnchor | null): void {
     this.build();
     this.chosen = which;
-    if (this.postArm) {
-      this.postArm.enabled = which === "POST";
-    }
+    // Once the beam is clipped to, the wearer's own line hangs from it instead.
+    if (this.reelLine) this.reelLine.enabled = which !== "BEAM";
     this.rings.forEach((m, a) => {
       m.mainPass.baseColor = withAlpha(COLOR.ice, this.ringAlpha(a));
-      const o = this.ringObjs.get(a);
-      if (o) {
-        const k = a === which ? 1.15 : 1;
-        o.getTransform().setLocalScale(new vec3(k, k, k));
-      }
+      this.sizeRing(a);
     });
+  }
+
+  /** The targeted ring, or "" for none (tests). */
+  getLitRing(): string {
+    return this.hovered === null ? "" : this.hovered;
+  }
+
+  /** How much larger than drawn a ring is now. */
+  getRingScale(a: DemoAnchor): number {
+    const o = this.ringObjs.get(a);
+    return o ? o.getTransform().getLocalScale().x : 0;
+  }
+
+  /** A ring's size: grown while targeted, a little larger once chosen. */
+  private sizeRing(a: DemoAnchor): void {
+    const o = this.ringObjs.get(a);
+    if (!o) {
+      return;
+    }
+    const k = a === this.hovered ? RING_HOVER_SCALE : a === this.chosen ? RING_CHOSEN_SCALE : 1;
+    o.getTransform().setLocalScale(new vec3(k, k, k));
+  }
+
+  /** The pulsing ring round the targeted anchor, shown only while its own ring shows. */
+  private lightHalo(a: DemoAnchor, shown: boolean): void {
+    const h = this.halos.get(a);
+    if (!h) {
+      return;
+    }
+    const on = shown && a === this.hovered;
+    h.obj.enabled = on;
+    if (!on) {
+      return;
+    }
+    const wave = 0.5 + 0.5 * Math.sin(getTime() * 2 * Math.PI * HALO_PULSE_HZ);
+    const k = 1 + 0.16 * wave;
+    h.obj.getTransform().setLocalScale(new vec3(k, k, k));
+    h.mat.mainPass.baseColor = withAlpha(COLOR.ice, 0.95 - 0.4 * wave);
   }
 
   /**
@@ -250,6 +330,7 @@ export class TetherSite extends BaseScriptComponent {
       if (!centre) {
         return;
       }
+      this.sizeRing(a);
       const toWorld = this.sceneObject.getTransform().getWorldTransform();
       const world = toWorld.multiplyPoint(centre);
       const near = Math.max(0, Math.min(1, (world.distance(eye) - 25) / 20));
@@ -265,6 +346,7 @@ export class TetherSite extends BaseScriptComponent {
       const alpha = this.ringAlpha(a) * near * behind;
       m.mainPass.baseColor = withAlpha(COLOR.ice, alpha);
       this.ringShown.set(a, alpha > 0.01);
+      this.lightHalo(a, alpha > 0.01);
     });
     this.ringLabels.forEach((t, a) => {
       const centre = this.ringCentres.get(a);
@@ -297,11 +379,13 @@ export class TetherSite extends BaseScriptComponent {
       const facing = flat.length > 1e-3 ? flat.normalize() : vec3.forward();
       const rightOf = vec3.up().cross(facing).normalize();
       const tr = obj.getTransform();
-      // About 0.75 degrees tall wherever the ring is (d is in cm).
-      const scale = Math.max(0.6, d * 0.013) / LABEL_CAP;
+      // About 0.75 degrees tall wherever the ring is (d is in cm); larger while it is targeted.
+      const grow = a === this.hovered ? 1.2 : 1;
+      const scale = (Math.max(0.6, d * 0.013) * grow) / LABEL_CAP;
       const width = t.text.length * LABEL_CAP * CHAR_WIDTH_PER_CAP * scale;
-      const gap = 5 + d * 0.02;
-      const above = new vec3(0, LABEL_HALF_HEIGHT * scale + 5, 0);
+      const clearOfHalo = a === this.hovered ? RING_RADIUS_CM * RING_HOVER_SCALE * 1.2 : 0;
+      const gap = 5 + d * 0.02 + clearOfHalo;
+      const above = new vec3(0, LABEL_HALF_HEIGHT * scale + 5 + clearOfHalo, 0);
       // The post's label is centred above its ring (its bracket runs off to the side); near the
       // window's edge it slides along, still above the ring.
       const centredAbove = world.add(above).add(rightOf.uniformScale(-width / 2));
@@ -351,10 +435,13 @@ export class TetherSite extends BaseScriptComponent {
       }
       d.level += (target - d.level) * step;
       for (const m of d.materials) {
-        const c = m.base.uniformScale(d.level);
-        m.material.mainPass.baseColor = new vec4(c.x, c.y, c.z, 1);
-        // A dimmed piece is a ghost: it must not cut a notch out of a ring drawn after it.
-        m.material.mainPass.depthWrite = d.level > 0.95;
+        // Faded, not darkened: a dark surface would punch a black hole in the roof behind it.
+        const c = m.base;
+        const pass = m.material.mainPass;
+        pass.baseColor = new vec4(c.x, c.y, c.z, d.level);
+        pass.blendMode = d.level > 0.99 ? BlendMode.Disabled : BlendMode.Normal;
+        // A faded piece is a ghost: it must not cut a notch out of a ring drawn after it.
+        pass.depthWrite = d.level > 0.95;
       }
     }
   }
@@ -381,11 +468,6 @@ export class TetherSite extends BaseScriptComponent {
     return out;
   }
 
-  /** The drawn deck slab on the core's deck plane, metres (the scene's edge test uses it). */
-  getDeckRect(): { minX: number; maxX: number; minY: number; maxY: number } {
-    return { minX: -this.deckLeftM, maxX: this.deckRightM, minY: 0, maxY: this.deckDepthM };
-  }
-
   /**
    * Lights the ring whose anchor button the wearer is hovering or targeting
    * (null: none), so the button and its ring in the world read as one.
@@ -407,13 +489,55 @@ export class TetherSite extends BaseScriptComponent {
     return a === this.chosen ? RING_CHOSEN : RING_UNCHOSEN;
   }
 
-  /** A ring's world label: the anchor's name, left-aligned from the object's origin (no plate). */
+  /**
+   * A ring's world label: the anchor's name, left-aligned from the object's
+   * origin, on a dark patch that takes the roof's own paint out from behind
+   * the words (the edge stripe under the foot ring).
+   */
   private ringLabel(which: DemoAnchor): Text {
     const name = ANCHOR_NAMES[which];
     const obj = child(this.anchorsHost, "RingLabel" + which);
     const t = makeText(obj, name, { capCm: LABEL_CAP, align: "left", order: ORDER.worldLabel });
+    const end = name.length * LABEL_CAP * CHAR_WIDTH_PER_CAP + 0.7;
+    const patch = new LineMesh();
+    patch.addQuad(
+      new vec3(-0.7, -LABEL_HALF_HEIGHT, -0.1),
+      new vec3(end, -LABEL_HALF_HEIGHT, -0.1),
+      new vec3(end, LABEL_HALF_HEIGHT, -0.1),
+      new vec3(-0.7, LABEL_HALF_HEIGHT, -0.1),
+    );
+    showMesh(
+      child(obj, "Patch"),
+      patch.build(),
+      flatMaterial(this.unlitMaterial, new vec4(0, 0, 0, 0.6), true),
+    ).setRenderOrder(ORDER.worldLabel - 1);
     obj.enabled = false;
     return t;
+  }
+
+  /** The corners (world) of every label and the stand-in badge now showing, so cues keep off them. */
+  getLabelOutlines(): vec3[][] {
+    const out: vec3[][] = [];
+    const box = (at: vec3, right: vec3, up: vec3, x0: number, x1: number, h: number): void => {
+      const a = at.add(right.uniformScale(x0));
+      const b = at.add(right.uniformScale(x1));
+      const v = up.uniformScale(h);
+      out.push([a.add(v), b.add(v), b.sub(v), a.sub(v)]);
+    };
+    this.ringLabels.forEach((t) => {
+      const obj = t.getSceneObject();
+      if (!obj.isEnabledInHierarchy) return;
+      const tr = obj.getTransform();
+      const k = tr.getWorldScale().x;
+      const width = t.text.length * LABEL_CAP * CHAR_WIDTH_PER_CAP * k;
+      box(tr.getWorldPosition(), tr.right, tr.up, 0, width, LABEL_HALF_HEIGHT * k);
+    });
+    const b = this.badge;
+    if (b && b.isEnabledInHierarchy) {
+      const tr = b.getTransform();
+      box(tr.getWorldPosition(), tr.right, tr.up, -SIGN_HALF_W, SIGN_HALF_W, SIGN_HALF_H);
+    }
+    return out;
   }
 
   /** Hides the stand-in badge while it would sit behind the interface (no text over text). */
@@ -437,7 +561,11 @@ export class TetherSite extends BaseScriptComponent {
   }
 
   private badge: SceneObject | null = null;
-  private postArm: SceneObject | null = null;
+  private edges: WorldEdges[] = [];
+  private quiet = false;
+  private frame = 0;
+  private marker: SceneObject | null = null;
+  private markerSign: SceneObject | null = null;
   /** Whether each ring drew this frame (a hidden ring's label hides too). */
   private ringShown = new Map<DemoAnchor, boolean>();
 
@@ -478,6 +606,91 @@ export class TetherSite extends BaseScriptComponent {
     return true;
   }
 
+  /**
+   * Draws the outlines for this frame: turned to the eyes, and none where the
+   * interface stands in front of them (`blocked` tests a world point).
+   */
+  updateOutlines(eye: vec3, blocked: (world: vec3) => boolean, quiet: boolean): void {
+    if (!this.built) {
+      return;
+    }
+    if (quiet !== this.quiet) {
+      this.quiet = quiet;
+      this.edges.forEach((e) => e.setStrength(quiet ? QUIET_OUTLINES : 1));
+    }
+    // Every other frame is plenty, and halves the cost of the tests.
+    this.frame = (this.frame + 1) % 2;
+    if (this.frame !== 0) {
+      return;
+    }
+    const t = this.sceneObject.getTransform();
+    const toWorld = t.getWorldTransform();
+    const localEye = t.getInvertedWorldTransform().multiplyPoint(eye);
+    const hidden = (a: vec3, b: vec3): boolean =>
+      blocked(toWorld.multiplyPoint(a)) ||
+      blocked(toWorld.multiplyPoint(b)) ||
+      blocked(toWorld.multiplyPoint(vec3.lerp(a, b, 0.5)));
+    for (const e of this.edges) {
+      e.update(localEye, hidden);
+    }
+  }
+
+  /**
+   * Shows the "Roof edge" marker (during set-up); its sign steps out while it
+   * would sit behind the interface.
+   */
+  setEdgeMarker(on: boolean, blocked: (world: vec3) => boolean): void {
+    if (!this.marker || !this.markerSign) {
+      return;
+    }
+    this.marker.enabled = on;
+    if (!on) {
+      return;
+    }
+    const clear = !this.signCorners().some(blocked);
+    if (this.markerSign.enabled !== clear) {
+      this.markerSign.enabled = clear;
+    }
+  }
+
+  /**
+   * The outlines (world) of what is drawn at the anchors and on the edge: each
+   * ring (the post's with its bracket arm), the labels and the "Roof edge" sign.
+   */
+  getFixtureOutlines(): vec3[][] {
+    const toWorld = this.sceneObject.getTransform().getWorldTransform();
+    const out = this.getLabelOutlines();
+    this.ringCentres.forEach((c, a) => {
+      const points = (this.ringRims.get(a) ?? []).map((d) => toWorld.multiplyPoint(c.add(d)));
+      if (a === "POST") {
+        points.push(toWorld.multiplyPoint(new vec3(POST_X * 100, c.y, c.z)));
+      }
+      out.push(points);
+    });
+    if (this.isEdgeMarkerShown()) {
+      out.push(this.signCorners());
+    }
+    return out;
+  }
+
+  /** True while the "Roof edge" sign is on show. */
+  isEdgeMarkerShown(): boolean {
+    return this.markerSign !== null && this.markerSign.isEnabledInHierarchy;
+  }
+
+  /** The corners and middle of the "Roof edge" sign, world. */
+  private signCorners(): vec3[] {
+    const toWorld = this.sceneObject.getTransform().getWorldTransform();
+    const mid = (MARKER.left + MARKER.x) / 2;
+    const out: vec3[] = [];
+    for (const h of [MARKER.low, MARKER.high]) {
+      for (const x of [MARKER.left, mid, MARKER.x]) {
+        out.push(toWorld.multiplyPoint(deckToLocal(vec2(x, MARKER.y), h)));
+      }
+    }
+    return out;
+  }
+
   getStandInDeckHeightM(): number {
     return defaultSettings().deckHeight;
   }
@@ -485,6 +698,12 @@ export class TetherSite extends BaseScriptComponent {
   getAnchorLocal(which: DemoAnchor): vec3 {
     const a = demoAnchor(which);
     return deckToLocal(a.position, a.height);
+  }
+
+  /** The centre of an anchor's drawn ring, local cm. */
+  getRingLocal(which: DemoAnchor): vec3 {
+    this.build();
+    return this.ringCentres.get(which) ?? this.getAnchorLocal(which);
   }
 
   // ---- building ----
@@ -550,6 +769,87 @@ export class TetherSite extends BaseScriptComponent {
     );
   }
 
+  /** A set of outlines under `parent`, in one colour, drawn over the solids and hidden by them. */
+  private outlines(parent: SceneObject, name: string, color: vec4): WorldEdges {
+    const m = flatMaterial(this.unlitMaterial, color);
+    m.mainPass.depthTest = true;
+    m.mainPass.blendMode = BlendMode.Normal;
+    const e = new WorldEdges(parent, name, m, ORDER.site + 1);
+    this.edges.push(e);
+    return e;
+  }
+
+  /** The corners of a post's square base plate on the deck, round (x, y), local cm. */
+  private basePlate(x: number, y: number): vec3[] {
+    const h = DECK_LIFT_M + 0.015;
+    const r = 0.08;
+    const front = Math.max(0.005, y - r);
+    return [
+      [x - r, front],
+      [x + r, front],
+      [x + r, y + r],
+      [x - r, y + r],
+    ].map(([px, py]) => deckToLocal(vec2(px, py), h));
+  }
+
+  /**
+   * The "Roof edge" marker: a yellow stanchion on the fall edge with a sign
+   * giving the drop to the terrace, high enough to be seen from a level gaze.
+   */
+  private buildEdgeMarker(parent: SceneObject, drop: number): void {
+    const marker = child(parent, "EdgeMarker");
+    this.marker = marker;
+    const foot = deckToLocal(vec2(MARKER.x, MARKER.y), 0);
+    const top = deckToLocal(vec2(MARKER.x, MARKER.y), MARKER.high);
+    const pole = new LineMesh();
+    pole.addCylinder(foot.x, foot.z, 0, top.y, 2, 16);
+    this.solid(marker, "Stanchion", pole, "rail", WORLD.rail);
+    const stem = this.outlines(marker, "StanchionEdges", EDGE_YELLOW);
+    stem.silhouette(foot, top, 2, 0.8);
+    stem.path(this.basePlate(MARKER.x, MARKER.y), 1.1, true);
+    stem.build();
+    const sign = child(marker, "Sign");
+    this.markerSign = sign;
+    const frame = this.outlines(sign, "Frame", EDGE_YELLOW);
+    const at = (x: number, h: number): vec3 => deckToLocal(vec2(x, MARKER.y), h);
+    frame.path(
+      [
+        at(MARKER.left, MARKER.low),
+        at(MARKER.x, MARKER.low),
+        at(MARKER.x, MARKER.high),
+        at(MARKER.left, MARKER.high),
+      ],
+      0.9,
+      true,
+    );
+    frame.build();
+    const words = (name: string, text: string, cap: number, h: number, color: vec4): void => {
+      const o = child(sign, name);
+      o.getTransform().setLocalPosition(at((MARKER.left + MARKER.x) / 2 - 0.008, h));
+      const t = makeText(o, text, { capCm: cap, align: "center", color, order: ORDER.site + 3 });
+      t.depthTest = true;
+    };
+    words("Name", "Roof edge", 3.6, MARKER.high - 0.043, EDGE_YELLOW);
+    words("Drop", formatMetresDown(drop) + " drop", 3.1, MARKER.low + 0.04, COLOR.text);
+  }
+
+  /** The retractable lifeline waiting on the beam: its reel, the line hanging down and its hook. */
+  private buildReelLine(parent: SceneObject): SceneObject {
+    const top = this.getAnchorLocal("BEAM");
+    const reel = top.add(new vec3(0, -16, 0));
+    const hook = new vec3(top.x, REEL_HOOK_CM, top.z);
+    const m = new LineMesh();
+    m.addSegment(top.add(new vec3(0, -6, 0)), reel, 1);
+    m.addWireBox(reel.add(new vec3(-6, -13, -4)), reel.add(new vec3(6, 0, 4)), 1.3);
+    m.addSegment(reel.add(new vec3(0, -13, 0)), hook.add(new vec3(0, 5, 0)), 0.8);
+    m.addRing(hook, vec3.forward(), 4.5, 1, 20);
+    const material = flatMaterial(this.unlitMaterial, EDGE_STEEL);
+    material.mainPass.depthTest = true;
+    const o = child(parent, "BeamLifeline");
+    showMesh(o, m.build(), material).setRenderOrder(ORDER.site + 1);
+    return o;
+  }
+
   private build(): void {
     if (this.built) {
       return;
@@ -574,60 +874,89 @@ export class TetherSite extends BaseScriptComponent {
     const up = vec3.up();
     const S = this.structureHost;
 
-    // Roof surface with seams every 0.5 m and a yellow stripe at the fall edge. They lie on the
-    // building's own roof, so they are drawn one-sided: from the street they must not show
-    // through the building below. Only the stripe's 30 cm face down the wall is seen from outside.
+    // Roof surface with seams every 0.5 m, a yellow stripe with a lit lip along the fall edge
+    // and the face of the edge below it. They lie on the building's own roof, so they are drawn
+    // one-sided: from the street they must not show through the building below.
     // The drawn surfaces sit DECK_LIFT_M above the building's black roof, so its faces never
-    // fight them for depth (the black slices and blotches), and the same surface carries on
-    // past the kerbs as an apron, so the scene's black roof does not show round the site. The
-    // fall edge and every number stay where they are; only the paint is lifted.
+    // fight them for depth (the black slices and blotches), the face stands FACE_OUT_M out from
+    // the building's, and the surface carries on past the kerbs as an apron, so the scene's
+    // black roof does not show round the site. The fall edge and every number stay where they
+    // are; only the paint is moved.
     const lift = DECK_LIFT_M;
+    const out = -FACE_OUT_M;
+    const WL = L - APRON_SIDE_M;
+    const WR = R + APRON_SIDE_M;
+    const back = D + APRON_BACK_M;
     const deck = new LineMesh();
     deck.addQuad(P(L, D, lift), P(R, D, lift), P(R, 0.15, lift), P(L, 0.15, lift));
-    const A = DECK_APRON_M;
     deck.addQuad(
-      P(L - A, D + A, lift),
-      P(L - 0.2, D + A, lift),
-      P(L - 0.2, 0, lift),
-      P(L - A, 0, lift),
+      P(WL, back, lift),
+      P(L - 0.2, back, lift),
+      P(L - 0.2, 0.15, lift),
+      P(WL, 0.15, lift),
     );
     deck.addQuad(
-      P(R + 0.2, D + A, lift),
-      P(R + A, D + A, lift),
-      P(R + A, 0, lift),
-      P(R + 0.2, 0, lift),
+      P(R + 0.2, back, lift),
+      P(WR, back, lift),
+      P(WR, 0.15, lift),
+      P(R + 0.2, 0.15, lift),
     );
     deck.addQuad(
-      P(L - 0.2, D + A, lift),
-      P(R + 0.2, D + A, lift),
+      P(L - 0.2, back, lift),
+      P(R + 0.2, back, lift),
       P(R + 0.2, D + 0.2, lift),
       P(L - 0.2, D + 0.2, lift),
     );
+    // Under the side kerbs and between them and the roof.
+    for (const x of [L - 0.2, R]) {
+      deck.addQuad(
+        P(x, D + 0.2, lift),
+        P(x + 0.2, D + 0.2, lift),
+        P(x + 0.2, 0.15, lift),
+        P(x, 0.15, lift),
+      );
+    }
+    deck.addQuad(P(L, D + 0.2, lift), P(R, D + 0.2, lift), P(R, D, lift), P(L, D, lift));
     this.fromAbove(S, "DeckSlab", deck, "deck", WORLD.deck);
     const seams = new LineMesh();
-    for (let x = Math.ceil(L * 2) / 2; x <= R; x += 0.5) {
-      seams.addFlatRibbon([P(x, 0.17, lift + 0.003), P(x, D, lift + 0.003)], 0.8, up, false);
+    for (let x = Math.ceil(WL * 2) / 2; x <= WR; x += 0.5) {
+      seams.addFlatRibbon([P(x, 0.17, lift + 0.007), P(x, back, lift + 0.007)], 0.8, up, false);
     }
-    for (let y = 0.65; y <= D; y += 0.5) {
-      seams.addFlatRibbon([P(L, y, lift + 0.003), P(R, y, lift + 0.003)], 0.8, up, false);
+    for (let y = 0.65; y <= back; y += 0.5) {
+      seams.addFlatRibbon([P(WL, y, lift + 0.007), P(WR, y, lift + 0.007)], 0.8, up, false);
     }
     this.fromAbove(S, "DeckSeams", seams, "seam", WORLD.seam);
     const stripe = new LineMesh();
-    stripe.addQuad(
-      P(L, 0.15, lift + 0.002),
-      P(R, 0.15, lift + 0.002),
-      P(R, 0, lift + 0.002),
-      P(L, 0, lift + 0.002),
-    );
+    stripe.addQuad(P(WL, 0.15, lift), P(WR, 0.15, lift), P(WR, out, lift), P(WL, out, lift));
     this.fromAbove(S, "EdgeStripe", stripe, "stripe", WORLD.stripe);
     const fascia = new LineMesh();
-    fascia.addQuad(P(L, 0, -0.3), P(R, 0, -0.3), P(R, 0, lift), P(L, 0, lift));
+    fascia.addQuad(P(WL, out, -0.3), P(WR, out, -0.3), P(WR, out, lift), P(WL, out, lift));
     this.solid(S, "EdgeFascia", fascia, "stripe", WORLD.stripe);
+    const lip = this.outlines(S, "RoofEdgeLip", EDGE_LIP);
+    lip.line(P(WL, out, lift + 0.006), P(WR, out, lift + 0.006), 2.2);
+    lip.line(P(WL, out - 0.004, -0.3), P(WR, out - 0.004, -0.3), 1.4);
+    lip.build();
     // A low kerb round the back and the two sides, outside the walked roof; none on the fall edge.
     const kerb = new LineMesh();
-    this.box(kerb, P(L - 0.2, 0, 0), P(L, D + 0.2, 0.3));
-    this.box(kerb, P(R, 0, 0), P(R + 0.2, D + 0.2, 0.3));
-    this.box(kerb, P(L, D, 0), P(R, D + 0.2, 0.3));
+    const rims = this.outlines(S, "KerbEdges", EDGE_RIM);
+    for (const [a, b] of [
+      [P(L - 0.2, 0.01, 0), P(L, D + 0.2, 0.3)],
+      [P(R, 0.01, 0), P(R + 0.2, D + 0.2, 0.3)],
+      [P(L, D, 0), P(R, D + 0.2, 0.3)],
+    ]) {
+      this.box(kerb, a, b);
+      rims.path(
+        [
+          new vec3(a.x, b.y, a.z),
+          new vec3(b.x, b.y, a.z),
+          new vec3(b.x, b.y, b.z),
+          new vec3(a.x, b.y, b.z),
+        ],
+        1,
+        true,
+      );
+    }
+    rims.build();
     this.solid(S, "RoofKerb", kerb, "concrete", WORLD.concrete);
     this.dimmable(
       "concrete",
@@ -636,41 +965,65 @@ export class TetherSite extends BaseScriptComponent {
         .concat(this.along(P(L, D + 0.1, 0.3), P(R, D + 0.1, 0.3))),
     );
 
-    // Terrace: a setback roof 3.0 m down, projecting out under the fall edge.
-    const TL = L - 0.4;
-    const TR = R + 0.4;
+    // Terrace: a setback roof 3.0 m down, projecting out under the fall edge, with a grid
+    // every metre and a bright rim, so it reads as a level below.
+    const TL = WL;
+    const TR = WR;
     const floor = new LineMesh();
     this.box(floor, P(TL, F, -drop - 0.25), P(TR, 0, -drop));
     this.solid(this.floorHost, "Terrace", floor, "terrace", WORLD.terrace);
     const joints = new LineMesh();
-    for (let x = Math.ceil(TL); x <= TR; x += 2) {
-      joints.addFlatRibbon([P(x, F, -drop + 0.003), P(x, 0, -drop + 0.003)], 1, up, false);
+    for (let x = Math.ceil(TL); x <= TR; x += 1) {
+      joints.addFlatRibbon([P(x, F, -drop + 0.012), P(x, 0, -drop + 0.012)], 1.6, up, false);
     }
-    for (let y = Math.ceil(F) + 1; y < 0; y += 2) {
-      joints.addFlatRibbon([P(TL, y, -drop + 0.003), P(TR, y, -drop + 0.003)], 1, up, false);
+    for (let y = Math.ceil(F) + 1; y < 0; y += 1) {
+      joints.addFlatRibbon([P(TL, y, -drop + 0.012), P(TR, y, -drop + 0.012)], 1.6, up, false);
     }
     this.solid(this.floorHost, "TerraceJoints", joints, "terraceSeam", WORLD.terraceSeam);
-    const lip = new LineMesh();
-    this.box(lip, P(TL, F, -drop - 0.25), P(TR, F + 0.05, -drop + 0.01));
-    this.box(lip, P(TL, F, -drop - 0.25), P(TL + 0.05, 0, -drop + 0.01));
-    this.box(lip, P(TR - 0.05, F, -drop - 0.25), P(TR, 0, -drop + 0.01));
-    this.solid(this.floorHost, "TerraceEdge", lip, "terraceEdge", WORLD.terraceEdge);
+    // The far rim is built in lengths, so only the length behind a panel fades.
+    for (let i = 0; i < RIM_LENGTHS; i++) {
+      const x0 = TL + ((TR - TL) * i) / RIM_LENGTHS;
+      const x1 = TL + ((TR - TL) * (i + 1)) / RIM_LENGTHS;
+      const key = "terraceRim" + i;
+      const far = new LineMesh();
+      this.box(far, P(x0, F, -drop - 0.25), P(x1, F + 0.07, -drop + 0.02));
+      this.solid(this.floorHost, "TerraceRim" + i, far, key, WORLD.terraceEdge);
+      this.dimmable(key, this.along(P(x0, F, -drop + 0.02), P(x1, F, -drop + 0.02)));
+    }
+    const edge = new LineMesh();
+    this.box(edge, P(TL, F + 0.07, -drop - 0.25), P(TL + 0.07, 0, -drop + 0.02));
+    this.box(edge, P(TR - 0.07, F + 0.07, -drop - 0.25), P(TR, 0, -drop + 0.02));
+    this.solid(this.floorHost, "TerraceEdge", edge, "terraceEdge", WORLD.terraceEdge);
 
-    // Column: a painted steel mast, 30 cm across, from the terrace up to carry the gantry.
+    // Column: a painted steel mast, 30 cm across, from the terrace up into the gantry's beam,
+    // outlined down both sides and banded every metre.
     const c = DEMO_COLUMN_CENTRE;
     const r = DEMO_COLUMN_RADIUS;
     const cc = P(c, 0);
     const colTop = DEMO_ANCHOR_HEIGHTS.BEAM;
-    const col = new LineMesh();
-    col.addCylinder(cc.x, cc.z, -drop * 100, colTop * 100, r * 100, 20);
-    this.solid(S, "Column", col, "columnPaint", WORLD.columnPaint);
-    // Tested down its middle and both sides: it is 30 cm across.
-    this.dimmable(
-      "columnPaint",
-      this.along(P(c, 0, -drop), P(c, 0, colTop))
-        .concat(this.along(P(c - r, 0, -drop), P(c - r, 0, colTop)))
-        .concat(this.along(P(c + r, 0, -drop), P(c + r, 0, colTop))),
-    );
+    const steelwork = this.outlines(S, "SteelEdges", EDGE_STEEL);
+    steelwork.silhouette(P(c, 0, -drop), P(c, 0, colTop), r * 100, 1.4);
+    for (let h = 0.5 - Math.ceil(drop); h < colTop; h += 1) {
+      if (h > -drop) steelwork.ring(P(c, 0, h), r * 100 + 0.4, 1.1, 20);
+    }
+    // Its surface is built in lengths, so only the length behind a panel fades. Each is tested
+    // down its middle and both sides: it is 30 cm across.
+    for (let i = 0; i < COLUMN_LENGTHS; i++) {
+      const low = -drop + ((colTop + drop) * i) / COLUMN_LENGTHS;
+      const high = -drop + ((colTop + drop) * (i + 1)) / COLUMN_LENGTHS;
+      const key = "columnPaint" + i;
+      const col = new LineMesh();
+      const top = i === COLUMN_LENGTHS - 1 ? high + 0.05 : high;
+      col.addCylinder(cc.x, cc.z, low * 100, top * 100, r * 100, 20);
+      this.solid(S, "Column" + i, col, key, WORLD.columnPaint);
+      this.dimmable(
+        key,
+        this.along(P(c, 0, low), P(c, 0, high)).concat(
+          this.along(P(c - r, 0, low), P(c - r, 0, high)),
+          this.along(P(c + r, 0, low), P(c + r, 0, high)),
+        ),
+      );
+    }
     this.columnHighlight = child(S, "ColumnHazardHighlight");
     const hiFill = new LineMesh();
     hiFill.addCylinder(cc.x, cc.z, -drop * 100, colTop * 100, r * 100 + 1, 20);
@@ -695,40 +1048,45 @@ export class TetherSite extends BaseScriptComponent {
     ).setRenderOrder(ORDER.world + 1);
     this.columnHighlight.enabled = false;
 
-    // Post for the shoulder-height anchor: a slender 4 cm tube 0.35 m along the edge (out of
-    // the wearer's face), capped just above the ring, with a square arm on the ring's own line
-    // that ends at the ring's outer rim, so post, arm and ring read as one fitting. The arm
-    // shows only while the post is the chosen anchor (seen end-on it reads as a slab).
-    const postX = -0.35;
+    // Post for the shoulder-height anchor: a slender tube to the left of the work spot, capped
+    // just above the ring, with a bracket arm on the ring's own line that ends at the ring's
+    // rim, so post, arm and ring read as one fitting from the first frame; a base plate on
+    // the deck. Its outlines are what carry it on the additive display.
     const ringH = DEMO_ANCHOR_HEIGHTS.POST + 0.03;
-    const pc = P(postX, POST_RING_Y);
+    const postTop = ringH + 0.05;
+    const pc = P(POST_X, POST_RING_Y);
     const post = new LineMesh();
-    post.addCylinder(pc.x, pc.z, 0, (ringH + 0.04) * 100, 2, 24);
+    post.addCylinder(pc.x, pc.z, 0, postTop * 100, POST_RADIUS_CM, 24);
     this.solid(S, "Post", post, "postSteel", WORLD.postSteel);
-    const arm = new LineMesh();
-    const rim = (RING_RADIUS_CM + RING_WIDTH_CM / 2) / 100;
-    const armMin = P(postX, POST_RING_Y - 0.015, ringH - 0.015);
-    const armMax = P(-rim, POST_RING_Y + 0.015, ringH + 0.015);
-    this.box(arm, armMin, armMax);
-    this.postArm = this.solid(S, "PostArm", arm, "postSteel", WORLD.postSteel);
-    this.postArm.enabled = this.chosen === "POST";
-    // Tested down the post, along the arm and at the arm's eight corners: seen end-on from
-    // close by, the arm is a slab much wider than its centre line.
-    const armCorners: vec3[] = [];
-    for (const x of [armMin.x, armMax.x]) {
-      for (const y of [armMin.y, armMax.y]) {
-        for (const z of [armMin.z, armMax.z]) {
-          armCorners.push(new vec3(x, y, z));
-        }
-      }
-    }
     this.dimmable(
       "postSteel",
-      this.along(P(postX, POST_RING_Y, 0), P(postX, POST_RING_Y, ringH)).concat(
-        this.along(P(postX, POST_RING_Y, ringH), P(-0.04, POST_RING_Y, ringH)),
-        armCorners,
-      ),
+      this.along(P(POST_X, POST_RING_Y, 0), P(POST_X, POST_RING_Y, ringH)),
     );
+    const steel = this.outlines(S, "AnchorEdges", EDGE_STEEL);
+    steel.silhouette(
+      P(POST_X, POST_RING_Y, 0),
+      P(POST_X, POST_RING_Y, postTop),
+      POST_RADIUS_CM,
+      0.8,
+    );
+    steel.ring(P(POST_X, POST_RING_Y, postTop), POST_RADIUS_CM + 0.2, 0.7, 12);
+    // Square base plates: only an anchor is drawn as a ring.
+    steel.path(this.basePlate(POST_X, POST_RING_Y), 1.1, true);
+    const rim = (RING_RADIUS_CM + RING_WIDTH_CM / 2) / 100;
+    steel.line(P(POST_X + 0.022, POST_RING_Y, ringH), P(-rim, POST_RING_Y, ringH), 1.6);
+    // The beam ring hangs from the beam on two short shackle rods.
+    for (const side of [-1, 1]) {
+      const x = side * RING_RADIUS_CM * 0.01;
+      steel.line(P(x, 0, DEMO_ANCHOR_HEIGHTS.BEAM - 0.05), P(x, 0, DEMO_ANCHOR_HEIGHTS.BEAM), 0.9);
+    }
+    // The foot ring is a ring on a plate bolted to the deck.
+    steel.path(
+      [P(-0.09, 0.0, 0.025), P(0.09, 0.0, 0.025), P(0.09, 0.13, 0.025), P(-0.09, 0.13, 0.025)],
+      1,
+      true,
+    );
+    steel.build();
+    this.buildEdgeMarker(S, drop);
 
     // Gantry: the overhead beam along the edge (20 x 30 cm) is the front rail of a steel frame
     // over the work area, on a post and the mast, with an arm from each end back to a rear leg
@@ -738,14 +1096,19 @@ export class TetherSite extends BaseScriptComponent {
     const armXs = [L + 0.15, beamEnd - 0.1];
     const rear = 1.8;
     const beam = new LineMesh();
-    this.box(beam, P(L, -0.1, beamLow), P(beamEnd, 0.1, beamLow + 0.3));
-    this.box(beam, P(L + 0.05, -0.1, 0), P(L + 0.25, 0.1, beamLow));
+    const member = (a: vec3, b: vec3): void => {
+      this.box(beam, a, b);
+      steelwork.box(a, b, 1.1);
+    };
+    member(P(L, -0.1, beamLow), P(beamEnd, 0.1, beamLow + 0.3));
+    member(P(L + 0.05, -0.1, 0), P(L + 0.25, 0.1, beamLow));
     for (const x of armXs) {
-      this.box(beam, P(x - 0.06, 0.1, beamLow + 0.1), P(x + 0.06, rear, beamLow + 0.3));
-      this.box(beam, P(x - 0.06, rear - 0.12, 0), P(x + 0.06, rear, beamLow + 0.1));
+      member(P(x - 0.06, 0.1, beamLow + 0.1), P(x + 0.06, rear, beamLow + 0.3));
+      member(P(x - 0.06, rear - 0.12, 0), P(x + 0.06, rear, beamLow + 0.1));
     }
-    this.box(beam, P(armXs[0], rear - 0.12, beamLow + 0.1), P(armXs[1], rear, beamLow + 0.3));
+    member(P(armXs[0], rear - 0.12, beamLow + 0.1), P(armXs[1], rear, beamLow + 0.3));
     this.solid(S, "Beam", beam, "paint", WORLD.paint);
+    steelwork.build();
     // Tested along the lower edges (what the wearer sees from below) and down the legs.
     let gantry = this.along(P(L, -0.1, beamLow), P(beamEnd, -0.1, beamLow))
       .concat(this.along(P(L, 0.1, beamLow), P(beamEnd, 0.1, beamLow)))
@@ -771,13 +1134,20 @@ export class TetherSite extends BaseScriptComponent {
       this.box(boxes, P(-2.3, -2.5, -drop + 0.14), P(-1.7, -2.75, -drop + 0.45));
       this.box(boxes, P(-2.25, -2.1, -drop + 0.6), P(-1.85, -2.4, -drop + 0.92));
       this.solid(props, "Boxes", boxes, "cardboard", WORLD.cardboard);
+      const crates = this.outlines(props, "PropEdges", EDGE_RIM);
+      crates.box(P(-2.4, -2.0, -drop), P(-1.2, -2.8, -drop + 0.14), 1);
+      crates.box(P(-2.35, -2.05, -drop + 0.14), P(-1.8, -2.45, -drop + 0.6), 1);
+      crates.box(P(-1.75, -2.05, -drop + 0.14), P(-1.25, -2.45, -drop + 0.5), 1);
+      crates.box(P(-2.25, -2.1, -drop + 0.6), P(-1.85, -2.4, -drop + 0.92), 1);
+      crates.build();
       const stack = this.along(P(-2.4, -2.0, -drop + 0.9), P(-1.2, -2.8, -drop));
       this.dimmable("wood", stack);
       this.dimmable("cardboard", stack);
       // Short guardrail at the far left of the edge (top rail 1.07 m, mid rail, kickplate).
       const rail = new LineMesh();
-      const ra = L + 0.05;
-      const rb = L + 1.25;
+      // Clear of the gantry's left post, so the two never share a face.
+      const ra = L + 0.35;
+      const rb = L + 1.55;
       for (const x of [ra, (ra + rb) / 2, rb]) {
         this.box(rail, P(x - 0.025, 0.05, 0), P(x + 0.025, 0.1, 1.07));
       }
@@ -785,6 +1155,10 @@ export class TetherSite extends BaseScriptComponent {
       this.box(rail, P(ra, 0.05, 0.52), P(rb, 0.1, 0.55));
       this.box(rail, P(ra, 0.05, 0), P(rb, 0.07, 0.1));
       this.solid(props, "Guardrail", rail, "rail", WORLD.rail);
+      const guard = this.outlines(props, "GuardrailEdges", EDGE_YELLOW);
+      guard.box(P(ra, 0.05, 1.03), P(rb, 0.1, 1.07), 0.8);
+      guard.box(P(ra, 0.05, 0.52), P(rb, 0.1, 0.55), 0.8);
+      guard.build();
       this.guardrailBox = { min: P(ra - 0.1, 0, 0), max: P(rb + 0.1, 0.15, 1.15) };
       this.dimmable(
         "rail",
@@ -836,6 +1210,13 @@ export class TetherSite extends BaseScriptComponent {
       showMesh(o, m.build(), mat).setRenderOrder(ORDER.world);
       this.rings.set(which, mat);
       this.ringObjs.set(which, o);
+      const halo = new LineMesh();
+      halo.addRing(vec3.zero(), axis, RING_RADIUS_CM * HALO_RADIUS, HALO_WIDTH_CM, 72);
+      const haloMat = flatMaterial(this.unlitMaterial, withAlpha(COLOR.ice, 0.9), true);
+      const haloObj = child(o, "Halo");
+      showMesh(haloObj, halo.build(), haloMat).setRenderOrder(ORDER.world);
+      haloObj.enabled = false;
+      this.halos.set(which, { obj: haloObj, mat: haloMat });
       this.ringCentres.set(which, center);
       const n = axis.normalize();
       const u = n.cross(Math.abs(n.y) < 0.9 ? vec3.up() : vec3.right()).normalize();
@@ -849,13 +1230,14 @@ export class TetherSite extends BaseScriptComponent {
       this.ringRims.set(which, rim);
       this.ringLabels.set(which, this.ringLabel(which));
     };
-    ring("FOOT", this.getAnchorLocal("FOOT").add(new vec3(0, 1.5, 6)), up);
+    ring("FOOT", this.getAnchorLocal("FOOT").add(new vec3(0, DECK_LIFT_M * 100 + 1.8, 6)), up);
     ring(
       "POST",
       this.getAnchorLocal("POST").add(new vec3(0, 3, POST_RING_Y * 100)),
       new vec3(0, 0.5, 0.87),
     );
     ring("BEAM", this.getAnchorLocal("BEAM").add(new vec3(0, -5, 0)), up);
+    this.reelLine = this.buildReelLine(S);
 
     // Colliders: Measure must hit the terrace beyond the edge; a hit on the roof is a miss.
     const colObj = child(this.floorHost, "FloorCollider");

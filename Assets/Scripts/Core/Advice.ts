@@ -21,7 +21,7 @@ import {
   formatMetresUp,
   formatSpare,
 } from "./Messages";
-import { ANCHOR_NAMES, PROBLEM_STATEMENT } from "./Names";
+import { ANCHOR_NAMES, PURPOSE_STATEMENT } from "./Names";
 import { roundUpTo } from "./Units";
 
 // ---------------------------------------------------------------------------
@@ -350,9 +350,9 @@ export function workedLink(workedTotalMetres: number, dRingHeight: number): stri
     formatMetresDown(dRingHeight) +
     " = " +
     formatMetresUp(workedTotalMetres - dRingHeight) +
-    " below the roof, the " +
+    " below the roof, what the " +
     ANCHOR_NAMES.POST.toLowerCase() +
-    "'s Need."
+    " needs."
   );
 }
 
@@ -364,7 +364,7 @@ const READING_PAGES: readonly {
   {
     title: "What this is",
     ids: [],
-    text: (c) => [PROBLEM_STATEMENT, c.disclaimer, c.assumptions[0], c.assumptions[1]],
+    text: (c) => [PURPOSE_STATEMENT, c.disclaimer],
   },
   {
     title: "Rope and harness",
@@ -378,24 +378,33 @@ const READING_PAGES: readonly {
     text: () => [],
   },
   {
-    title: "Lifeline, margin and swing",
-    ids: ["lifelineFreeFall", "lifelineDeceleration", "safetyMargin", "deckHeight", "swingLimit"],
-    text: (c) => [prettyFormula(c.assumptions[2])],
+    title: "Lifeline and margin",
+    ids: ["lifelineFreeFall", "lifelineDeceleration", "safetyMargin", "deckHeight"],
+    text: () => [],
   },
   {
-    title: "Worked example and limits",
+    title: "Swing and obstacles",
+    ids: ["swingLimit"],
+    text: (c) => [prettyFormula(c.assumptions[2]), c.assumptions[3]],
+  },
+  {
+    title: "Worked example",
     ids: [],
-    text: (c, s) =>
-      [c.worked, workedLink(c.workedTotalMetres, s.dRingHeight)].concat(c.assumptions.slice(3)),
+    text: (c, s) => [c.worked, workedLink(c.workedTotalMetres, s.dRingHeight)],
+  },
+  {
+    title: "Method and limits",
+    ids: [],
+    text: (c) => c.assumptions.slice(0, 2).concat(c.assumptions.slice(4)),
   },
 ];
 
 /**
- * Splits the sources card into four reading pages: what the tool is, the two
- * lists of values (each with its short citation; the full source strings stay
- * on the card from describeSources), the worked example, and the limits. Every
- * row and sentence comes from the card itself; only the page titles, the
- * problem statement, the symbol rewrite and the worked-example link line are
+ * Splits the sources card into six short reading pages: what the tool is, the
+ * two lists of values (each with its short citation; the full source strings
+ * stay on the card from describeSources), the swing rule, the worked example,
+ * and the method and limits. Every row and sentence comes from the card itself; only the page titles, the
+ * statement of what it checks, the symbol rewrite and the worked-example link line are
  * added here. A value is marked "(adjustable)" only when it is adjustable and
  * listed in `controlledIds`, the settings the Lens has a control for (by
  * default the drop height, set with Drop below).

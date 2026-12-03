@@ -176,6 +176,6 @@ The rooftop staging was first deferred by the entrant on 26 Nov. On 27 Nov they 
 - Update the design brief's wording (warehouse mezzanine to rooftop) when this is done.
 - Done 27 Nov 2026 (pull requests 7 and 8): the site sits on a real building front 9.1 m above the street instead of a 3.0 m building, with a drawn terrace 3.0 m below the fall edge so no number changes; the overhead anchor hangs from a gantry; the start pose and its camera commands are in `docs/progress/v7/README.md`. The limits line and the brief's wording are updated.
 
-**Video format.** The owner wants an original, higher-quality video and not the round 1 winners' styling (27 Nov 2026); the notes from `docs/research/past-winners.md` below are evidence of what judges accepted, not a style guide. Preview as a rounded inset beside a text column, narration with captions, problem in the first 10 seconds, a tests-passing card, an honest-limits line, under 2:50.
+**Video format.** The owner wants an original, higher-quality video and not the round 1 winners' styling (27 Nov 2026); the research notes (kept in git history) are evidence of what judges accepted, not a style guide. Preview as a rounded inset beside a text column, narration with captions, problem in the first 10 seconds, a tests-passing card, an honest-limits line, under 2:50.
 
 **README.** Add a "For judges" table mapping each judging criterion to evidence.

@@ -2,26 +2,34 @@
  * TetherRailGlyphs: the small line drawings on the rail's controls. Plain
  * module, no component.
  *
- * Owns: the option glyphs (anchor height ticks, the rope zigzag, the lifeline
- * reel), the pencil on the Drop chip and the circular Replay arrow, each as a
- * mesh centred on its own origin in the rail's local units.
+ * Owns: the option glyphs (the three anchors, the rope zigzag, the lifeline
+ * reel), the ring-direction chevron, the pencil on the Drop chip and the
+ * circular Replay arrow, each as a mesh centred on its own origin in the
+ * rail's local units.
  * Must not: create scene objects or materials (TetherRailUI places and tints them).
  */
 import { LineMesh } from "./TetherGeom";
 
-export type OptionGlyph = "tick-bottom" | "tick-middle" | "tick-top" | "zigzag" | "reel";
+export type OptionGlyph = "ground-ring" | "post-ring" | "beam-ring" | "zigzag" | "reel";
 
 const FACING = new vec3(0, 0, 1);
 
 /**
- * An option's glyph, 3.5 units tall. Anchors are a height tick with a dot at
- * the bottom, middle or top; the rope is a zigzag; the lifeline is a reel (a
- * drum with a hub and the line paying out of it), which reads differently from
- * the beam's tick with a dot on top. `filled` marks the picked option.
+ * An option's glyph, 3.5 units tall. Anchors are drawn as what they are: a
+ * ring on a ground plate; a post from the ground with its ring at the top; and
+ * a beam across the top with a ring hung under it. The rope is a zigzag; the
+ * lifeline is a reel (a drum with a hub and the line paying out of it).
+ * `filled` marks the picked option.
  */
 export function optionGlyph(kind: OptionGlyph, filled: boolean): RenderMesh {
   const m = new LineMesh();
   const w = 0.22;
+  const ring = (y: number): void => {
+    m.addRing(new vec3(0, y, 0), FACING, 0.55, 0.2, 16);
+    if (filled) {
+      m.addDisc(new vec3(0, y, 0), FACING, 0.55, 16);
+    }
+  };
   if (kind === "zigzag") {
     const pts: vec3[] = [];
     for (let i = 0; i <= 6; i++) {
@@ -41,16 +49,27 @@ export function optionGlyph(kind: OptionGlyph, filled: boolean): RenderMesh {
     }
     m.addSegment(new vec3(0.95, 0.55, 0), new vec3(0.95, -1.75, 0), w);
     m.addSegment(new vec3(0.95, -1.75, 0), new vec3(0.55, -1.45, 0), w);
+  } else if (kind === "ground-ring") {
+    m.addSegment(new vec3(-1.05, -1.6, 0), new vec3(1.05, -1.6, 0), 0.34);
+    ring(-0.85);
+  } else if (kind === "post-ring") {
+    m.addSegment(new vec3(-1.05, -1.6, 0), new vec3(1.05, -1.6, 0), 0.34);
+    m.addSegment(new vec3(0, -1.6, 0), new vec3(0, 0.3, 0), w);
+    ring(0.9);
   } else {
-    m.addSegment(new vec3(0, -1.75, 0), new vec3(0, 1.75, 0), w);
-    m.addSegment(new vec3(-0.5, -1.75, 0), new vec3(0.5, -1.75, 0), w);
-    const dotY = kind === "tick-bottom" ? -1.75 : kind === "tick-middle" ? 0 : 1.75;
-    if (filled) {
-      m.addDisc(new vec3(0, dotY, 0), FACING, 0.6, 16);
-    } else {
-      m.addRing(new vec3(0, dotY, 0), FACING, 0.55, 0.18, 16);
-    }
+    m.addSegment(new vec3(-1.15, 1.5, 0), new vec3(1.15, 1.5, 0), 0.55);
+    m.addSegment(new vec3(0, 1.4, 0), new vec3(0, 0.65, 0), w);
+    ring(0.05);
   }
+  return m.build();
+}
+
+/** A chevron pointing up, 2.4 wide and 0.9 tall: which way an out-of-view ring lies. */
+export function chevronGlyph(): RenderMesh {
+  const m = new LineMesh();
+  const tip = new vec3(0, 0.42, 0);
+  m.addSegment(new vec3(-1.15, -0.4, 0), tip, 0.32);
+  m.addSegment(new vec3(1.15, -0.4, 0), tip, 0.32);
   return m.build();
 }
 

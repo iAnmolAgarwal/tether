@@ -23,15 +23,24 @@ export interface CapturePreset {
   page?: number;
   chip?: "ANCHOR" | "ROPE" | "DROP";
   spectator?: boolean;
+  /** A third-person view: the camera goes here (deck x, y, height above deck; yaw, look-down). */
+  view?: { x: number; y: number; h: number; yaw: number; pitch: number };
   /** Hold this animation at a fraction of its length (frame captures). */
-  freezeAnim?: "fall" | "rise" | "swing";
+  freezeAnim?: "fall" | "swing";
   freeze?: number;
-  /** A set-up change this many seconds after start (the fix-rise frames). */
+  /** Hold this anchor's option as targeted (the preview has no hands). */
+  hover?: "FOOT" | "POST" | "BEAM";
+  /** Keep a Clear card up instead of letting it fade. */
+  holdClear?: boolean;
+  /** A set-up change this many seconds after start (a fix being made). */
   then?: { at: number; anchor: "FOOT" | "POST" | "BEAM"; rope: "LANYARD" | "LIFELINE" };
 }
 
 /** DEBUG capture presets for the review walk (docs/progress/v3 to v6). */
 const PRESETS: { [name: string]: CapturePreset } = {
+  // The film run for the demo video (TetherFilm moves the head from here).
+  film: { x: -0.3, y: 1.65, yaw: 8, pitch: 54 },
+  "film-outside": { x: 0.25, y: 1.6, yaw: 0, pitch: 20 },
   start: { x: 0, y: EDITOR_ROOF.startBackM, yaw: 0, pitch: 0 },
   yaw25: { x: 0, y: 0.5, yaw: 25, pitch: 10 },
   yawL45: { x: 0, y: 0.5, yaw: -45, pitch: 0 },
@@ -66,6 +75,8 @@ const PRESETS: { [name: string]: CapturePreset } = {
   c5p2: { x: 0, y: 0.5, yaw: 0, pitch: 18, anchor: "POST", rope: "LANYARD", page: 2 },
   c5p3: { x: 0, y: 0.5, yaw: 0, pitch: 18, anchor: "POST", rope: "LANYARD", page: 3 },
   c5p4: { x: 0, y: 0.5, yaw: 0, pitch: 18, anchor: "POST", rope: "LANYARD", page: 4 },
+  c5p5: { x: 0, y: 0.5, yaw: 0, pitch: 18, anchor: "POST", rope: "LANYARD", page: 5 },
+  c5p6: { x: 0, y: 0.5, yaw: 0, pitch: 18, anchor: "POST", rope: "LANYARD", page: 6 },
   zoneInside: { x: 0.3, y: 0.6, yaw: 60, pitch: 62, anchor: "BEAM", rope: "LIFELINE" },
   zoneCross: { x: 1.4, y: 0.4, yaw: -110, pitch: 60, anchor: "BEAM", rope: "LIFELINE" },
   overEdge: { x: 0, y: 0.5, yaw: 0, pitch: 68, anchor: "POST", rope: "LANYARD" },
@@ -143,39 +154,6 @@ const PRESETS: { [name: string]: CapturePreset } = {
     freezeAnim: "fall",
     freeze: 1,
   },
-  rise1: {
-    x: 0,
-    y: 0.35,
-    yaw: 0,
-    pitch: 22,
-    anchor: "POST",
-    rope: "LANYARD",
-    then: { at: 3.6, anchor: "BEAM", rope: "LIFELINE" },
-    freezeAnim: "rise",
-    freeze: 0.15,
-  },
-  rise2: {
-    x: 0,
-    y: 0.35,
-    yaw: 0,
-    pitch: 22,
-    anchor: "POST",
-    rope: "LANYARD",
-    then: { at: 3.6, anchor: "BEAM", rope: "LIFELINE" },
-    freezeAnim: "rise",
-    freeze: 0.5,
-  },
-  rise3: {
-    x: 0,
-    y: 0.35,
-    yaw: 0,
-    pitch: 22,
-    anchor: "POST",
-    rope: "LANYARD",
-    then: { at: 3.6, anchor: "BEAM", rope: "LIFELINE" },
-    freezeAnim: "rise",
-    freeze: 1,
-  },
   swing1: {
     x: 0.6,
     y: 0.85,
@@ -218,7 +196,82 @@ const PRESETS: { [name: string]: CapturePreset } = {
   },
   edgeLeft: { x: -2.8, y: 1.0, yaw: 0, pitch: 20 },
   cautionLeft: { x: -2.25, y: 1.0, yaw: 0, pitch: 20 },
+  // World view (docs/progress/v10): the full-size ghost seen through and past the roof, and
+  // the tether from the post.
+  ghostShort: { x: -0.45, y: 0.8, yaw: 22, pitch: 69, anchor: "POST", rope: "LANYARD" },
+  ghostClear: { x: -0.45, y: 0.8, yaw: 22, pitch: 66, anchor: "BEAM", rope: "LIFELINE" },
+  ghostFree: { x: -0.45, y: 0.8, yaw: 22, pitch: 67, anchor: "FOOT", rope: "LANYARD" },
+  ghostEdge: { x: -0.35, y: 0.36, yaw: 18, pitch: 75, anchor: "POST", rope: "LANYARD" },
+  ghostSwing: {
+    x: 0.3,
+    y: 1.24,
+    yaw: 19,
+    pitch: 60,
+    anchor: "BEAM",
+    rope: "LIFELINE",
+    freezeAnim: "swing",
+    freeze: 0.7,
+  },
+  // Seen from beside the wearer: the post, the rope to their harness and the ring under them.
+  tetherPost: {
+    x: 0.8,
+    y: 1.2,
+    yaw: -27,
+    pitch: 20,
+    anchor: "POST",
+    rope: "LANYARD",
+    view: { x: -1.7, y: 3.4, h: 2.1, yaw: 38, pitch: 23 },
+  },
+  tetherOutOfReach: {
+    x: 1.6,
+    y: 1.6,
+    yaw: -40,
+    pitch: 20,
+    anchor: "POST",
+    rope: "LANYARD",
+    view: { x: -1.7, y: 3.6, h: 2.2, yaw: 44, pitch: 23 },
+  },
   zoneOutside: { x: 1.4, y: 0.4, yaw: -110, pitch: 62, anchor: "BEAM", rope: "LIFELINE" },
+  // docs/progress/v12: looking up from a result, near the edge.
+  upShort: { x: 0, y: 0.5, yaw: 0, pitch: -4, anchor: "POST", rope: "LANYARD" },
+  upBeam: { x: 0, y: 0.5, yaw: 0, pitch: -35, anchor: "BEAM", rope: "LIFELINE" },
+  // docs/progress/v13: looking round from the start, pointing at a choice, and a fix.
+  startLeft: { x: 0, y: EDITOR_ROOF.startBackM, yaw: -40, pitch: 0 },
+  startRight: { x: 0, y: EDITOR_ROOF.startBackM, yaw: 40, pitch: 0 },
+  startBehind: { x: 0, y: EDITOR_ROOF.startBackM, yaw: 180, pitch: 0 },
+  startLow: { x: 0, y: EDITOR_ROOF.startBackM, yaw: 0, pitch: 40 },
+  startHigh: { x: 0, y: EDITOR_ROOF.startBackM, yaw: 0, pitch: -35 },
+  hoverPost: { x: 0, y: EDITOR_ROOF.startBackM, yaw: 0, pitch: 0, hover: "POST" },
+  hoverBeam: { x: 0, y: EDITOR_ROOF.startBackM, yaw: 0, pitch: -30, hover: "BEAM" },
+  hoverFoot: { x: 0, y: EDITOR_ROOF.startBackM, yaw: 0, pitch: 35, hover: "FOOT" },
+  fixCard: {
+    x: 0,
+    y: 0.5,
+    yaw: 0,
+    pitch: 22,
+    anchor: "POST",
+    rope: "LANYARD",
+    then: { at: 4, anchor: "BEAM", rope: "LIFELINE" },
+    holdClear: true,
+  },
+  fixDown: {
+    x: -0.45,
+    y: 0.8,
+    yaw: 22,
+    pitch: 66,
+    anchor: "POST",
+    rope: "LANYARD",
+    then: { at: 4, anchor: "BEAM", rope: "LIFELINE" },
+  },
+  c4down: {
+    x: -0.45,
+    y: 0.8,
+    yaw: 22,
+    pitch: 66,
+    anchor: "BEAM",
+    rope: "LIFELINE",
+    drop: 2.5,
+  },
 };
 
 @component
@@ -297,10 +350,20 @@ export class TetherDebugPose extends BaseScriptComponent {
   private tracking: DeviceTracking | null = null;
   private sinceReport = 0;
 
-  /** The capture preset named by `preset`, or null. */
+  /** The capture preset named by `preset` (the part before any "@"), or null. */
   getPreset(): CapturePreset | null {
-    const p = this.preset.length > 0 ? PRESETS[this.preset] : undefined;
+    const name = this.preset.split("@")[0];
+    const p = name.length > 0 ? PRESETS[name] : undefined;
     return p === undefined ? null : p;
+  }
+
+  /** For "film" or "film-outside" the whole run; with "@23" from that second and held there. */
+  getFilm(): { from: number; hold: number; outside: boolean } | null {
+    const [name, at] = this.preset.split("@");
+    if (name !== "film" && name !== "film-outside") return null;
+    const t = at === undefined ? NaN : parseFloat(at);
+    const span = Number.isFinite(t) ? { from: t, hold: t } : { from: 0, hold: Infinity };
+    return { ...span, outside: name === "film-outside" };
   }
 
   onAwake(): void {
@@ -311,7 +374,12 @@ export class TetherDebugPose extends BaseScriptComponent {
       this.wearerYM = p.y;
       this.yawDeg = p.yaw;
       this.pitchDownDeg = p.pitch;
-      this.spectator = p.spectator === true;
+      this.spectator = p.spectator === true || p.view !== undefined;
+      if (p.view) {
+        this.spectatorPosM = new vec3(p.view.x, p.view.y, p.view.h);
+        this.spectatorYawDeg = p.view.yaw;
+        this.spectatorPitchDownDeg = p.view.pitch;
+      }
       print("[TETHER] DEBUG capture preset " + this.preset);
     }
     if (this.cameraObject) {
@@ -331,6 +399,22 @@ export class TetherDebugPose extends BaseScriptComponent {
     this.yawDeg = yawDeg;
     this.pitchDownDeg = pitchDownDeg;
     this.overridePose = true;
+    this.apply();
+  }
+
+  /** The wearer's heading, degrees (their own, also while the camera stands apart). */
+  wearerYawDeg(): number {
+    return this.yawDeg;
+  }
+
+  /** Film: the camera stands apart at `view` while the wearer stays; null hands it to the head. */
+  watchFrom(view: { x: number; y: number; h: number; yaw: number; pitch: number } | null): void {
+    this.spectator = view !== null;
+    if (view) {
+      this.spectatorPosM = new vec3(view.x, view.y, view.h);
+      this.spectatorYawDeg = view.yaw;
+      this.spectatorPitchDownDeg = view.pitch;
+    }
     this.apply();
   }
 

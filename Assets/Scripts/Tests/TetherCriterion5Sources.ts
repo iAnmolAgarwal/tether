@@ -23,8 +23,11 @@ export class TetherCriterion5Sources extends Scenario {
     // The rail (and its "?" chip) shows once set-up is complete.
     await t.pick("AnchorFootButton");
     await t.pick("RopeLanyardButton");
+    expect(t.life.isDrawn()).toBe(true);
     await t.tap("SourcesButton");
     await sleep(300);
+    // The ghost steps aside for the reading card.
+    expect(t.life.isDrawn()).toBe(false);
     // The card has its own controls in the rail's place; the rail is hidden: three controls.
     expect(t.rail.isRowShowing()).toBe(false);
     for (const name of ["SourcesBackButton", "SourcesNextButton", "SourcesCloseButton"]) {
@@ -42,8 +45,8 @@ export class TetherCriterion5Sources extends Scenario {
         all.length,
     );
     expect(t.sources.isShowing()).toBe(true);
-    expect(t.sources.getPageLabel()).toBe("Page 1 of 4");
-    expect(t.sources.getText().indexOf("Clipped on is not always safe") >= 0).toBe(true);
+    expect(t.sources.getPageLabel()).toBe("Page 1 of 6");
+    expect(t.sources.getText().indexOf("Checks one tie-off") >= 0).toBe(true);
     expect(t.sources.getText().indexOf("Not a certified safety device") >= 0).toBe(true);
     expect(all.indexOf("Safety margin: 0.61 m") >= 0).toBe(true);
     expect(all.indexOf("Swing-drop limit: 1.20 m") >= 0).toBe(true);
@@ -54,23 +57,27 @@ export class TetherCriterion5Sources extends Scenario {
     expect(t.rail.isTrayOpen()).toBe(false);
     const results = findSceneObjectByName("Results");
     expect(results !== null && !results.enabled).toBe(true);
-    // Page to the worked example (page 4), back one, forward again.
-    for (let i = 0; i < 3; i++) {
+    // Page to the worked example (page 5), on to the limits, back, and forward again.
+    for (let i = 0; i < 4; i++) {
       await t.tap("SourcesNextButton");
     }
     t.log("c5 page " + t.sources.getPageLabel() + ": " + t.sources.getText().substring(0, 120));
-    expect(t.sources.getPageLabel()).toBe("Page 4 of 4");
+    expect(t.sources.getPageLabel()).toBe("Page 5 of 6");
     expect(t.sources.getText().indexOf("17.5 ft") >= 0).toBe(true);
     expect(t.sources.getText().indexOf("OSHA Technical Manual method") >= 0).toBe(true);
     expect(t.sources.getText().indexOf("5.33 m − 1.52 m = 3.81 m below the roof") >= 0).toBe(true);
-    await t.tap("SourcesBackButton");
-    expect(t.sources.getPageLabel()).toBe("Page 3 of 4");
     await t.tap("SourcesNextButton");
-    expect(t.sources.getPageLabel()).toBe("Page 4 of 4");
+    expect(t.sources.getPageLabel()).toBe("Page 6 of 6");
+    expect(t.sources.getText().indexOf("Ignores worker weight") >= 0).toBe(true);
+    await t.tap("SourcesBackButton");
+    expect(t.sources.getPageLabel()).toBe("Page 5 of 6");
+    await t.tap("SourcesNextButton");
+    expect(t.sources.getPageLabel()).toBe("Page 6 of 6");
     await t.tap("SourcesCloseButton");
     await sleep(300);
     t.log("c5 closed: showing=" + t.sources.isShowing());
     expect(t.sources.isShowing()).toBe(false);
     expect(t.rail.isRowShowing()).toBe(true);
+    expect(t.life.isDrawn()).toBe(true);
   }
 }

@@ -38,9 +38,9 @@ const card = describeSources(settings);               // the sources card
 |---|---|
 | `status` | `"clear"` or `"warning"`. Matches `createPositionChecker`. |
 | `failures` | Failed checks in order, each with a `code` and its numbers (metres). |
-| `primary` | The code that drives the card, chime and voice, or `"CLEAR"`. |
+| `primary` | The code that drives the card and the tone, or `"CLEAR"`. |
 | `headline`, `lines` | Card text: one short line per failure, or `"Clear, 0.41 m spare"`. |
-| `spokenKey`, `spoken` | Key and phrase for audio, for example `"Clearance short"`. |
+| `title` | The card title, for example `"Clearance short"`. `severityOf(primary)` names the tone. |
 | `spare` | Spare clearance, metres (negative when short), or `null`. |
 | `figure` | `null` when no clearance was computed. Otherwise `feetDepthBelowDeck`, `feetBelowFloorBy`, `startPosition` (where the wearer stands) and `restPosition` (under the anchor, where the hanging figure ends up). The scene may push the figure a body-depth out from the deck face. |
 | `hazardObstacle` | For a swing hazard from an obstacle: `position`, `label`, `index`, so the arrow can point at it. |
@@ -48,7 +48,7 @@ const card = describeSources(settings);               // the sources card
 
 Codes, in check order. The first five stop evaluation: no clearance, swing or figure.
 
-| Code | Card line | Spoken |
+| Code | Card line | Card title |
 |---|---|---|
 | `INVALID_INPUT` | Cannot check: position unknown | Cannot check |
 | `LIFELINE_NEEDS_OVERHEAD_ANCHOR` | Lifeline needs an overhead anchor | Needs an overhead anchor |
@@ -98,10 +98,10 @@ Scene-side helpers; they change no check and no number above.
 | Export | Use |
 |---|---|
 | `DeckRect`, `deckRectStatus(rect, p)` | Where the wearer stands against the drawn deck slab: `onDeck`, `beyondBy` (distance past any side, diagonal at a corner), `toEdge` (distance to the nearest edge when on it). A non-finite point is never on the deck. The core's own front-edge check in `evaluate` is unchanged. |
-| `formatNearEdge(toEdge)` | The caution chip, for example `"Roof edge 0.25 m away"` (rounded down); within `AT_EDGE_M` (0.05 m) of an edge, `"At roof edge: move away"`. |
+| `edgeWarning(status, cautionM, safeWay)` | The one edge warning: near it `"Roof edge 0.50 m ahead"` with `"Step back"` (rounded down); within `AT_EDGE_M` (0.05 m) `"At roof edge: move away"`; past it `"Past the roof edge: 0.31 m"` (rounded up). `wayTo` gives the way from the wearer's facing. |
 | `nearestDeckPoint(rect, p)` | The point of the slab nearest the wearer, so the scene can point back to the deck from any side. |
 | `ANCHOR_NAMES`, `CONNECTOR_NAMES` | The one name each anchor and rope has everywhere: "At your feet", "Shoulder-height post", "Overhead beam", "1.8 m rope (6 ft)", "Retractable lifeline". |
-| `PROBLEM_STATEMENT` | The misconception the tool exists to fix; opens the first reading page. |
+| `PURPOSE_STATEMENT` | What the tool checks, in plain words; opens the first reading page. |
 | `CHECKING_TITLE` | The neutral card title while the model is still rising to a new result. |
 | `readingPages(card, settings?)` | "How this is worked out" as four pages: what this is, rope and harness, lifeline/margin/swing, worked example and limits. Rows carry each constant's `citation`. |
 | `formatFix(fix)` | The card's fix line; past an edge it is the direction-neutral `"Return to the roof"` (`kind: "RETURN_TO_DECK"`). |

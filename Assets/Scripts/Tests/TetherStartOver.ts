@@ -43,9 +43,14 @@ export class TetherStartOver extends Scenario {
     expect(t.rail.getOpenChip()).toBe("ANCHOR");
     expect(t.card.isShowing()).toBe(false);
     expect(t.zone.isShown()).toBe(false);
-    expect(t.model.isVisible()).toBe(false);
+    expect(t.zone.isTetherShown()).toBe(false);
+    expect(t.life.isVisible()).toBe(false);
     expect(t.rail.getStatusLine()).toBe("");
     expect(t.sources.isShowing()).toBe(false);
     expect(t.rail.isRowShowing()).toBe(false);
+    expect(t.rail.isReplayShowing()).toBe(false);
+    // Back at the home pose the start reads as it first did.
+    await t.standAt(0, 2.0, 0, 0);
+    expect(t.main.isHeadlineShowing()).toBe(true);
   }
 }

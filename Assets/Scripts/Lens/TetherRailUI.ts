@@ -4,9 +4,12 @@
  *
  * Owns, all in one plane (the control layer, low and within reach like a
  * tablet held at the waist):
- * (1) the start console, shown until both choices are made: one line saying
- * what the tool does, one instruction for the current step, that step's
- * options in the rail's row, and the disclaimer;
+ * (1) the start console, shown until both choices are made: one instruction for
+ * the current step, that step's options in the rail's row, and the stand-in
+ * site's honest label with the disclaimer (the name and what the tool is
+ * stand in the world, TetherHeadline, from this view's words); each anchor option
+ * carries a chevron towards its ring while that ring is out of view, brighter
+ * and moving while the option is targeted; a targeted option is lit;
  * (2) the rail, in the same row once set-up is complete, so the controls never
  * move: four chips (Anchor, Rope, Drop below, and "?" for "How this is worked
  * out");
@@ -15,15 +18,17 @@
  * at the left, filled, with "Done" at the right);
  * (4) the status chip above whatever is showing: "Clear: 0.41 m spare", or in
  * amber a compact warning or edge caution;
- * (5) the Replay icon, placed by TetherMain over the section model's corner.
+ * (5) the Replay pill above the right end of the row, when TetherMain says the
+ * fall can be played again.
  * TetherMain hides the row and the console under the sources card and the edge
- * warning.
+ * warning, and stands the whole plane down (faded out, colliders off) while
+ * the wearer watches the fall below the edge.
  * Interaction is UI Kit Buttons (pinch only) on hosts created here; the
  * visible state is drawn with UI Kit RoundedRectangles and Text.
  * Emits: onAnchorPicked, onRopePicked, onMeasure, onDropStep, onSourcesToggle,
  * onReplay, onStartOver.
  * Setters: setSelection, setDropValue, setDropMessage, setSourcesOpen, setRopeRefused,
- * setStatus, setRowHidden, setReplay.
+ * setStatus, setRowHidden, setStoodDown, setReplay.
  * Must not: hold domain state or make any decision; TetherMain owns state.
  *
  * Host names are the contract with the LEAF scenarios: AnchorChip, RopeChip,
@@ -58,8 +63,15 @@ import {
   withAlpha,
 } from "./TetherTheme";
 import { showMesh } from "./TetherGeom";
-import { OptionGlyph, optionGlyph, pencilGlyph, replayGlyph } from "./TetherRailGlyphs";
-import { REPLAY_ICON } from "./TetherSectionModel";
+import { LayerFader } from "./TetherFade";
+import {
+  OptionGlyph,
+  chevronGlyph,
+  optionGlyph,
+  pencilGlyph,
+  replayGlyph,
+} from "./TetherRailGlyphs";
+import { Hint } from "./TetherScreenLayout";
 
 type ChipKey = "ANCHOR" | "ROPE" | "DROP" | "SOURCES";
 type RowKey = "ANCHOR" | "ROPE" | "DROP";
@@ -97,10 +109,12 @@ const ROPE_HOSTS: { [K in Connector]: string } = {
   LIFELINE: "RopeLifelineButton",
 };
 const ANCHOR_GLYPHS: { [K in DemoAnchor]: OptionGlyph } = {
-  FOOT: "tick-bottom",
-  POST: "tick-middle",
-  BEAM: "tick-top",
+  FOOT: "ground-ring",
+  POST: "post-ring",
+  BEAM: "beam-ring",
 };
+/** The chevron's turn (degrees) for each way a ring can lie, from pointing up. */
+const HINT_TURN: { [K in Hint]: number } = { view: 0, up: 0, down: 180, left: 90, right: -90 };
 const ROPE_GLYPHS: { [K in Connector]: OptionGlyph } = { LANYARD: "zigzag", LIFELINE: "reel" };
 
 /** The console's instruction for each set-up step. */
@@ -113,8 +127,9 @@ const DROP_HINT = "Look at the floor below, then pinch Measure";
 /** Option label cap height (0.57 degrees at 90 cm) and the longest line an option label may have. */
 const OPTION_CAP = 0.9;
 const OPTION_LINE_CHARS = 12;
-/** Console text cap height. */
-const CONSOLE_CAP = 0.95;
+/** Console text cap heights: the instruction and the foot line. */
+const CONSOLE_CAP = 1.05;
+const FOOT_CAP = 0.8;
 /** Chip widths: wide enough for "At your feet" and "Retractable" / "lifeline". */
 const CHIP_WIDTH: { [K in ChipKey]: number } = {
   ANCHOR: 10.6,
@@ -132,8 +147,13 @@ const ROW_MARGIN = 0.6;
 /** The status chip and the drop hint: their height, and their centre above the top of what is showing. */
 const STATUS_HEIGHT = 2.6;
 const STATUS_RISE = 2.0;
-/** Replay's pinch target, local units (6 cm at the 62 cm reach distance), whatever its drawn size. */
+/** The Replay pill's height and icon, local units, and its centre above the top of the row. */
+const REPLAY_ICON = 2.8;
+const REPLAY_RISE = 3.0;
+/** Replay's least pinch width, local units (6 cm at the 62 cm reach distance). */
 const REPLAY_TARGET = 9;
+/** Seconds the whole plane takes to stand down, or to come back. */
+const FADE_SECONDS = 0.2;
 
 /** Breaks a label into lines of at most `max` characters, at spaces and after hyphens. */
 function wrapLabel(label: string, max: number): string {
@@ -171,12 +191,20 @@ export class TetherRailUI extends BaseScriptComponent {
   @ui.separator
   @ui.group_start("Words")
   @input
-  @hint("The console's first line: the name and what it does, in one plain sentence")
-  purposeText: string = "T.E.T.H.E.R. checks a harness tie-off before you clip on.";
+  @hint("The name, in the world over the roof edge at the start")
+  productName: string = "T.E.T.H.E.R.";
+
+  @input
+  @hint("Under it: what the tool is, in plain words")
+  purposeText: string = "Fall clearance check";
 
   @input
   @hint("Small disclaimer on the console")
   disclaimerText: string = "Planning aid. Not a certified safety device.";
+
+  @input
+  @hint("Said before the disclaimer: what the roof and its anchors are")
+  standInText: string = "Stand-in site";
   @ui.group_end
   @ui.separator
   @ui.group_start("Layout")
@@ -242,6 +270,14 @@ export class TetherRailUI extends BaseScriptComponent {
   private open: RowKey | null = null;
   private idle = 0;
   private ready = false;
+  /** Everything this view draws hangs under one object, so it can be faded as one. */
+  private layer: SceneObject | null = null;
+  private ringHints = new Map<DemoAnchor, { obj: SceneObject; mat: Material; hint: Hint }>();
+  private bob = 0;
+  private readonly litChoices = new Set<string>();
+  private readonly fader = new LayerFader();
+  private stoodDown = false;
+  private shade = 1;
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => this.build());
@@ -320,6 +356,11 @@ export class TetherRailUI extends BaseScriptComponent {
     this.refresh();
   }
 
+  /** DEBUG staging: closes the open tray as its Done button would. */
+  debugClose(): void {
+    this.closeTray();
+  }
+
   /**
    * Hides the console or the rail row (and any tray) while something covers
    * it: the sources card (it has its own controls) or the edge warning. The
@@ -331,6 +372,39 @@ export class TetherRailUI extends BaseScriptComponent {
     }
     this.rowHidden = hidden;
     this.refresh();
+  }
+
+  /**
+   * Fades the whole plane out (console, rail, tray, status chip, Replay) and
+   * switches its colliders off, or brings it back as it was.
+   */
+  setStoodDown(on: boolean): void {
+    if (on === this.stoodDown) {
+      return;
+    }
+    this.stoodDown = on;
+    if (on) {
+      this.controls.forEach((c) => (c.hovered = false));
+    }
+    this.applyShade();
+  }
+
+  /** True while the plane is stood down (fading out or gone). */
+  isStoodDown(): boolean {
+    return this.stoodDown;
+  }
+
+  /** Opacity of the whole plane now: 1 shown, 0 faded out. */
+  getOpacity(): number {
+    return this.shade;
+  }
+
+  /** The object everything in this plane is drawn under (it fades with the plane). */
+  getLayer(): SceneObject {
+    if (!this.layer) {
+      this.layer = child(this.sceneObject, "RailLayer");
+    }
+    return this.layer;
   }
 
   /** True while the rail row (or a tray in its place) is on show. */
@@ -351,12 +425,9 @@ export class TetherRailUI extends BaseScriptComponent {
     }
   }
 
-  /** Shows the Replay icon at a point of this plane (local units), or hides it. */
-  setReplay(visible: boolean, x: number = 0, y: number = 0): void {
+  /** Shows or hides the Replay pill above the right end of the row. */
+  setReplay(visible: boolean): void {
     this.replayOn = visible;
-    if (this.replayHost && visible) {
-      this.replayHost.getTransform().setLocalPosition(new vec3(x, y, 0.6));
-    }
     this.refreshReplay();
   }
 
@@ -374,6 +445,25 @@ export class TetherRailUI extends BaseScriptComponent {
     return this.replayHost !== null && this.replayHost.isEnabledInHierarchy;
   }
 
+  /** The Replay pill as a rectangle in this plane, local units, or null when not on show. */
+  getReplayRect(): RailRect | null {
+    if (!this.isReplayShowing()) {
+      return null;
+    }
+    const at = this.replayHost!.getTransform().getLocalPosition();
+    const half = this.replayWidth() / 2;
+    return {
+      left: at.x - half,
+      right: at.x + half,
+      top: at.y + REPLAY_ICON / 2,
+      bottom: at.y - REPLAY_ICON / 2,
+    };
+  }
+
+  private replayWidth(): number {
+    return REPLAY_ICON + textWidth("Replay", CAP.chipValue) + 0.6;
+  }
+
   /** Names of the controls on show now (for the review table and tests). */
   getVisibleControls(): string[] {
     const out: string[] = [];
@@ -384,6 +474,46 @@ export class TetherRailUI extends BaseScriptComponent {
     });
     return out;
   }
+
+  /** Says which way each anchor's ring lies from the view ("view": in it, no chevron). */
+  setRingHint(anchor: DemoAnchor, hint: Hint): void {
+    const c = this.controls.get(ANCHOR_HOSTS[anchor]);
+    if (!c || !this.flatMaterialAsset) {
+      return;
+    }
+    let h = this.ringHints.get(anchor);
+    if (!h) {
+      const obj = child(c.host, "RingHint");
+      const mat = flatMaterial(this.flatMaterialAsset, COLOR.ice, true);
+      showMesh(obj, chevronGlyph(), mat).setRenderOrder(ORDER.hudText);
+      h = { obj, mat, hint: "view" };
+      obj.enabled = false;
+      this.ringHints.set(anchor, h);
+    }
+    if (h.hint !== hint) {
+      h.hint = hint;
+      this.placeHint(anchor);
+    }
+  }
+
+  /** The way an anchor's chevron points ("view": no chevron). */
+  getRingHint(anchor: DemoAnchor): string {
+    const h = this.ringHints.get(anchor);
+    return h ? h.hint : "view";
+  }
+
+  /** DEBUG staging: holds a choice as targeted, or none (the preview has no hands). */
+  debugHover(choice: DemoAnchor | Connector | null): void {
+    const was = this.heldHover ? this.controls.get(this.heldHover) : null;
+    if (was) was.hovered = false;
+    this.heldHover =
+      choice === null
+        ? null
+        : ((ANCHOR_HOSTS as { [k: string]: string })[choice] ??
+          (ROPE_HOSTS as { [k: string]: string })[choice]);
+  }
+
+  private heldHover: string | null = null;
 
   /** The anchor whose button the wearer is hovering or targeting now, or null. */
   getHoveredAnchor(): DemoAnchor | null {
@@ -407,7 +537,7 @@ export class TetherRailUI extends BaseScriptComponent {
 
   /** True while the status chip is on show. */
   isStatusShowing(): boolean {
-    return this.status !== null && this.status.enabled;
+    return this.status !== null && this.status.enabled && !this.isGone();
   }
 
   /** Bottom of the status chip in this plane, local units (the tag-along can keep a caution in view). */
@@ -420,12 +550,24 @@ export class TetherRailUI extends BaseScriptComponent {
    * a tray, with the status chip or drop hint above), or null when nothing is.
    */
   getShownRect(): RailRect | null {
+    if (this.isGone()) {
+      return null;
+    }
     const base = this.baseRect();
-    const above = this.isStatusShowing() || this.open === "DROP";
     if (!base) {
       return this.isStatusShowing() ? this.statusRect() : null;
     }
-    return above ? { ...base, top: base.top + STATUS_RISE + STATUS_HEIGHT / 2 } : base;
+    let top = base.top;
+    if (this.isStatusShowing() || this.open === "DROP") top += STATUS_RISE + STATUS_HEIGHT / 2;
+    const replay = this.getReplayRect();
+    if (replay) top = Math.max(top, replay.top);
+    return { ...base, top };
+  }
+
+  /** Bottom of what is showing in this plane, local units (the row's own bottom when nothing is). */
+  getBottomY(): number {
+    const shown = this.getShownRect();
+    return shown ? shown.bottom : this.rowRect(this.railHalf).bottom;
   }
 
   /** Top of what is showing in this plane, local units (the row's own top when nothing is). */
@@ -500,20 +642,27 @@ export class TetherRailUI extends BaseScriptComponent {
   }
 
   /**
-   * The start console: two lines above the row the options sit in and the
-   * disclaimer below it, on one plate. The options themselves are the anchor
-   * and rope rows, which later open as trays in the same place.
+   * The start console: the step's instruction above the row the options sit in,
+   * and the stand-in label with the disclaimer below it, on one plate. The
+   * options themselves are the anchor and rope rows, which later open as trays
+   * in the same place.
    */
   private buildConsole(): void {
     const h = this.targetHeightCm;
+    const footer = this.standInText + " · " + this.disclaimerText;
     const half =
-      Math.max(this.rowWidth.ANCHOR, this.rowWidth.ROPE, textWidth(this.purposeText, CONSOLE_CAP)) /
+      Math.max(
+        this.rowWidth.ANCHOR,
+        this.rowWidth.ROPE,
+        textWidth(STEP_LINES.ANCHOR, CONSOLE_CAP),
+        textWidth(footer, FOOT_CAP),
+      ) /
         2 +
       1.2;
-    const top = this.railY + h / 2 + 5.4;
-    const bottom = this.railY - h / 2 - 2.8;
+    const top = this.railY + h / 2 + 4.3;
+    const bottom = this.railY - h / 2 - 3.5;
     this.consoleRect = { left: -half, right: half, top, bottom };
-    this.console = child(this.sceneObject, "StartConsole");
+    this.console = child(this.getLayer(), "StartConsole");
     this.plate(
       this.console,
       "ConsolePlate",
@@ -528,15 +677,51 @@ export class TetherRailUI extends BaseScriptComponent {
         .setLocalPosition(new vec3(0, y, 0));
       return t;
     };
-    line("ConsolePurpose", this.purposeText, CONSOLE_CAP, this.railY + h / 2 + 3.9, COLOR.text);
-    this.stepText = line("ConsoleStep", "", CONSOLE_CAP, this.railY + h / 2 + 1.6, COLOR.ice);
+    this.stepText = line("ConsoleStep", "", CONSOLE_CAP, this.railY + h / 2 + 2.15, COLOR.ice);
     line(
       "ConsoleDisclaimer",
-      this.disclaimerText,
-      0.84,
-      this.railY - h / 2 - 1.5,
+      footer,
+      FOOT_CAP,
+      this.railY - h / 2 - 2.35,
       withAlpha(COLOR.text, 0.85),
     );
+  }
+
+  /** Puts an anchor's chevron on the side of its button that its ring lies towards. */
+  private placeHint(anchor: DemoAnchor): void {
+    const h = this.ringHints.get(anchor)!;
+    const c = this.controls.get(ANCHOR_HOSTS[anchor])!;
+    h.obj.enabled = h.hint !== "view";
+    if (h.hint === "view") {
+      return;
+    }
+    const edge = this.targetHeightCm / 2 + 0.55;
+    const y = h.hint === "up" ? edge : -edge;
+    const t = h.obj.getTransform();
+    t.setLocalPosition(new vec3(0, y, 0.3));
+    t.setLocalRotation(quat.angleAxis((HINT_TURN[h.hint] * Math.PI) / 180, new vec3(0, 0, 1)));
+    // A chevron to a side is taller than one up or down: drawn smaller, it clears the foot line.
+    const side = h.hint === "left" || h.hint === "right";
+    const k = c.hovered ? 1.4 : side ? 0.78 : 1;
+    t.setLocalScale(new vec3(k, k, 1));
+  }
+
+  /** The chevron of a targeted option grows and moves the way it points. */
+  private animateHints(): void {
+    this.bob += getDeltaTime();
+    this.ringHints.forEach((h, anchor) => {
+      if (h.hint === "view") {
+        return;
+      }
+      const c = this.controls.get(ANCHOR_HOSTS[anchor])!;
+      this.placeHint(anchor);
+      if (c.hovered) {
+        const t = h.obj.getTransform();
+        const way = t.getLocalRotation().multiplyVec3(new vec3(0, 1, 0));
+        const lift = 0.25 * (1 + Math.sin(this.bob * 7));
+        t.setLocalPosition(t.getLocalPosition().add(way.uniformScale(lift)));
+      }
+    });
   }
 
   /** The rail: four chips in one row. */
@@ -546,7 +731,7 @@ export class TetherRailUI extends BaseScriptComponent {
     this.railHalf = total / 2;
     const r = this.rowRect(this.railHalf);
     this.railPlate = this.plate(
-      this.sceneObject,
+      this.getLayer(),
       "RailPlate",
       new vec2(r.right - r.left, r.top - r.bottom),
       new vec3(0, this.railY, -0.3),
@@ -574,7 +759,7 @@ export class TetherRailUI extends BaseScriptComponent {
 
   /** The status chip: a pill sized to its line, above the left end of whatever is showing. */
   private buildStatus(): void {
-    this.status = child(this.sceneObject, "StatusChip");
+    this.status = child(this.getLayer(), "StatusChip");
     this.statusPlate = this.plate(
       this.status,
       "StatusPlate",
@@ -693,28 +878,22 @@ export class TetherRailUI extends BaseScriptComponent {
   }
 
   /**
-   * Replay: one labelled pill, "Replay" and a circular arrow, placed by
-   * TetherMain with the arrow over the model's corner (the word runs left of
-   * it, into the plate's top band). Its pinch target is larger than its drawing.
+   * Replay: one labelled pill, "Replay" and a circular arrow, above the right
+   * end of the row. Its pinch target is larger than its drawing.
    */
   private buildReplay(): void {
-    this.replayHost = child(this.sceneObject, "ReplayButton");
+    this.replayHost = child(this.getLayer(), "ReplayButton");
     const visual = child(this.replayHost, "Visual");
-    const muted = withAlpha(COLOR.text, 0.85);
-    const word = textWidth("Replay", CAP.chipValue);
-    const width = REPLAY_ICON + word + 0.6;
+    const muted = withAlpha(COLOR.text, 0.9);
+    const width = this.replayWidth();
     const pill = this.outline(
       visual,
       "Pill",
       new vec2(width, REPLAY_ICON),
       REPLAY_ICON / 2,
       PLATE_FILL,
-      withAlpha(COLOR.text, 0.6),
+      withAlpha(COLOR.text, 0.65),
     );
-    pill
-      .getSceneObject()
-      .getTransform()
-      .setLocalPosition(new vec3(REPLAY_ICON / 2 - width / 2, 0, 0));
     makeText(child(visual, "Label"), "Replay", {
       capCm: CAP.chipValue,
       align: "right",
@@ -722,16 +901,23 @@ export class TetherRailUI extends BaseScriptComponent {
     })
       .getSceneObject()
       .getTransform()
-      .setLocalPosition(new vec3(-REPLAY_ICON / 2, 0, 0.1));
+      .setLocalPosition(new vec3(width / 2 - REPLAY_ICON, 0, 0.1));
     if (this.flatMaterialAsset) {
+      const icon = child(visual, "Icon");
+      icon.getTransform().setLocalPosition(new vec3(width / 2 - REPLAY_ICON / 2, 0, 0));
       showMesh(
-        child(visual, "Icon"),
+        icon,
         replayGlyph(REPLAY_ICON),
         flatMaterial(this.flatMaterialAsset, muted, true),
       ).setRenderOrder(ORDER.hudText);
     }
-    const c = this.register("ReplayButton", this.replayHost, pill, [], REPLAY_TARGET);
-    this.button(c, REPLAY_TARGET, () => this.onReplay.invoke());
+    const row = this.rowRect(this.railHalf);
+    this.replayHost
+      .getTransform()
+      .setLocalPosition(new vec3(row.right - width / 2 - 0.2, row.top + REPLAY_RISE, 0.6));
+    const target = Math.max(REPLAY_TARGET, width);
+    const c = this.register("ReplayButton", this.replayHost, pill, [], target);
+    this.button(c, this.targetHeightCm, () => this.onReplay.invoke());
     this.replayHost.enabled = false;
   }
 
@@ -742,7 +928,7 @@ export class TetherRailUI extends BaseScriptComponent {
 
   /** A row of options in the rail's place, with its own tray plate (sized by `arrange`). */
   private makeRow(key: RowKey, name: string): SceneObject {
-    const row = child(this.sceneObject, name);
+    const row = child(this.getLayer(), name);
     row.getTransform().setLocalPosition(new vec3(0, this.railY, 0));
     this.rowPlate[key] = this.plate(row, "TrayPlate", new vec2(1, 1), new vec3(0, 0, -0.3), 1.6);
     return row;
@@ -912,7 +1098,7 @@ export class TetherRailUI extends BaseScriptComponent {
   private makeChip(name: string, key: ChipKey, caption: string, x: number): void {
     const w = CHIP_WIDTH[key];
     const h = this.targetHeightCm;
-    const host = child(this.sceneObject, name);
+    const host = child(this.getLayer(), name);
     host.getTransform().setLocalPosition(new vec3(x, this.railY, 0));
     const visual = child(host, "Visual");
     const plate = this.outline(
@@ -1165,9 +1351,10 @@ export class TetherRailUI extends BaseScriptComponent {
     }
     // Options on show are the thing to press: outlined; the picked one filled, with a full
     // bright border twice as heavy, so it cannot be mistaken for the others.
-    c.plate.backgroundColor = withAlpha(COLOR.ice, selected ? 0.45 : 0.06);
-    c.plate.borderColor = withAlpha(COLOR.ice, selected ? 1 : 0.55);
-    c.plate.borderSize = selected ? CONTROL_BORDER * 2 : CONTROL_BORDER;
+    const lit = selected || c.hovered;
+    c.plate.backgroundColor = withAlpha(COLOR.ice, selected ? 0.45 : lit ? 0.26 : 0.06);
+    c.plate.borderColor = withAlpha(COLOR.ice, lit ? 1 : 0.55);
+    c.plate.borderSize = lit ? CONTROL_BORDER * 2 : CONTROL_BORDER;
     if (c.glyph && c.glyphMat && c.glyphKind) {
       showMesh(c.glyph, optionGlyph(c.glyphKind, selected), c.glyphMat).setRenderOrder(
         ORDER.hudText,
@@ -1175,10 +1362,56 @@ export class TetherRailUI extends BaseScriptComponent {
     }
   }
 
+  /** A choice the wearer is targeting is outlined and filled brighter, like its ring in the world. */
+  private lightTargeted(): void {
+    for (const a of ANCHORS) this.lightChoice(ANCHOR_HOSTS[a], this.anchor === a);
+    for (const r of ROPES) this.lightChoice(ROPE_HOSTS[r], this.rope === r);
+  }
+
+  private lightChoice(name: string, selected: boolean): void {
+    const c = this.controls.get(name);
+    if (c && !selected && c.hovered !== this.litChoices.has(name)) {
+      if (c.hovered) this.litChoices.add(name);
+      else this.litChoices.delete(name);
+      this.setChoice(name, false);
+    }
+  }
+
+  /** True once a stood-down plane has finished fading. */
+  private isGone(): boolean {
+    return this.stoodDown && this.shade <= 0;
+  }
+
+  /** Draws the plane at its present opacity, with its colliders off while stood down. */
+  private applyShade(): void {
+    const layer = this.getLayer();
+    LayerFader.setColliders(layer, !this.stoodDown);
+    layer.enabled = this.shade > 0;
+    if (layer.enabled) {
+      this.fader.apply(layer, this.shade);
+    }
+  }
+
+  private fadeStep(): void {
+    const target = this.stoodDown ? 0 : 1;
+    if (this.shade === target) {
+      return;
+    }
+    const step = getDeltaTime() / FADE_SECONDS;
+    this.shade =
+      target > this.shade ? Math.min(1, this.shade + step) : Math.max(0, this.shade - step);
+    this.applyShade();
+  }
+
   private tick(): void {
     if (!this.ready) {
       return;
     }
+    const held = this.heldHover ? this.controls.get(this.heldHover) : null;
+    if (held) held.hovered = true;
+    this.fadeStep();
+    this.animateHints();
+    this.lightTargeted();
     // Hover grows a control a little; a press shrinks it (direction section 3 states).
     let anyHover = false;
     this.controls.forEach((c) => {
