@@ -39,10 +39,12 @@ const FLOOR_DEG = 0.2;
 const FLOOR_HALF_DEG = 1.4;
 const LIMIT_DEG = 0.24;
 const LIMIT_HALF_DEG = 1.9;
+/** How far the floor and limit marks reach on the side the labels stand, degrees. */
+const MARK_OUTER_DEG = 0.45;
 /** Label cap height as an angle, degrees. */
 const CAP_DEG = 0.72;
 /** Space between a bar and its label, degrees. */
-const GAP_DEG = 0.65;
+const GAP_DEG = 0.75;
 
 const tan = (deg: number): number => Math.tan((deg * Math.PI) / 180);
 
@@ -200,14 +202,21 @@ export class FallLadder {
       this.ticks.set(tick, none, none, 0);
     }
     this.ticks.commit();
-    const floor = at(data.floorDepth);
-    const floorHalf = across.uniformScale(sized(floor, FLOOR_HALF_DEG));
-    this.floorTick.set(0, floor.sub(floorHalf), floor.add(floorHalf), sized(floor, FLOOR_DEG));
+    // The floor and the limit reach towards the worker and stop short of the labels.
+    const mark = (set: SegmentSet, depthM: number, half: number, width: number): void => {
+      const p = at(depthM);
+      const out = across.uniformScale(room.side);
+      set.set(
+        0,
+        p.sub(out.uniformScale(sized(p, half))),
+        p.add(out.uniformScale(sized(p, MARK_OUTER_DEG))),
+        sized(p, width),
+      );
+    };
+    mark(this.floorTick, data.floorDepth, FLOOR_HALF_DEG, FLOOR_DEG);
     this.floorTick.commit();
     if (data.limit !== null && revealM >= data.limit) {
-      const l = at(data.limit);
-      const half = across.uniformScale(sized(l, LIMIT_HALF_DEG));
-      this.limitTick.set(0, l.sub(half), l.add(half), sized(l, LIMIT_DEG));
+      mark(this.limitTick, data.limit, LIMIT_HALF_DEG, LIMIT_DEG);
     } else {
       this.limitTick.set(0, none, none, 0);
     }
