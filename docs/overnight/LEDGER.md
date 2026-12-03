@@ -225,3 +225,6 @@ Gates now: G1 pass (one capture left), G2 partial, G7 pass, rest pending. F1 to 
 
 ### 3 Dec 20:24 IST
 - Owner asked how the swing feature helps, then approved a clearer scene 7 line; s07 re-voiced (9.23 s) and sent to the producer for v5. run3-film.mp4 ready since 20:24.
+
+### 3 Dec 20:27 IST
+- Owner moves to another account in the terminal; agents and heartbeat stopped here. See docs/overnight/HANDOFF.md.

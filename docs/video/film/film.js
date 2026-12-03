@@ -302,7 +302,7 @@
     ctx.restore();
     text("Recorded in the", 92, H - 94, 30, WHITE, la * 0.92, { weight: 500 });
     text("Lens Studio preview", 92, H - 56, 30, WHITE, la * 0.92, { weight: 500 });
-    if (shot.spectator) tag("Spectator view", 64, 54, ICE, la);
+    if (shot.spectator) tag("Seen from outside", 64, 54, ICE, la);
   }
 
   const MONO = 'Menlo, "SF Mono", monospace';
@@ -318,80 +318,63 @@
   // A typeset results card (not a screenshot): the real tail of `npm test` and the scenario run, verbatim.
   function resultsScene(s, local) {
     const R = s.results;
-    const fadeOut = 1 - prog(local, s.dur - 0.45, s.dur);
-    if (R.title) {
-      text(R.title, 140, 104, 44, "#FFFFFF", prog(local, R.titleAt, R.titleAt + 0.4) * fadeOut, { weight: 700 });
-      text(R.sik, W - 140, 104, 32, ICE, prog(local, R.sikAt, R.sikAt + 0.4) * fadeOut, { weight: 600, align: "right" });
-    }
-    // band: what the Lens works out live, inputs to outputs
-    const OY = R.title ? 90 : 0;
-    if (R.compute) {
-      const C = R.compute, ca = prog(local, C.at, C.at + 0.4) * fadeOut;
-      text(C.heading, 140, 150 + OY, 32, WHITE, ca * 0.8, { weight: 600 });
-      const pill = (str, x, y, col, a) => {
-        ctx.save(); ctx.font = `500 26px ${FONT}`; const w = ctx.measureText(str).width + 36;
-        ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(x, y - 33, w, 50, 25); ctx.stroke(); ctx.restore();
-        text(str, x + 18, y, 26, col === ICE ? ICE : WHITE, a, { weight: 500 });
-        return w;
-      };
-      let x = 140;
-      text("In", x, 228 + OY, 24, WHITE, ca * 0.65, { weight: 400 }); x += 46;
-      C.inputs.forEach((t, i) => { const a = prog(local, C.at + 0.2 + i * 0.12, C.at + 0.45 + i * 0.12) * fadeOut; x += pill(t, x, 230 + OY, ICE, a) + 12; });
-      const ax = x + 8, aa = prog(local, C.at + 0.8, C.at + 1.1) * fadeOut;
-      ctx.save(); ctx.globalAlpha = aa; ctx.strokeStyle = WHITE; ctx.lineWidth = 2.5; ctx.lineCap = "round";
-      const ay = 222 + OY;
-      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax + 50, ay); ctx.moveTo(ax + 40, ay - 10); ctx.lineTo(ax + 50, ay); ctx.lineTo(ax + 40, ay + 10); ctx.stroke(); ctx.restore();
-      x = ax + 74;
-      text("Out", x, 228 + OY, 24, WHITE, aa * 0.65, { weight: 400 }); x += 56;
-      let row = 230 + OY;
-      C.outputs.forEach((t, i) => {
-        ctx.save(); ctx.font = `500 26px ${FONT}`; const w = ctx.measureText(t).width + 36; ctx.restore();
-        if (x + w > W - 120) { x = ax + 74 + 56; row += 64; }
-        const a = prog(local, C.at + 1.0 + i * 0.12, C.at + 1.25 + i * 0.12) * fadeOut;
-        x += pill(t, x, row, WHITE, a) + 12;
-      });
-    }
-    const TOP = R.compute ? 470 + (R.title ? 20 : 0) : 190;
-    const col = (x, w, block, t0, mono) => {
-      const a0 = prog(local, t0, t0 + 0.4) * fadeOut;
-      let y = TOP;
-      const hl = wrap(block.heading, 38, 600, w);
-      hl.forEach((l) => { text(l, x, y, 38, WHITE, a0, { weight: 600 }); y += 48; });
-      y += 4;
-      ctx.save(); ctx.globalAlpha = a0; ctx.fillStyle = ICE; ctx.fillRect(x, y - 18, 64, 3); ctx.restore();
-      y += 26;
-      text(block.sub, x, y, 26, WHITE, a0 * 0.72, { weight: 400 });
-      y += 52;
-      return y;
+    const fo = 1 - prog(local, s.dur - 0.45, s.dur);
+    const at = (t) => prog(local, t, t + 0.35) * fo;
+    // title row and the tools, one plain line per real use
+    text(R.title, 120, 96, 48, "#FFFFFF", at(R.titleAt), { weight: 700 });
+    text(R.sik, W - 120, 96, 34, ICE, at(R.sikAt), { weight: 600, align: "right" });
+    let y = 156;
+    (R.workflow || []).forEach((ln, i) => {
+      const a = at(R.workflowAt + i * 0.15);
+      ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = ICE; ctx.fillRect(120, y - 11, 12, 4); ctx.restore();
+      text(ln, 146, y, 30, WHITE, a, { weight: 500 });
+      y += 42;
+    });
+    // what the Lens works out, live: inputs to outputs
+    const C = R.compute, ca = at(C.at);
+    y += 28;
+    text(C.heading, 120, y, 32, WHITE, ca * 0.85, { weight: 600 });
+    y += 62;
+    const pill = (str, x, yy, col, a) => {
+      ctx.save(); ctx.font = `500 28px ${FONT}`; const w = ctx.measureText(str).width + 36;
+      ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(x, yy - 35, w, 52, 26); ctx.stroke(); ctx.restore();
+      text(str, x + 18, yy, 28, col === ICE ? ICE : WHITE, a, { weight: 500 });
+      return w;
     };
-    // left: unit tests
-    const LX = 140, LW = 800;
-    let y = col(LX, LW, R.left, R.leftAt);
-    R.left.lines.forEach((ln, i) => {
-      const a = prog(local, R.leftAt + 0.5 + i * 0.09, R.leftAt + 0.75 + i * 0.09) * fadeOut;
-      const c = ln.startsWith("\u2714") ? ICE : WHITE;
-      monoWrap(ln, 22, LW).forEach((part) => { text(part, LX, y, 22, c, a, { weight: 400, font: MONO }); y += 29; });
+    let x = 120;
+    C.inputs.forEach((t) => { x += pill(t, x, y, ICE, ca) + 10; });
+    ctx.save(); ctx.globalAlpha = ca; ctx.strokeStyle = WHITE; ctx.lineWidth = 3; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(x + 6, y - 9); ctx.lineTo(x + 52, y - 9); ctx.moveTo(x + 42, y - 19); ctx.lineTo(x + 52, y - 9); ctx.lineTo(x + 42, y + 1); ctx.stroke(); ctx.restore();
+    const ox = x + 70;
+    x = ox;
+    C.outputs.forEach((t) => {
+      ctx.save(); ctx.font = `500 28px ${FONT}`; const w = ctx.measureText(t).width + 36; ctx.restore();
+      if (x + w > W - 100) { x = ox; y += 64; }
+      x += pill(t, x, y, WHITE, ca) + 10;
     });
-    // right: Lens Studio scenarios
-    const RX = 1030, RW = 760;
-    y = col(RX, RW, R.right, R.rightAt);
-    R.right.rows.forEach((name, i) => {
-      const t0 = R.rightAt + 0.5 + i * 0.22;
-      const a = prog(local, t0, t0 + 0.25) * fadeOut;
-      text(name, RX, y, 27, WHITE, a, { weight: 500 });
-      // passed mark: a drawn tick and the word
-      const u = eOut(prog(local, t0 + 0.1, t0 + 0.35));
-      if (a > 0) {
-        ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = ICE; ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.lineJoin = "round";
-        const x0 = RX + RW - 170, y0 = y - 9;
-        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + 9 * Math.min(1, u * 2), y0 + 9 * Math.min(1, u * 2));
-        if (u > 0.5) ctx.lineTo(x0 + 9 + 16 * (u - 0.5) * 2, y0 + 9 - 22 * (u - 0.5) * 2);
-        ctx.stroke(); ctx.restore();
-        text("passed", RX + RW - 136, y, 26, ICE, a * u, { weight: 500 });
-      }
-      y += 46;
+    // two columns: unit tests (three telling lines, big) and the scenarios
+    const TOP = y + 96, LX = 120, LW = 760, RX = 980, RW = 820;
+    const la = at(R.leftAt);
+    let yl = TOP;
+    wrap(R.left.heading, 30, 600, LW).forEach((l) => { text(l, LX, yl, 30, "#FFFFFF", la, { weight: 600 }); yl += 40; });
+    text(R.left.sub, LX, yl + 6, 26, WHITE, la * 0.75, { weight: 400 });
+    yl += 76;
+    R.left.lines.forEach((ln) => { text(ln, LX, yl, 46, ICE, la, { weight: 500, font: MONO }); yl += 62; });
+    const ra = at(R.rightAt);
+    let yr = TOP;
+    text(R.right.heading, RX, yr, 30, "#FFFFFF", ra, { weight: 600 });
+    yr += 40;
+    text(R.right.sub, RX, yr + 6, 24, WHITE, ra * 0.75, { weight: 400 });
+    yr += 66;
+    R.right.rows.forEach((name) => {
+      text(name, RX, yr, 30, WHITE, ra, { weight: 500 });
+      ctx.save(); ctx.globalAlpha = ra; ctx.strokeStyle = ICE; ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      const x0 = RX + RW - 150, y0 = yr - 11;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + 9, y0 + 9); ctx.lineTo(x0 + 26, y0 - 13); ctx.stroke(); ctx.restore();
+      text("passed", RX + RW - 114, yr, 28, ICE, ra, { weight: 600 });
+      yr += 47;
     });
-    text(R.note, W / 2, 1040, 32, WHITE, prog(local, R.noteAt, R.noteAt + 0.4) * fadeOut * 0.9, { weight: 500, align: "center" });
+    text(R.note, W / 2, 1050, 30, WHITE, at(R.noteAt) * 0.9, { weight: 500, align: "center" });
   }
 
   async function appScene(s, local) {
@@ -407,7 +390,7 @@
       caption(c.text, a, c.small, c.side);
     }
     for (const st of s.steps || []) stepCaption(st.text, prog(local, st.at, st.at + 0.3) * (1 - prog(local, st.to - 0.3, st.to)));
-    if (shot.spectator) tag("Spectator view", 64, H - 112, ICE, prog(sl, 0, 0.2));
+    if (shot.spectator) tag("Seen from outside", 64, H - 112, ICE, prog(sl, 0, 0.2));
   }
 
   async function pairScene(s, local, shot, sl) {
@@ -420,7 +403,7 @@
     const rB = { ...rA, dx: x0 + pw + gap };
     await drawShot(shot, sl, rA);
     await drawShot(shot, sl, rB, "-b");
-    tag("Spectator view", rB.dx, y0 - 66, ICE, 1);
+    tag("Seen from outside", rB.dx, y0 - 66, ICE, 1);
     // three lines arrive one at a time and stay
     let y = 820;
     for (const ln of s.lines || []) {

@@ -44,7 +44,7 @@
   },
   {
    "id": "s4",
-   "dur": 13.0,
+   "dur": 13.5,
    "vo": "s04",
    "shots": [
     {
@@ -55,24 +55,24 @@
       0.0
      ],
      "speed": 1,
-     "dur": 3.5,
+     "dur": 4.3,
      "views": [
       [
        0,
-       1.3,
+       1.0,
        0.5,
        0.5
       ],
       [
-       3.5,
-       1.38,
+       4.3,
+       1.06,
        0.5,
        0.52
       ]
      ],
      "events": [
       {
-       "at": 1.95,
+       "at": 2.017,
        "sfx": "impact"
       }
      ],
@@ -86,7 +86,7 @@
       0.0
      ],
      "speed": 1,
-     "dur": 2.0,
+     "dur": 3.1,
      "views": [
       [
        0,
@@ -95,13 +95,13 @@
        0.5
       ],
       [
-       2.0,
-       1.08,
+       3.1,
+       1.06,
        0.5,
        0.55
       ]
      ],
-     "about": "First person from well back: beam, post, column, the three anchor choices."
+     "about": "The view through the glasses: beam, post, column, the three anchor choices."
     },
     {
      "id": "s4-spectator-pick",
@@ -111,7 +111,7 @@
       -2.12
      ],
      "speed": 1,
-     "dur": 3.5,
+     "dur": 3.0,
      "spectator": true,
      "views": [
       [
@@ -121,8 +121,8 @@
        0.4
       ],
       [
-       3.5,
-       1.25,
+       3.0,
+       1.24,
        0.5,
        0.4
       ]
@@ -133,17 +133,17 @@
        "sfx": "select"
       }
      ],
-     "about": "Spectator view: where the wearer stands while the post is picked."
+     "about": "Seen from outside: the wearer stands back while the post is picked."
     },
     {
      "id": "s4-first-person-large",
      "file": "@recording",
      "fileIn": [
       "rope_pick",
-      -2.3
+      -1.0
      ],
      "speed": 1,
-     "dur": 4.0,
+     "dur": 3.1,
      "views": [
       [
        0,
@@ -152,43 +152,75 @@
        0.6
       ],
       [
-       4.0,
+       1.1,
        1.15,
        0.42,
        0.6
+      ],
+      [
+       2.0,
+       1.5,
+       0.6,
+       0.5
+      ],
+      [
+       3.1,
+       1.52,
+       0.6,
+       0.5
       ]
      ],
      "events": [
       {
-       "at": 2.3,
+       "at": 1.0,
        "sfx": "select"
       }
      ],
-     "about": "First person: walking up to the post, the rope picked."
+     "about": "Choosing the rope.",
+     "clip": [
+      0,
+      0,
+      0.915,
+      1
+     ],
+     "timemap": [
+      [
+       0,
+       0
+      ],
+      [
+       1.1,
+       1.1
+      ],
+      [
+       3.1,
+       1.1
+      ]
+     ]
     }
    ],
    "captions": [
     {
-     "text": "On a practice rooftop",
-     "at": 3.8,
-     "to": 5.4
+     "text": "The view through the glasses, practice rooftop",
+     "at": 0.3,
+     "to": 7.3
     }
    ],
    "steps": [
     {
      "text": "For people working near a roof edge",
      "at": 0.3,
-     "to": 3.5
+     "to": 4.3
     },
     {
      "text": "1. Choose what to clip onto",
-     "at": 3.5,
-     "to": 9.0
+     "at": 7.4,
+     "to": 10.4
     },
     {
      "text": "2. Choose the rope",
-     "at": 9.0,
-     "to": 13.0
+     "at": 10.4,
+     "to": 13.5
     }
    ]
   },
@@ -205,7 +237,7 @@
       0.0
      ],
      "speed": 1,
-     "dur": 2.3,
+     "dur": 3.5,
      "views": [
       [
        0,
@@ -225,7 +257,7 @@
        1.7
       ],
       [
-       2.3,
+       3.5,
        1.7
       ]
      ],
@@ -244,7 +276,7 @@
       0.0
      ],
      "speed": 1,
-     "dur": 14.7,
+     "dur": 13.5,
      "timemap": [
       [
        0,
@@ -255,15 +287,15 @@
        1.9
       ],
       [
-       5.93,
+       4.73,
        1.95
       ],
       [
-       6.0,
+       4.8,
        2.03
       ],
       [
-       14.7,
+       13.5,
        10.73
       ]
      ],
@@ -275,19 +307,19 @@
        0.78
       ],
       [
-       5.9,
+       4.7,
        1.18,
        0.5,
        0.78
       ],
       [
-       6.6,
+       5.4,
        1.2,
        0.47,
        0.78
       ],
       [
-       14.7,
+       13.5,
        1.2,
        0.47,
        0.78
@@ -295,19 +327,19 @@
      ],
      "events": [
       {
-       "at": 6.0,
+       "at": 4.8,
        "sfx": "block"
       },
       {
-       "at": 7.45,
+       "at": 6.25,
        "sfx": "block"
       },
       {
-       "at": 8.9,
+       "at": 7.7,
        "sfx": "block"
       },
       {
-       "at": 10.35,
+       "at": 9.15,
        "sfx": "block"
       }
      ],
@@ -316,7 +348,7 @@
    ],
    "captions": [
     {
-     "text": "Worked out live from OSHA's method",
+     "text": "Worked out live with the method of OSHA, the US workplace safety agency",
      "at": 8.0,
      "to": 16.6,
      "small": true
@@ -332,32 +364,32 @@
   },
   {
    "id": "s6",
-   "dur": 12.5,
+   "dur": 17.5,
    "vo": "s06",
    "shots": [
     {
      "id": "s6-try-card",
      "file": "@recording",
      "fileIn": [
-      "try_card",
-      0.0
+      "card_eye",
+      0.3
      ],
      "speed": 1,
-     "dur": 2.5,
+     "dur": 2.2,
      "views": [
       [
        0,
-       1.5,
-       0.42,
-       0.68
+       1.9,
+       0.45,
+       0.33
       ]
      ],
-     "about": "The card's suggestion: 'Try: Overhead beam + Retractable lifeline'.",
+     "about": "The card's suggestion, close: 'Try: Overhead beam + Retractable lifeline'.",
      "clip": [
-      0,
-      0,
-      0.9,
-      1
+      0.04,
+      0.12,
+      0.86,
+      0.6
      ]
     },
     {
@@ -368,7 +400,7 @@
       -1.6
      ],
      "speed": 1,
-     "dur": 2.6,
+     "dur": 2.0,
      "views": [
       [
        0,
@@ -394,7 +426,7 @@
        1.6
       ],
       [
-       2.6,
+       2.0,
        1.6
       ]
      ],
@@ -413,23 +445,27 @@
       0.0
      ],
      "speed": 1,
-     "dur": 7.4,
+     "dur": 7.3,
      "timemap": [
       [
        0,
        0
       ],
       [
-       1.1,
-       0
+       2.5,
+       2.5
       ],
       [
-       2.1,
-       1.0
+       3.2,
+       2.5
       ],
       [
-       7.4,
-       6.3
+       3.21,
+       4.3
+      ],
+      [
+       7.3,
+       8.39
       ]
      ],
      "views": [
@@ -440,19 +476,19 @@
        0.6
       ],
       [
-       2.0,
+       3.2,
        1.3,
        0.45,
        0.6
       ],
       [
-       2.7,
+       3.21,
        1.12,
        0.5,
        0.78
       ],
       [
-       7.4,
+       7.3,
        1.12,
        0.5,
        0.78
@@ -460,18 +496,71 @@
      ],
      "events": [
       {
-       "at": 2.92,
+       "at": 3.777,
        "sfx": "clear"
       }
      ],
      "about": "'Clear / 0.20 m spare', then looking down: the figure green and hanging clear."
+    },
+    {
+     "id": "s6-extra-drop",
+     "file": "@recording",
+     "fileIn": [
+      "drop_list",
+      0.0
+     ],
+     "speed": 1,
+     "dur": 6.0,
+     "timemap": [
+      [
+       0,
+       0
+      ],
+      [
+       1.0,
+       1.0
+      ],
+      [
+       3.0,
+       5.0
+      ],
+      [
+       3.6,
+       6.45
+      ],
+      [
+       6.0,
+       8.85
+      ]
+     ],
+     "clip": [
+      0.03,
+      0.08,
+      0.97,
+      0.62
+     ],
+     "views": [
+      [
+       0,
+       1.45,
+       0.5,
+       0.36
+      ]
+     ],
+     "events": [
+      {
+       "at": 3.6,
+       "sfx": "block"
+      }
+     ],
+     "about": "A changed input: the drop taken from 3.00 to 2.70 m, the answer recalculates: 0.10 m short."
     }
    ],
    "captions": [
     {
      "text": "Recalculated for the new anchor",
-     "at": 8.2,
-     "to": 12.2,
+     "at": 8.6,
+     "to": 11.4,
      "small": true,
      "side": "right"
     }
@@ -480,15 +569,46 @@
     {
      "text": "4. Take the suggested fix",
      "at": 0.0,
-     "to": 12.5
+     "to": 11.5
+    },
+    {
+     "text": "Change the drop: the answer changes",
+     "at": 11.5,
+     "to": 17.5
     }
    ]
   },
   {
    "id": "s7",
-   "dur": 13.5,
+   "dur": 12.0,
    "vo": "s07",
    "shots": [
+    {
+     "id": "s7-spectator",
+     "file": "@recording",
+     "fileIn": [
+      "spec_amber",
+      -2.5
+     ],
+     "speed": 1,
+     "dur": 5.4,
+     "spectator": true,
+     "views": [
+      [
+       0,
+       1.05,
+       0.5,
+       0.5
+      ]
+     ],
+     "events": [
+      {
+       "at": 2.5,
+       "sfx": "warn"
+      }
+     ],
+     "about": "Seen from outside: standing out to the side is fine; a slip swings the figure back into the column."
+    },
     {
      "id": "s7-walk",
      "file": "@recording",
@@ -497,7 +617,7 @@
       0.0
      ],
      "speed": 1,
-     "dur": 4.1,
+     "dur": 2.6,
      "views": [
       [
        0,
@@ -506,59 +626,33 @@
        0.55
       ]
      ],
-     "about": "Walking sideways across the safe area."
-    },
-    {
-     "id": "s7-spectator",
-     "file": "@recording",
-     "fileIn": [
-      "spec_amber",
-      -3.5
-     ],
-     "speed": 1,
-     "dur": 3.8,
-     "spectator": true,
-     "views": [
-      [
-       0,
-       1.0,
-       0.5,
-       0.5
-      ]
-     ],
-     "events": [
-      {
-       "at": 3.5,
-       "sfx": "warn"
-      }
-     ],
-     "about": "Spectator view: the wearer walks toward the column; at the rim the area turns amber."
+     "about": "The safe area along the roof edge."
     },
     {
      "id": "s7-swing",
      "file": "@recording",
      "fileIn": [
       "col_contact",
-      -0.77
+      -1.1
      ],
      "speed": 1,
-     "dur": 5.6,
+     "dur": 4.0,
      "timemap": [
       [
        0,
        0
       ],
       [
-       0.77,
-       0.77
+       1.1,
+       1.1
       ],
       [
        2.6,
-       0.77
+       1.1
       ],
       [
-       5.6,
-       1.82
+       4.0,
+       1.8
       ]
      ],
      "views": [
@@ -569,50 +663,55 @@
        0.8
       ],
       [
-       0.77,
+       1.1,
        1.1,
        0.5,
        0.8
       ],
       [
        2.6,
-       1.18,
+       1.16,
        0.5,
        0.8
       ],
       [
-       5.6,
-       1.2,
+       4.0,
+       1.18,
        0.5,
        0.8
       ]
      ],
      "events": [
       {
-       "at": 0.77,
+       "at": 1.1,
        "sfx": "thud"
       }
      ],
-     "about": "Looking down: the figure swings on its line into the steel column, 'Column strike'."
+     "about": "Looking down: the figure swings into the column, 'Column strike'."
     }
    ],
    "captions": [
     {
+     "text": "Safe while standing. A slip swings you.",
+     "at": 0.4,
+     "to": 5.3
+    },
+    {
      "text": "Swing path from line length and anchor position",
-     "at": 9.0,
-     "to": 13.1,
+     "at": 9.4,
+     "to": 11.8,
      "small": true
     }
    ],
    "silence": [
-    8.75,
-    9.65
+    9.15,
+    10.0
    ],
    "steps": [
     {
      "text": "5. Walk sideways: swing risk",
      "at": 0.0,
-     "to": 13.5
+     "to": 12.0
     }
    ]
   },
@@ -621,21 +720,16 @@
    "dur": 12.5,
    "vo": "s08",
    "results": {
-    "leftAt": 4.2,
-    "rightAt": 7.9,
-    "noteAt": 9.6,
+    "leftAt": 0.9,
+    "rightAt": 1.1,
+    "noteAt": 1.4,
     "left": {
-     "heading": "Fall and swing engine in TypeScript, unit tested against OSHA's method",
-     "sub": "npm test, the end of the run",
+     "heading": "Fall and swing engine in TypeScript, unit tested against the method of OSHA, the US workplace safety agency",
+     "sub": "npm test, 3 Dec 2026",
      "lines": [
       "ℹ tests 94",
-      "ℹ suites 0",
       "ℹ pass 94",
-      "ℹ fail 0",
-      "ℹ cancelled 0",
-      "ℹ skipped 0",
-      "ℹ todo 0",
-      "ℹ duration_ms 341.95225"
+      "ℹ fail 0"
      ]
     },
     "right": {
@@ -653,7 +747,7 @@
     },
     "note": "Simulated practice rooftop, Lens Studio preview",
     "compute": {
-     "at": 3.6,
+     "at": 0.7,
      "heading": "What the Lens works out, live",
      "inputs": [
       "Anchor",
@@ -671,9 +765,15 @@
      ]
     },
     "title": "Built with CLAD and the Lens Studio MCP",
-    "titleAt": 0.4,
+    "titleAt": 0.15,
     "sik": "Spectacles Interaction Kit",
-    "sikAt": 1.8
+    "sikAt": 0.3,
+    "workflow": [
+     "Scene edits and script compiles through the Lens Studio MCP",
+     "Preview captures and runs through the MCP",
+     "Test scenarios run with LEAF"
+    ],
+    "workflowAt": 0.4
    }
   },
   {
@@ -716,7 +816,32 @@
     "spec_amber": 182.0,
     "col_contact": 121.267
    }
+  },
+  "run3-film.mp4": {
+   "_note": "third recording (used from v5). Ignore frames before 26.3 s (stale picture). Anchors measured from frames (events.py, colour counts, 2 fps strips).",
+   "anchors": {
+    "s1_contact": 40.933,
+    "fp_drop": 51.85,
+    "fp_contact": 53.867,
+    "choose_still": 60.0,
+    "post_pick": 67.967,
+    "rope_pick": 72.2,
+    "spec_post_pick": 196.567,
+    "card_eye": 74.3,
+    "lookdown_done": 83.42,
+    "block1": 85.45,
+    "hits_floor": 91.3,
+    "beam_pick": 105.867,
+    "clear_card": 113.3,
+    "green": 118.167,
+    "walk": 129.0,
+    "col_contact": 136.167,
+    "spec_walk_side": 211.73,
+    "spec_amber": 214.233,
+    "drop_list": 175.6,
+    "drop_result": 182.033
+   }
   }
  },
- "recording": "run2-film.mp4"
+ "recording": "run3-film.mp4"
 }

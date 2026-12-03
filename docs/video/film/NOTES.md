@@ -45,3 +45,36 @@ Voice clips s01 to s09 at scene start + 0.3 s. Score: the ElevenLabs piece from 
 Credits: 37,861 remaining at 15:38 (1,089 used in this work: two speech-to-text passes, one 75 s music generation).
 
 Not done (round two, not started): red, green and swing falls full size in both views; shorter motionless spectator moments; larger high-contrast captions; replacing the split-screen recap with real test output and a line saying the rooftop is a simulated practice site; a larger closing disclaimer. Rebuild everything with `./build.sh` (OUTNAME=... for a new file).
+
+## v4 (20:16 IST): `docs/video/render/tether-demo-v4.mp4`
+
+99.0 s, -14.0 LUFS, true peak -1.5 dBFS, no one-frame blips (frame-difference scan). Changes from v3:
+- Scene 4: early payoff (a full-height first-person fall, 4.3 s, with impact) under "For people working near a roof edge" and "The view through the glasses, practice rooftop". The choosing is cut to the new s04 (post pick on "pinch what you'll clip onto", rope step on "then your rope").
+- Numbered step captions 1 to 5 (top left, side space). "Seen from outside" replaces "Spectator view".
+- Scenes 5 and 6 are re-timed to the new s05 and s06. Result cards are held about 3.5 s; the window in the roof is on screen as it is named; the "Try:" card is readable over "Then it suggests a fix". The flashing states ("Checking the change", "Anchor out of reach", "Look down to choose") are cut out.
+- Scene 8 is a typeset proof card: the tools used (CLAD, the Lens Studio MCP, LEAF, SIK), what the Lens computes (inputs to outputs), the verbatim tail of `npm test` (94 of 94, run 3 Dec 20:00), and the 7 scenarios in plain words (7 of 7 passed, 3 Dec 15:37 to 15:43).
+- Captions are larger, never on app text, and OSHA is explained. "Clipped in" is brighter.
+
+## Swapping in a new recording (v5)
+
+1. Put the file in `render/footage/` and set `"recording"` in `timeline.json` to its name.
+2. Add `files.<name>.anchors` with the same names, each measured in the new file. Use `events.py FILE START END` plus a 2 fps strip (`ffmpeg ... fps=2,tile`).
+   - s1_contact: the flash frame where the side-view figure hits the floor.
+   - fp_drop: the start of the first-person drop, after the legs close-up.
+   - fp_contact: the first-person floor flash.
+   - choose_still: still "Step 1 of 2" view.
+   - post_pick: the panel changes to step 2.
+   - rope_pick: the rope button lights.
+   - spec_post_pick: the post picked, seen from outside, about 1.7 s before the spectator rope pick.
+   - card_eye: the "Clearance short" card at eye level, still.
+   - lookdown_done: the window in the roof is first in view, before the first block label.
+   - block1: the first block label appears.
+   - hits_floor: "Hits the floor" appears.
+   - try_card: the beam above the "Clearance short" card, still.
+   - beam_pick: the card changes after the beam pick.
+   - clear_card: "Clear 0.20 m spare" is steady.
+   - green: the first green frame of the figure.
+   - walk: the first-person sideways walk starts.
+   - spec_amber: the area turns amber, seen from outside.
+   - col_contact: the figure first turns red against the column.
+3. Run `./build.sh` (OUTNAME=tether-demo-v5). Check stills at each shot. If the new app places its cards differently, adjust that shot's `views` or `clip`.
