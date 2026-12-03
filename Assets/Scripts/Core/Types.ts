@@ -112,7 +112,7 @@ export type FailureCode =
   | "CLEARANCE_SHORT"
   | "SWING_HAZARD";
 
-/** A failure code, or "CLEAR" when every check passes. Keys messages and spoken phrases. */
+/** A failure code, or "CLEAR" when every check passes. Keys messages, card titles and tones. */
 export type MessageCode = FailureCode | "CLEAR";
 
 /** A wearer position or anchor value is not a finite number (for example lost tracking). */
@@ -207,16 +207,14 @@ export interface Evaluation {
   readonly status: "clear" | "warning";
   /** Failed checks in check order. Empty when clear. */
   readonly failures: readonly Failure[];
-  /** The code that drives the card, the chime and the voice: the first failure, or "CLEAR". */
+  /** The code that drives the card and the tone: the first failure, or "CLEAR". */
   readonly primary: MessageCode;
   /** One short card line per failure, or the single "Clear, x.xx m spare" line. */
   readonly lines: readonly string[];
   /** The first of `lines`. */
   readonly headline: string;
-  /** Key for the spoken phrase (same as `primary`). */
-  readonly spokenKey: MessageCode;
-  /** The spoken phrase, for example "Clearance short". */
-  readonly spoken: string;
+  /** The card title for `primary`, for example "Clearance short". */
+  readonly title: string;
   /** Horizontal distance from the point under the anchor, metres; null when inputs are invalid. */
   readonly r: number | null;
   /** Free-fall check (lanyard only); null when not run. */

@@ -1,111 +1,66 @@
 /**
- * TetherAudio: chimes and the short spoken phrases.
+ * TetherAudio: short generated tones, one per severity.
  *
- * Owns: playing a chime then the phrase for a core message code, and the
- * attention chime for the out-of-view cue. Voice clips are PLACEHOLDERS made
- * with macOS `say`; swap them in the Inspector.
- * Inputs: chime tracks and one voice track per code the brief names.
- * Must not: decide when to speak (TetherMain does), or speak numbers.
+ * Owns: playing the tone for a core message code (clear, a failed check, past
+ * the roof edge) and the caution tone (near the edge, or a hazard out of
+ * view). There is no speech: Lens Studio's Text To Speech is deprecated and its
+ * service did not answer in the preview, so every word and figure is on screen
+ * and nothing depends on sound.
+ * Inputs: one generated track per severity (Assets/GeneratedSFX).
+ * Must not: decide when to sound (TetherMain does), or carry meaning that is
+ * not also on screen.
  */
-import { MessageCode } from "../Core/index";
+import { MessageCode, Severity, severityOf } from "../Core/index";
 
 @component
 export class TetherAudio extends BaseScriptComponent {
-  @ui.label(
-    '<span style="color: #60A5FA;">TetherAudio – chimes and spoken phrases (voice clips are placeholders)</span>',
-  )
+  @ui.label('<span style="color: #60A5FA;">TetherAudio – one short tone per severity</span>')
   @ui.separator
-  @ui.group_start("Chimes")
+  @ui.group_start("Tones")
   @input
-  @hint("Chime before a warning phrase")
-  warningChime: AudioTrackAsset;
-
-  @input
-  @hint('Chime before "Clear"')
+  @hint("Clear: the set-up passes where you stand")
   clearChime: AudioTrackAsset;
 
   @input
-  @hint("Chime with the out-of-view arrow")
+  @hint("Caution: near the roof edge, or a hazard out of view")
   attentionChime: AudioTrackAsset;
-  @ui.group_end
-  @ui.separator
-  @ui.group_start("Voice (placeholders)")
-  @input
-  @hint('"Free fall too long"')
-  voiceFreeFall: AudioTrackAsset;
 
   @input
-  @hint('"Clearance short"')
-  voiceClearanceShort: AudioTrackAsset;
+  @hint("Warning: a check fails")
+  warningChime: AudioTrackAsset;
 
   @input
-  @hint('"Swing hazard"')
-  voiceSwing: AudioTrackAsset;
-
-  @input
-  @hint('"Clear"')
-  voiceClear: AudioTrackAsset;
-
-  @input
-  @hint('"Anchor out of reach"')
-  voiceOutOfReach: AudioTrackAsset;
-
-  @input
-  @hint('"Needs an overhead anchor"')
-  voiceNeedsOverhead: AudioTrackAsset;
+  @hint("Alert: past the roof edge")
+  alertTone: AudioTrackAsset;
   @ui.group_end
   @ui.separator
   @ui.group_start("Settings")
   @input
   @widget(new SliderWidget(0, 1, 0.05))
-  @hint("Chime volume")
-  chimeVolume: number = 0.6;
-
-  @input
-  @widget(new SliderWidget(0, 1, 0.05))
-  @hint("Voice volume")
-  voiceVolume: number = 1.0;
-
-  @input
-  @widget(new SliderWidget(0, 1.5, 0.05))
-  @hint("Delay from the chime to the phrase, seconds")
-  voiceDelayS: number = 0.45;
+  @hint("Volume")
+  volume: number = 0.7;
   @ui.group_end
-  private chime: AudioComponent | null = null;
+  private tone: AudioComponent | null = null;
   private ping: AudioComponent | null = null;
-  private voice: AudioComponent | null = null;
-  private pending: DelayedCallbackEvent | null = null;
-  private pendingTrack: AudioTrackAsset | null = null;
   private lastKey: string = "";
+  private lastTone: string = "";
   private playCount = 0;
 
   onAwake(): void {
-    this.chime = this.sceneObject.createComponent("Component.AudioComponent") as AudioComponent;
+    this.tone = this.sceneObject.createComponent("Component.AudioComponent") as AudioComponent;
     this.ping = this.sceneObject.createComponent("Component.AudioComponent") as AudioComponent;
-    this.voice = this.sceneObject.createComponent("Component.AudioComponent") as AudioComponent;
-    this.pending = this.createEvent("DelayedCallbackEvent") as DelayedCallbackEvent;
-    this.pending.bind(() => {
-      if (this.pendingTrack && this.voice) {
-        this.playTrack(this.voice, this.pendingTrack, this.voiceVolume);
-      }
-    });
   }
 
-  /** Chime + phrase for a core message code. Codes with no clip get the chime only. */
+  /** The tone for a core message code, by its severity. */
   announce(code: MessageCode): void {
     this.lastKey = code;
     this.playCount++;
-    const isClear = code === "CLEAR";
-    this.playTrack(this.chime, isClear ? this.clearChime : this.warningChime, this.chimeVolume);
-    this.pendingTrack = this.voiceFor(code);
-    if (this.pendingTrack && this.pending) {
-      this.pending.reset(this.voiceDelayS);
-    }
+    this.play(this.tone, severityOf(code));
   }
 
-  /** Soft ping for the out-of-view arrow. */
+  /** The caution tone (it does not cut off the tone of a result). */
   attention(): void {
-    this.playTrack(this.ping, this.attentionChime, this.chimeVolume);
+    this.play(this.ping, "caution");
   }
 
   /** For tests: the last code announced and how many announcements so far. */
@@ -117,30 +72,26 @@ export class TetherAudio extends BaseScriptComponent {
     return this.playCount;
   }
 
-  private voiceFor(code: MessageCode): AudioTrackAsset | null {
-    switch (code) {
-      case "FREE_FALL_TOO_LONG":
-        return this.voiceFreeFall;
-      case "CLEARANCE_SHORT":
-        return this.voiceClearanceShort;
-      case "SWING_HAZARD":
-        return this.voiceSwing;
-      case "CLEAR":
-        return this.voiceClear;
-      case "ANCHOR_OUT_OF_REACH":
-        return this.voiceOutOfReach;
-      case "LIFELINE_NEEDS_OVERHEAD_ANCHOR":
-        return this.voiceNeedsOverhead;
-      default:
-        return null;
+  /** For tests: the severity of the last tone started, "" before any. */
+  getLastTone(): string {
+    return this.lastTone;
+  }
+
+  private trackFor(severity: Severity): AudioTrackAsset | null {
+    switch (severity) {
+      case "clear":
+        return this.clearChime;
+      case "caution":
+        return this.attentionChime;
+      case "warning":
+        return this.warningChime;
+      case "alert":
+        return this.alertTone;
     }
   }
 
-  private playTrack(
-    comp: AudioComponent | null,
-    track: AudioTrackAsset | null,
-    volume: number,
-  ): void {
+  private play(comp: AudioComponent | null, severity: Severity): void {
+    const track = this.trackFor(severity);
     if (!comp || !track) {
       return;
     }
@@ -148,7 +99,8 @@ export class TetherAudio extends BaseScriptComponent {
       comp.stop(false);
     }
     comp.audioTrack = track;
-    comp.volume = volume;
+    comp.volume = this.volume;
     comp.play(1);
+    this.lastTone = severity;
   }
 }
