@@ -1,0 +1,484 @@
+{
+ "_about": "The one timeline for picture and sound. Scene starts are the running sum of 'dur', so lengthening a scene or inserting one shifts everything after it, voice and sound included. Voice: vo-draft/<vo>.mp3 at scene start + 0.3 s. Shot, caption and event times are seconds from their scene's start (events: from their shot's start). A shot plays the recording 'file' from 'fileIn' (seconds in that file, measured from its frames with events.py; the file drifts against the Lens clock, so take times in TAKES.md are only a guide) at 'speed'. 'views' are [t, zoom, cx, cy] keys: zoom 1 = whole portrait frame at full height, about 2.05 = full width. A shot whose file is missing shows a marked placeholder. Scenes 1-3 are the approved gate 1; scene 1 uses the real take when present, with the contact frame ('contactFile') landing on 'contactAt'.",
+ "fps": 30,
+ "bpm": 120,
+ "beatZero": 19.98,
+ "scenes": [
+  {
+   "id": "s1",
+   "dur": 4.6,
+   "vo": "s01",
+   "shots": [
+    {
+     "id": "s1-fall",
+     "file": "run2-film.mp4",
+     "contactFile": 30.8,
+     "contactAt": 3.2,
+     "speed": 1,
+     "dur": 4.6,
+     "spectator": true,
+     "views": [
+      [
+       0,
+       1.0,
+       0.5,
+       0.5
+      ]
+     ],
+     "about": "Side spectator view: a moment on the roof edge, the figure drops and hits the level below."
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "dur": 13,
+   "vo": "s02"
+  },
+  {
+   "id": "s3",
+   "dur": 5,
+   "vo": "s03"
+  },
+  {
+   "id": "s4",
+   "dur": 12,
+   "vo": "s04",
+   "shots": [
+    {
+     "id": "s4-first-person",
+     "file": "run2-film.mp4",
+     "fileIn": 52.4,
+     "speed": 1,
+     "dur": 4.0,
+     "views": [
+      [
+       0,
+       1.0,
+       0.5,
+       0.5
+      ],
+      [
+       1.2,
+       1.0,
+       0.5,
+       0.5
+      ],
+      [
+       4.0,
+       1.2,
+       0.5,
+       0.6
+      ]
+     ],
+     "about": "First person, from well back: the beam with its lifeline, the post, the column, the three anchor choices."
+    },
+    {
+     "id": "s4-spectator-pick",
+     "file": "run2-film.mp4",
+     "fileIn": 161.18,
+     "speed": 1,
+     "dur": 3.6,
+     "spectator": true,
+     "views": [
+      [
+       0,
+       1.3,
+       0.5,
+       0.36
+      ],
+      [
+       3.6,
+       1.36,
+       0.5,
+       0.36
+      ]
+     ],
+     "events": [
+      {
+       "at": 2.12,
+       "sfx": "select"
+      }
+     ],
+     "about": "Spectator view: where the wearer stands while a pinch picks the post."
+    },
+    {
+     "id": "s4-first-person-large",
+     "file": "run2-film.mp4",
+     "fileIn": 58.73,
+     "speed": 1,
+     "dur": 4.4,
+     "views": [
+      [
+       0,
+       1.18,
+       0.42,
+       0.6
+      ],
+      [
+       1.8,
+       1.18,
+       0.42,
+       0.6
+      ],
+      [
+       3.0,
+       1.4,
+       0.42,
+       0.5
+      ],
+      [
+       4.4,
+       1.42,
+       0.42,
+       0.5
+      ]
+     ],
+     "events": [
+      {
+       "at": 3.8,
+       "sfx": "select"
+      }
+     ],
+     "about": "Back to first person, large: walking up to the post, the rope picked.",
+     "clipX": [
+      0.0,
+      0.85
+     ]
+    }
+   ],
+   "captions": [
+    {
+     "text": "On a practice rooftop",
+     "at": 0.4,
+     "to": 3.7
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "dur": 16,
+   "vo": "s05",
+   "shots": [
+    {
+     "id": "s5-look-down",
+     "file": "run2-film.mp4",
+     "fileIn": 69.5,
+     "speed": 1,
+     "dur": 16,
+     "views": [
+      [
+       0,
+       1.6,
+       0.5,
+       0.33
+      ],
+      [
+       2.3,
+       1.6,
+       0.5,
+       0.33
+      ],
+      [
+       3.6,
+       1.05,
+       0.5,
+       0.5
+      ],
+      [
+       5.4,
+       1.05,
+       0.5,
+       0.5
+      ],
+      [
+       6.1,
+       1.3,
+       0.45,
+       0.58
+      ],
+      [
+       11.8,
+       1.3,
+       0.45,
+       0.58
+      ],
+      [
+       12.6,
+       1.26,
+       0.5,
+       0.52
+      ]
+     ],
+     "events": [
+      {
+       "at": 6.53,
+       "sfx": "block"
+      },
+      {
+       "at": 7.97,
+       "sfx": "block"
+      },
+      {
+       "at": 9.42,
+       "sfx": "block"
+      },
+      {
+       "at": 10.87,
+       "sfx": "block"
+      }
+     ],
+     "about": "Looking down: the controls leave, the life-size figure below the cut-away edge, the measure building block by block, 'Hits the floor'."
+    }
+   ],
+   "captions": [
+    {
+     "text": "Worked out live from OSHA's method",
+     "at": 6.3,
+     "to": 15.4,
+     "small": true
+    }
+   ]
+  },
+  {
+   "id": "s6",
+   "dur": 11,
+   "vo": "s06",
+   "shots": [
+    {
+     "id": "s6-look-up",
+     "file": "run2-film.mp4",
+     "fileIn": 93.7,
+     "speed": 1,
+     "dur": 2.4,
+     "views": [
+      [
+       0,
+       2.2,
+       0.55,
+       0.2
+      ]
+     ],
+     "events": [
+      {
+       "at": 2.38,
+       "sfx": "select"
+      }
+     ],
+     "about": "Looking up at the steel beam with its line; a pinch picks it."
+    },
+    {
+     "id": "s6-look-down-clear",
+     "file": "run2-film.mp4",
+     "fileIn": 99.25,
+     "speed": 1,
+     "dur": 8.6,
+     "views": [
+      [
+       0,
+       1.4,
+       0.5,
+       0.45
+      ],
+      [
+       1.6,
+       1.4,
+       0.5,
+       0.45
+      ],
+      [
+       2.4,
+       1.15,
+       0.5,
+       0.75
+      ]
+     ],
+     "events": [
+      {
+       "at": 2.82,
+       "sfx": "clear"
+      }
+     ],
+     "about": "Checking the change, then looking down: a shorter measure, the figure green and hanging clear."
+    }
+   ],
+   "captions": [
+    {
+     "text": "Recalculated for the new anchor",
+     "at": 5.6,
+     "to": 10.6,
+     "small": true,
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "id": "s7",
+   "dur": 13.5,
+   "vo": "s07",
+   "shots": [
+    {
+     "id": "s7-walk",
+     "file": "run2-film.mp4",
+     "fileIn": 112.4,
+     "speed": 1,
+     "dur": 4.1,
+     "views": [
+      [
+       0,
+       1.3,
+       0.5,
+       0.55
+      ]
+     ],
+     "about": "Walking sideways across the safe area along the roof edge."
+    },
+    {
+     "id": "s7-spectator",
+     "file": "run2-film.mp4",
+     "fileIn": 178.5,
+     "speed": 1,
+     "dur": 3.8,
+     "spectator": true,
+     "views": [
+      [
+       0,
+       1.3,
+       0.5,
+       0.4
+      ]
+     ],
+     "events": [
+      {
+       "at": 3.0,
+       "sfx": "warn"
+      }
+     ],
+     "about": "Spectator view: the wearer walks toward the column; at the rim the area turns amber."
+    },
+    {
+     "id": "s7-swing",
+     "file": "run2-film.mp4",
+     "fileIn": 119.27,
+     "speed": 1,
+     "dur": 5.6,
+     "views": [
+      [
+       0,
+       1.1,
+       0.5,
+       0.8
+      ],
+      [
+       2.0,
+       1.1,
+       0.5,
+       0.8
+      ],
+      [
+       3.8,
+       1.2,
+       0.5,
+       0.8
+      ],
+      [
+       5.6,
+       1.22,
+       0.5,
+       0.8
+      ]
+     ],
+     "events": [
+      {
+       "at": 2.0,
+       "sfx": "thud"
+      }
+     ],
+     "about": "Looking down: the figure swings on its line into the steel column, 'Column strike'.",
+     "timemap": [
+      [
+       0,
+       0
+      ],
+      [
+       2.0,
+       2.0
+      ],
+      [
+       3.8,
+       2.0
+      ],
+      [
+       5.6,
+       2.9
+      ]
+     ]
+    }
+   ],
+   "captions": [
+    {
+     "text": "Swing path from line length and anchor position",
+     "at": 10.3,
+     "to": 13.1,
+     "small": true
+    }
+   ],
+   "silence": [
+    10.4,
+    11.3
+   ]
+  },
+  {
+   "id": "s8",
+   "dur": 12.5,
+   "vo": "s08",
+   "shots": [
+    {
+     "id": "s8-replay",
+     "file": "work:replay-first.mp4",
+     "file2": "work:replay-spectator.mp4",
+     "rel": 0,
+     "rel2": 0,
+     "speed": 1,
+     "dur": 12.5,
+     "layout": "pair",
+     "about": "A quick replay of the same run: first person and spectator side by side."
+    }
+   ],
+   "lines": [
+    {
+     "text": "Fall and swing engine in TypeScript, unit tested against OSHA's method",
+     "at": 0.8
+    },
+    {
+     "text": "Spectacles Interaction Kit, see-through drawing",
+     "at": 3.0
+    },
+    {
+     "text": "Lens Studio test scenarios: 7 of 7 passing",
+     "at": 5.0
+    }
+   ]
+  },
+  {
+   "id": "s9",
+   "dur": 7.4,
+   "vo": "s09"
+  }
+ ],
+ "files": {
+  "run1-film.mp4": {
+   "_note": "first recording; take starts = run time + 14.43 s (measured: drop frame 27.93 s)",
+   "scene1-fall-outside": 26.43,
+   "scene1-fall": 39.43,
+   "scene4-choose": 52.43,
+   "scene5-look-down": 71.43,
+   "scene6-beam": 93.93,
+   "scene7-walk-and-swing": 113.93,
+   "extra-rope": 134.43,
+   "extra-edge": 148.43
+  },
+  "run2-film.mp4": {
+   "_note": "second recording (used). Measured: drop 28.47, contact flash 30.800; post ring 56.43, post picked 57.90, rope picked 62.53; blocks 76.03, 77.47 (+1.45 each), Hits the floor 81.87; beam targeted 94.5, beam picked (card) 96.167, Checking the change 99.233, green figure 102.07; first-person column contacts 121.267, 123.600, 125.933; spectator rope pick 165.000, spectator amber about 182.0"
+  }
+ }
+}

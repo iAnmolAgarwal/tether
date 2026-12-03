@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>frame sheet</title></head>
+<body style="margin:0;background:#111">
+<canvas id="c"></canvas>
+<script>
+// Frame sheet: one thumbnail per listed time with its timecode. Frames are extracted by build.sh into SHEET_DIR.
+const q = new URLSearchParams(location.search);
+const dir = q.get('dir'), times = (q.get('times') || '').split(',').map(Number), cols = +(q.get('cols') || 6);
+const TW = 480, TH = 270, PAD = 10, LAB = 40;
+const c = document.getElementById('c'), x = c.getContext('2d');
+const rows = Math.ceil(times.length / cols);
+c.width = cols * (TW + PAD) + PAD; c.height = rows * (TH + LAB + PAD) + PAD;
+const tc = t => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(1).padStart(4, '0')}`; };
+window.FILM = { ready: false, info: () => ({ fps: 30, duration: 1 }), frame: () => c.toDataURL('image/jpeg', 0.9) };
+Promise.all(times.map((t, i) => new Promise(r => { const im = new Image(); im.onload = () => r(im); im.src = `${dir}/f${String(i).padStart(3, '0')}.jpg`; })))
+  .then(ims => {
+    x.fillStyle = '#111'; x.fillRect(0, 0, c.width, c.height);
+    ims.forEach((im, i) => {
+      const cx = PAD + (i % cols) * (TW + PAD), cy = PAD + Math.floor(i / cols) * (TH + LAB + PAD);
+      x.drawImage(im, cx, cy + LAB, TW, TH);
+      x.fillStyle = '#F4F7FA'; x.font = '600 24px "DM Sans", sans-serif'; x.textBaseline = 'middle';
+      x.fillText(tc(times[i]), cx + 4, cy + LAB / 2);
+    });
+    window.FILM.ready = true;
+  });
+</script></body></html>
