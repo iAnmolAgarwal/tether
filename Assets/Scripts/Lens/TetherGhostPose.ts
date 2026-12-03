@@ -2,7 +2,8 @@
  * TetherGhostPose: where the joints of the full-size worker are. Plain
  * TypeScript, no scene and no Lens types, so it is unit tested in Node.
  *
- * Owns: two believable postures built from the dorsal D-ring downwards.
+ * Owns: three believable postures built from the dorsal D-ring downwards.
+ * "stand": upright on a level, arms by the sides (the wearer seen from outside).
  * "hang": suspended in a harness, leaning forward, arms loose, legs dangling
  * behind the line of the rope. "strike": meeting the level below, pitched
  * forward, arms thrown out, knees buckling; the less room there is between the
@@ -20,7 +21,7 @@ export interface Joint {
   f: number;
 }
 
-export type PoseKind = "hang" | "strike";
+export type PoseKind = "hang" | "strike" | "stand";
 
 /** The D-ring above the soles, standing or hanging, cm. */
 export const HANG_DROP_CM = 152;
@@ -125,9 +126,10 @@ const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 export function ghostPose(kind: PoseKind, drop: number): GhostPose {
   const room = Math.max(MIN_DROP_CM, Math.min(HANG_DROP_CM, drop));
   const strike = kind === "strike";
+  const stand = kind === "stand";
   // 0 while it still has room to crouch, 1 lying on the level.
   const flat = Math.max(0, Math.min(1, (100 - room) / (100 - MIN_DROP_CM)));
-  const lean = ((strike ? mix(44, 82, flat) : 30) * Math.PI) / 180;
+  const lean = ((strike ? mix(44, 82, flat) : stand ? 4 : 30) * Math.PI) / 180;
   const headLean = lean * (strike ? 0.75 : 0.55);
   const floor = -room;
   const clear = (j: Joint, radius: number): Joint => ({
@@ -144,14 +146,18 @@ export function ghostPose(kind: PoseKind, drop: number): GhostPose {
     const from = shoulders[s < 0 ? 0 : 1];
     const j = strike
       ? along(from, s * 0.82, -0.55, 0.15, UPPER_ARM_CM)
-      : along(from, s * 0.55, -0.82, 0.12, UPPER_ARM_CM);
+      : stand
+        ? along(from, s * 0.16, -0.98, 0, UPPER_ARM_CM)
+        : along(from, s * 0.55, -0.82, 0.12, UPPER_ARM_CM);
     return clear(j, 4.5);
   });
   const wrists = side((s) => {
     const from = elbows[s < 0 ? 0 : 1];
     const j = strike
       ? along(from, s * 0.4, -0.72, 0.56, FOREARM_CM)
-      : along(from, s * 0.16, -0.7, 0.7, FOREARM_CM);
+      : stand
+        ? along(from, s * 0.05, -0.99, 0.12, FOREARM_CM)
+        : along(from, s * 0.16, -0.7, 0.7, FOREARM_CM);
     return clear(j, 3.6);
   });
   const hands = side((s) => {
@@ -162,16 +168,16 @@ export function ghostPose(kind: PoseKind, drop: number): GhostPose {
   });
   const hips = side((s) => clear(onSpine(lean, HIP_T, SPINE_F_CM, s * HIP_HALF), 10));
   // The boot hangs toe down in the air and lies nearly flat on the level.
-  const toeDrop = strike ? 2 : 9;
-  const toeReach = strike ? 17 : 12;
+  const toeDrop = strike || stand ? 2 : 9;
+  const toeReach = strike || stand ? 17 : 12;
   const ankleY = floor + BOOT_R + toeDrop;
   const legs = side((s) => {
     const hip = hips[s < 0 ? 0 : 1];
     // Landing, the feet splay and the knees break forward and out.
     const foot: Joint = {
-      x: s * (strike ? 27 : 19),
+      x: s * (strike ? 27 : stand ? 12 : 19),
       y: ankleY,
-      f: hip.f + (strike ? mix(-12, -66, flat) : -13),
+      f: hip.f + (strike ? mix(-12, -66, flat) : stand ? 0 : -13),
     };
     const pole: Joint = strike
       ? { x: s * 0.85, y: flat, f: 1 - 0.8 * flat }

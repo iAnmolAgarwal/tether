@@ -91,6 +91,7 @@ import { GhostOutcome, TetherLifeFigure } from "./TetherLifeFigure";
 import { TetherHeadline } from "./TetherHeadline";
 import { TetherCutaway } from "./TetherCutaway";
 import { FilmHost, TetherFilm } from "./TetherFilm";
+import { TetherStander } from "./TetherStander";
 import { TetherAudio } from "./TetherAudio";
 import { TetherOffscreenCue } from "./TetherOffscreenCue";
 import { TetherDebugPose } from "./TetherDebugPose";
@@ -326,6 +327,11 @@ export class TetherMain extends BaseScriptComponent {
   private headline: TetherHeadline | null = null;
   private cutaway: TetherCutaway | null = null;
   private film: TetherFilm | null = null;
+  private stander: TetherStander | null = null;
+  /** What the film is pointing at, for a view from outside where the buttons are not drawn. */
+  private filmTarget: DemoAnchor | null = null;
+  /** The film shows this take with no interface at all. */
+  private filmQuiet = false;
   private measuredDeckM: number | null = null;
   private pages: SourcesPage[] = [];
   private page = 0;
@@ -630,7 +636,7 @@ export class TetherMain extends BaseScriptComponent {
     }
     const run = this.debugPose ? this.debugPose.getFilm() : null;
     if (run && this.lifeFigure) {
-      this.film = new TetherFilm(this.filmHost(), run.from, run.hold);
+      this.film = new TetherFilm(this.filmHost(), run.from, run.hold, run.outside);
     }
     if (this.debugStartDropM > 0) {
       this.selection.deckHeightM = this.debugStartDropM;
@@ -676,15 +682,28 @@ export class TetherMain extends BaseScriptComponent {
         if (this.rail) this.rail.debugOpen(row);
       },
       target: (choice) => {
+        this.filmTarget =
+          choice === "FOOT" || choice === "POST" || choice === "BEAM" ? choice : null;
         if (this.rail) this.rail.debugHover(choice);
       },
       showInterface: (on) => {
+        this.filmQuiet = !on;
         if (this.hudFollow) this.hudFollow.getSceneObject().enabled = on;
         if (this.cue) this.cue.getSceneObject().enabled = on;
       },
       figure: this.lifeFigure,
       log: (message) => print("[TETHER FILM] " + message),
     };
+  }
+
+  /** The wearer's own figure, only in the film's views from outside. */
+  private updateStander(): void {
+    const on = this.film !== null && this.spectatorShown && this.film.drawsWearer();
+    if (!this.stander) {
+      if (!on || !this.site || !this.site.unlitMaterial) return;
+      this.stander = new TetherStander(this.siteRoot, this.site.unlitMaterial);
+    }
+    this.stander.update(on, this.wearer, this.debugPose ? this.debugPose.wearerYawDeg() : 0);
   }
 
   /** The window in the roof under a watched fall (and where the film holds it open). */
@@ -895,6 +914,10 @@ export class TetherMain extends BaseScriptComponent {
     const camT = this.cameraObject.getTransform();
     this.wearer = override ? override : worldToDeck(this.siteRoot, camT.getWorldPosition());
     this.updateSpectator();
+    if (this.filmQuiet) {
+      if (this.hudFollow) this.hudFollow.getSceneObject().enabled = false;
+      if (this.cue) this.cue.getSceneObject().enabled = false;
+    }
     this.applyDebugThen();
     this.updateLookingOver(camT.forward.uniformScale(-1));
     const past = this.readEdge(camT);
@@ -1099,9 +1122,12 @@ export class TetherMain extends BaseScriptComponent {
     const outOfReach =
       this.lastEval !== null &&
       this.lastEval.failures.some((f) => f.code === "ANCHOR_OUT_OF_REACH");
+    // Seen from outside with the wearer drawn, the line lands on the D-ring on their back.
+    const drawn = this.film !== null && this.spectatorShown && this.film.drawsWearer();
+    const harness = drawn ? resolveSettings().dRingHeight : HARNESS_HEIGHT_M;
     this.zoneLine.setTether(
       this.site.getAnchorLocal(anchor),
-      deckToLocal(this.wearer, HARNESS_HEIGHT_M),
+      deckToLocal(this.wearer, harness),
       worldToLocal(this.siteRoot, camT.getWorldPosition()),
       outOfReach,
       this.behindFromSite(camT),
@@ -1133,6 +1159,7 @@ export class TetherMain extends BaseScriptComponent {
     this.updateConsole(camT);
     this.updateTether(camT);
     this.updateCutaway();
+    this.updateStander();
     this.updateEdgeAlert(camT);
     this.updateHeadline(camT);
     if (this.site) {
@@ -1140,7 +1167,8 @@ export class TetherMain extends BaseScriptComponent {
       // Ring labels name the options during set-up (all three, wherever they are in view).
       const guide = this.rail ? this.rail.isConsoleShowing() : false;
       this.updateGlanceCue(camT, guide);
-      this.site.setHoveredAnchor(this.rail ? this.rail.getHoveredAnchor() : null);
+      const pointed = this.rail ? this.rail.getHoveredAnchor() : null;
+      this.site.setHoveredAnchor(this.spectatorShown ? this.filmTarget : pointed);
       this.updateRingHints(camT);
       this.updateSiteOutlines(eye);
       this.site.updateLabels(
@@ -1469,7 +1497,8 @@ export class TetherMain extends BaseScriptComponent {
     const obstacle = ev && ev.primary !== "BEYOND_EDGE" ? ev.hazardObstacle : null;
     if (this.site) {
       // Watched, the ghost draws its own quiet column.
-      this.site.setColumnHighlight(obstacle !== null && !this.watchingGhost());
+      const filmed = this.film !== null && this.spectatorShown;
+      this.site.setColumnHighlight(obstacle !== null && !this.watchingGhost() && !filmed);
     }
     if (!this.cue) {
       return;

@@ -40,6 +40,7 @@ export interface CapturePreset {
 const PRESETS: { [name: string]: CapturePreset } = {
   // The film run for the demo video (TetherFilm moves the head from here).
   film: { x: -0.3, y: 1.65, yaw: 8, pitch: 54 },
+  "film-outside": { x: 0.25, y: 1.6, yaw: 0, pitch: 20 },
   start: { x: 0, y: EDITOR_ROOF.startBackM, yaw: 0, pitch: 0 },
   yaw25: { x: 0, y: 0.5, yaw: 25, pitch: 10 },
   yawL45: { x: 0, y: 0.5, yaw: -45, pitch: 0 },
@@ -356,12 +357,13 @@ export class TetherDebugPose extends BaseScriptComponent {
     return p === undefined ? null : p;
   }
 
-  /** For "film" the whole run; for "film@23" from that second and held there; else null. */
-  getFilm(): { from: number; hold: number } | null {
+  /** For "film" or "film-outside" the whole run; with "@23" from that second and held there. */
+  getFilm(): { from: number; hold: number; outside: boolean } | null {
     const [name, at] = this.preset.split("@");
-    if (name !== "film") return null;
+    if (name !== "film" && name !== "film-outside") return null;
     const t = at === undefined ? NaN : parseFloat(at);
-    return Number.isFinite(t) ? { from: t, hold: t } : { from: 0, hold: Infinity };
+    const span = Number.isFinite(t) ? { from: t, hold: t } : { from: 0, hold: Infinity };
+    return { ...span, outside: name === "film-outside" };
   }
 
   onAwake(): void {
@@ -398,6 +400,11 @@ export class TetherDebugPose extends BaseScriptComponent {
     this.pitchDownDeg = pitchDownDeg;
     this.overridePose = true;
     this.apply();
+  }
+
+  /** The wearer's heading, degrees (their own, also while the camera stands apart). */
+  wearerYawDeg(): number {
+    return this.yawDeg;
   }
 
   /** Film: the camera stands apart at `view` while the wearer stays; null hands it to the head. */

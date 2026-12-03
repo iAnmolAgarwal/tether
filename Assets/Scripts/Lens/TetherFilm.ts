@@ -1,8 +1,9 @@
 /**
  * TetherFilm: the one repeatable run that records the app footage for the demo
  * video (docs/video/STORYLINE.md). Plain class, driven by TetherMain, and only
- * when the debug preset is "film" (add "@<seconds>" to stage one moment of the
- * run); the saved scene never starts it.
+ * when the debug preset is "film" or "film-outside" (scenes 4 and 7 seen from
+ * outside, the wearer drawn); add "@<seconds>" to stage one moment of a run.
+ * The saved scene never starts it.
  *
  * Owns: the takes, one after another: for each its opening (set up at a cut),
  * the head's path, the picks a pinch would make, what is targeted and, for the
@@ -79,6 +80,11 @@ const NEARING_TO: Pose = [0, 0.4, 0, 30];
 /** Watching the figure at the edge, before the eyes follow it down. */
 const EDGE_UP: Pose = [-0.3, 1.65, 8, 30];
 /** Beside the fall and a little out from the roof: the edge, the whole drop and the level below. */
+/** Behind the wearer and to one side: the post, the wearer, the edge and the level below. */
+const BEHIND_PICK: Outside = { x: -2.8, y: 4.45, h: 3.25, yaw: 37, pitch: 35 };
+/** Behind and further left, for the walk towards the column and the swing into it. */
+const BEHIND_SWING: Outside = { x: -3.05, y: 3.95, h: 3.35, yaw: 44, pitch: 34 };
+const PICKING: Pose = [0.25, 1.6, 0, 20];
 const BESIDE_FALL: Outside = { x: -6.3, y: -4.8, h: 0.25, yaw: 126, pitch: 6 };
 
 export class TetherFilm {
@@ -88,6 +94,8 @@ export class TetherFilm {
   private next = 0;
   /** A pick makes the Lens re-read itself at once, which would run this again inside a cue. */
   private running = false;
+  /** The id of the take on now. */
+  private current = "";
   private cutawayHeld = false;
   /** Feet depth at the end of the post's fall, to lift from when the beam clears it. */
   private postFeet = 0;
@@ -96,9 +104,10 @@ export class TetherFilm {
     private readonly host: FilmHost,
     from: number,
     private readonly hold: number,
+    outside: boolean,
   ) {
     let start = LEAD_IN;
-    for (const take of this.takes()) {
+    for (const take of outside ? this.outsideTakes() : [...this.takes(), ...this.outsideTakes()]) {
       const opens = start === LEAD_IN ? 0 : start - STILL;
       const at = start;
       this.starts.push({ take, start });
@@ -119,7 +128,7 @@ export class TetherFilm {
 
   /** True while a view from outside includes the wearer's own figure. */
   drawsWearer(): boolean {
-    return false;
+    return this.current.indexOf("spectator") === 0;
   }
 
   /** True while the roof's window is held open without the fall being watched. */
@@ -148,12 +157,70 @@ export class TetherFilm {
     for (const s of this.starts) {
       if (t >= s.start - STILL) on = s;
     }
+    this.current = on.take.id;
     const p = poseAt(on.take.path, t - on.start);
     this.host.stand(p[0], p[1], p[2], p[3]);
   }
 
   private at(t: number, run: () => void): void {
     this.cues.push({ t, run });
+  }
+
+  /** Scenes 4 and 7 again from outside, the wearer standing where the core has them. */
+  private outsideTakes(): Take[] {
+    const h = this.host;
+    const f = h.figure;
+    const show = (): void => f.stage({ hidden: false, blocks: null, words: true });
+    const away = (): void => f.stage({ hidden: true, blocks: null, words: true });
+    return [
+      {
+        id: "spectator-scene4-pick",
+        length: 12,
+        open: () => {
+          h.watchFrom(BEHIND_PICK);
+          h.showInterface(false);
+          show();
+          h.startOver();
+          this.cutawayHeld = false;
+        },
+        path: [[0, PICKING]],
+        cues: [
+          [2, () => h.target("POST")],
+          [
+            3.8,
+            () => {
+              h.target(null);
+              h.pickAnchor("POST");
+            },
+          ],
+          [
+            5.5,
+            () => {
+              h.pickRope("LANYARD");
+              this.cutawayHeld = true;
+            },
+          ],
+        ],
+      },
+      {
+        id: "spectator-scene7-swing",
+        length: 13,
+        open: () => {
+          h.watchFrom(BEHIND_SWING);
+          h.startOver();
+          h.pickAnchor("BEAM");
+          h.pickRope("LIFELINE");
+          away();
+          this.cutawayHeld = true;
+        },
+        path: [
+          [0, WALK_FROM],
+          [1.5, WALK_FROM],
+          [6.5, WALK_TO],
+        ],
+        cues: [[5.4, show]],
+      },
+    ];
   }
 
   /** One telling of the opening fall: the figure up at the edge, the drop, the strike, a hold. */
