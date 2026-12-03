@@ -492,11 +492,14 @@ export class SwingMarks {
       return [];
     }
     const out: Box[] = [];
-    for (let k = 0; k < 8; k++) {
-      const ends = [k / 8, (k + 1) / 8].map((f) =>
-        seenFrom(head, p.foot.add(new vec3(0, -p.depth * f, 0))),
-      );
-      out.push(boxAround(ends, p.radius / ends[0].z));
+    // Below the deck and above it.
+    for (const reach of [-p.depth, p.above]) {
+      for (let k = 0; k < 8; k++) {
+        const ends = [k / 8, (k + 1) / 8].map((f) =>
+          seenFrom(head, p.foot.add(new vec3(0, reach * f, 0))),
+        );
+        if (ends.every((q) => q.z > 20)) out.push(boxAround(ends, p.radius / ends[0].z));
+      }
     }
     return out;
   }
