@@ -81,6 +81,9 @@ const STEEP_FARTHER_CM = 35;
 const LADDER_FLIP = 0.07;
 /** The drawn figure's half width, so its side meets the column's face, metres. */
 const HALF_BODY_M = 0.3;
+/** The whole rope is drawn in lengths of about this, cm, up to this many. */
+const ROPE_PIECE_CM = 8;
+const ROPE_SEGMENTS = 48;
 /** The length of rope left into the D-ring while the ghost is watched, cm. */
 const STUB_CM = 60;
 /** The stub's far end is this share of its width at the ring. */
@@ -177,6 +180,7 @@ export class TetherLifeFigure extends BaseScriptComponent {
   /** Points of the result the wearer may be looking at, local cm; they do not move with the fall. */
   private focus: vec3[] = [];
   private watched = false;
+  private behind: ((p: vec3) => boolean) | null = null;
   private hang: GhostPose = ghostPose("hang", HANG_DROP_CM);
   private landed: GhostPose | null = null;
   /** The side of the screen the ladder stands on: 1 right of the ghost, -1 left. */
@@ -268,6 +272,11 @@ export class TetherLifeFigure extends BaseScriptComponent {
     return this.visible;
   }
 
+  /** Says which points (SiteRoot-local) lie behind the interface: no rope is drawn there. */
+  setBehind(behind: (p: vec3) => boolean): void {
+    this.behind = behind;
+  }
+
   /** Steps the ghost aside (measuring, sources open) without changing whether it is shown. */
   setHeld(held: boolean): void {
     if (held === this.held) {
@@ -342,7 +351,7 @@ export class TetherLifeFigure extends BaseScriptComponent {
       stub: number,
       order: number,
     ): RenderMeshVisual => {
-      const set = new SegmentSet(2);
+      const set = new SegmentSet(ROPE_SEGMENTS);
       const rmv = showMesh(child(this.root!, name), set.getMesh(), tint.material);
       rmv.setRenderOrder(order);
       this.rope.push({ set, tint, width, stub });
@@ -727,7 +736,9 @@ export class TetherLifeFigure extends BaseScriptComponent {
     const length = along.length;
     const stub = this.watched && length > STUB_CM;
     const from = stub ? this.dRingAt.add(along.uniformScale(STUB_CM / length)) : this.anchorLocal;
-    const parts = splitAroundPoint(from, this.dRingAt, eye, this.eyeClearanceCm);
+    const parts = stub
+      ? splitAroundPoint(from, this.dRingAt, eye, this.eyeClearanceCm)
+      : this.clearRope(from, this.dRingAt, eye);
     if (this.ropeVisual && this.stubEdge && this.body) {
       // The stub is drawn over the back, into the ring.
       this.stubEdge.rmv.setRenderOrder(this.body.ringOrder - 1);
@@ -735,7 +746,7 @@ export class TetherLifeFigure extends BaseScriptComponent {
     }
     const none = vec3.zero();
     for (const r of this.rope) {
-      for (let k = 0; k < 2; k++) {
+      for (let k = 0; k < ROPE_SEGMENTS; k++) {
         const p = k < parts.length ? parts[k] : null;
         const width = p ? (stub ? r.stub : r.width) : 0;
         // The stub thins away from the ring, so its cut end does not read as a post.
@@ -743,5 +754,23 @@ export class TetherLifeFigure extends BaseScriptComponent {
       }
       r.set.commit();
     }
+  }
+
+  /** The whole rope in short lengths, leaving out any near the eyes or behind the interface. */
+  private clearRope(a: vec3, b: vec3, eye: vec3 | null): [vec3, vec3][] {
+    const n = Math.max(1, Math.min(ROPE_SEGMENTS - 2, Math.ceil(a.distance(b) / ROPE_PIECE_CM)));
+    const out: [vec3, vec3][] = [];
+    for (let i = 0; i < n; i++) {
+      const parts = splitAroundPoint(
+        vec3.lerp(a, b, i / n),
+        vec3.lerp(a, b, (i + 1) / n),
+        eye,
+        this.eyeClearanceCm,
+      );
+      for (const p of parts) {
+        if (!this.behind || !this.behind(vec3.lerp(p[0], p[1], 0.5))) out.push(p);
+      }
+    }
+    return out;
   }
 }

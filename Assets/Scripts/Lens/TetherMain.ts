@@ -980,6 +980,7 @@ export class TetherMain extends BaseScriptComponent {
     }
     this.zoneLine.setOnDeck(this.onSlab);
     this.zoneLine.setGhostWatched(this.watchingGhost());
+    if (this.lifeFigure) this.lifeFigure.setBehind(this.behindFromSite(camT));
     const anchor = this.selection.anchor;
     if (!this.setup || !anchor || !this.site || !Number.isFinite(this.wearer.x)) {
       this.zoneLine.hideTether();
@@ -993,7 +994,15 @@ export class TetherMain extends BaseScriptComponent {
       deckToLocal(this.wearer, HARNESS_HEIGHT_M),
       worldToLocal(this.siteRoot, camT.getWorldPosition()),
       outOfReach,
+      this.behindFromSite(camT),
     );
+  }
+
+  /** Whether a SiteRoot-local point lies behind the interface as the eyes see it (no rope there). */
+  private behindFromSite(camT: Transform): (local: vec3) => boolean {
+    const eye = camT.getWorldPosition();
+    const toWorld = this.siteRoot.getTransform().getWorldTransform();
+    return (local: vec3) => this.behindInterface(eye, toWorld.multiplyPoint(local));
   }
 
   /** Who shows: console or rail row, Replay, the measure ray, ring labels, and the tag-along extents. */

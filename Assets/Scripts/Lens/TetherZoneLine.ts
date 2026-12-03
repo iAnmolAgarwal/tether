@@ -46,7 +46,7 @@ const TETHER_SEGMENTS = 64;
 const DASH_CM = 14;
 const GAP_CM = 10;
 /** The solid rope is drawn in lengths of at most this, cm. */
-const PIECE_CM = 20;
+const PIECE_CM = 7;
 /** Within this of the eyes the rope thins in proportion, cm. */
 const THIN_WITHIN_CM = 160;
 
@@ -233,8 +233,15 @@ export class TetherZoneLine extends BaseScriptComponent {
    * every frame while a set-up exists; segments are rewritten in place.
    * @param eye the eyes, SiteRoot-local cm (the rope leaves a gap round them)
    * @param dashed the anchor is out of reach
+   * @param behind true for a point behind the interface: no rope is drawn there
    */
-  setTether(anchor: vec3, harness: vec3, eye: vec3 | null, dashed: boolean): void {
+  setTether(
+    anchor: vec3,
+    harness: vec3,
+    eye: vec3 | null,
+    dashed: boolean,
+    behind: ((p: vec3) => boolean) | null = null,
+  ): void {
     this.tetherWanted = true;
     this.tetherDashed = dashed;
     if (!this.coreSet || !this.glowSet) {
@@ -250,7 +257,9 @@ export class TetherZoneLine extends BaseScriptComponent {
           vec3.lerp(a, b, (i + 1) / n),
           eye,
           this.eyeClearanceCm,
-        ).forEach((p) => pieces.push(p));
+        ).forEach((p) => {
+          if (!behind || !behind(vec3.lerp(p[0], p[1], 0.5))) pieces.push(p);
+        });
       }
     };
     // An anchor on the deck is drawn from the rim's height, clear of the deck paint.
