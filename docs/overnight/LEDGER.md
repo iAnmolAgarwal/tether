@@ -110,3 +110,8 @@ Gates now: G1 pass (one capture left), G2 partial, G7 pass, rest pending. F1 to 
 - Open: builder hid the "At roof edge" warning while watching (safety regression, must revert); zone-crossing chip unreadable; thick tether bar when looking up; harness webbing too heavy; flat section model still on the card. All in SPEC-3 F and E.
 - G1 pass, G2 pass pending the independent judge, G8 partial.
 - Next: builder 3a does SPEC-3 F, A, B, C; then builder 3b does D, E; then Gemini reviews.
+
+## 13:30, after a network outage
+- Builder 3a (aaaf4d86c1a28e1e5) failed some time after 08:53: API unreachable. Heartbeats queued until about 13:25. Commits e69dfb8..03d9352 were in; EdgeAlert, Site and WorldEdges changes and docs/progress/v12 uncommitted. Resumed with SendMessage at 13:30.
+- Owner is awake and asked for progress (about 60% done, my estimate). Mac was on battery at 13:27; owner asked to plug in. 5-hour usage 4% (resets about 18:20 IST), weekly 23%.
+- Live review post is due 22:30 IST tonight (owner posts).
