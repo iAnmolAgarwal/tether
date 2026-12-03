@@ -5,7 +5,9 @@ import {
   DEMO_COLUMN_CENTRE,
   FailureCode,
   MessageCode,
-  SPOKEN_PHRASES,
+  CARD_TITLES,
+  severityOf,
+  formatFloorResult,
   Setup,
   SwingFailure,
   computeFreeFall,
@@ -84,8 +86,8 @@ test("done criterion 1: foot-level anchor, lanyard: free fall 3.35 m against 1.8
   assert.equal(r.figure, null);
   assert.equal(r.spare, null);
   assert.equal(r.headline, "Free fall 3.35 m, limit 1.83 m");
-  assert.equal(r.spoken, "Free fall too long");
-  assert.equal(r.spokenKey, "FREE_FALL_TOO_LONG");
+  assert.equal(r.title, "Free fall too long");
+  assert.equal(r.primary, "FREE_FALL_TOO_LONG");
 });
 
 test("done criterion 2: post anchor, lanyard: free fall exactly at 1.83 passes, short by 0.81 m, feet 0.20 m below the floor", () => {
@@ -100,7 +102,7 @@ test("done criterion 2: post anchor, lanyard: free fall exactly at 1.83 passes, 
   close(r.figure.feetDepthBelowDeck, 3.2);
   close(r.figure.feetBelowFloorBy, 0.2);
   assert.deepEqual(r.lines, ["Short by 0.81 m"]);
-  assert.equal(r.spoken, "Clearance short");
+  assert.equal(r.title, "Clearance short");
 });
 
 test("done criterion 3a: overhead lifeline under the beam: OSHA method gives 2.59 m needed, 0.41 m spare", () => {
@@ -113,7 +115,7 @@ test("done criterion 3a: overhead lifeline under the beam: OSHA method gives 2.5
   close(r.figure.feetDepthBelowDeck, 1.98);
   assert.equal(r.figure.feetBelowFloorBy, 0);
   assert.deepEqual(r.lines, ["Clear, 0.41 m spare"]);
-  assert.equal(r.spoken, "Clear");
+  assert.equal(r.title, "Clear");
   assert.equal(r.primary, "CLEAR");
   assert.equal(r.freeFall, null);
   assert.equal(r.hazardObstacle, null);
@@ -133,7 +135,7 @@ test("done criterion 3b: column near face at 1.00 m: swing hazard on both sides,
     assert.deepEqual(f.reasons, ["OBSTACLE"]);
     close(f.obstacle?.reachedAtR ?? NaN, 1.0);
     assert.equal(hazard.headline, "Swing hazard: column");
-    assert.equal(hazard.spoken, "Swing hazard");
+    assert.equal(hazard.title, "Swing hazard");
     assert.ok(hazard.hazardObstacle);
     close(hazard.hazardObstacle.position.x, DEMO_COLUMN_CENTRE);
     close(hazard.hazardObstacle.position.x, 1.15);
@@ -217,7 +219,7 @@ test("note 1: lanyard on the beam (1.98 m above the D-ring > 1.83 m) is ANCHOR_O
   close(f.lanyardLength, 1.83);
   assert.equal(f.maxReach, 0);
   assert.equal(r.headline, "Anchor out of reach");
-  assert.equal(r.spoken, "Anchor out of reach");
+  assert.equal(r.title, "Anchor out of reach");
   const zone = computeWorkZone(createDemoSetup("LANYARD", "BEAM"));
   assert.equal(zone.empty, true);
   assert.equal(zone.limitedBy, "ANCHOR_OUT_OF_REACH");
@@ -270,7 +272,7 @@ test("note 3: lifeline on an anchor at or below the D-ring is refused, never a s
       assert.equal(r.figure, null);
       assert.equal(r.spare, null);
       assert.equal(r.headline, "Lifeline needs an overhead anchor");
-      assert.equal(r.spoken, "Needs an overhead anchor");
+      assert.equal(r.title, "Needs an overhead anchor");
     }
     const zone = computeWorkZone(setup);
     assert.equal(zone.empty, true);
@@ -350,7 +352,7 @@ test("note 5: two decimals, shortfall and bad values rounded up, spare rounded d
   );
 });
 
-test("decision f: every code has a card line under 40 characters and a spoken phrase", () => {
+test("decision f: every code has a card line under 40 characters and a card title", () => {
   const lines: Record<FailureCode, string> = {
     INVALID_INPUT: formatFailure({ code: "INVALID_INPUT", what: "WEARER_POSITION" }),
     LIFELINE_NEEDS_OVERHEAD_ANCHOR: formatFailure({
@@ -400,7 +402,13 @@ test("decision f: every code has a card line under 40 characters and a spoken ph
     BEYOND_EDGE: "Past the edge",
     INVALID_INPUT: "Cannot check",
   };
-  assert.deepEqual({ ...SPOKEN_PHRASES }, expected);
+  assert.deepEqual({ ...CARD_TITLES }, expected);
+  // One tone per severity: only the passing result and the open edge differ from a warning.
+  assert.equal(severityOf("CLEAR"), "clear");
+  assert.equal(severityOf("BEYOND_EDGE"), "alert");
+  for (const code of Object.keys(lines) as FailureCode[]) {
+    assert.equal(severityOf(code), code === "BEYOND_EDGE" ? "alert" : "warning");
+  }
 });
 
 // ---------------------------------------------------------------- review note 6: obstacle assumptions documented
@@ -617,7 +625,7 @@ test("non-finite inputs are refused, never read as standing under the anchor", (
     const r = evaluate(beam, w);
     assert.deepEqual(codes(r), ["INVALID_INPUT"]);
     assert.equal(r.status, "warning");
-    assert.equal(r.spoken, "Cannot check");
+    assert.equal(r.title, "Cannot check");
     assert.equal(createPositionChecker(beam)(w), false);
   }
   const badAnchors: Setup[] = [
@@ -877,4 +885,30 @@ test("fallTimeline goes from the deck to the core's rest depth through taut and 
     assert.ok(k[i].at > k[i - 1].at && k[i].feetDepth >= k[i - 1].feetDepth);
   }
   assert.deepEqual(fallTimeline(evaluate(createDemoSetup("LANYARD", "FOOT"), WORK_SPOT, s), s), []);
+});
+
+test("floor result: the outcome first, and the figure measured from the right thing", () => {
+  const at = (connector: "LANYARD" | "LIFELINE", anchor: "POST" | "BEAM", deckHeight: number) => {
+    const c = evaluate(createDemoSetup(connector, anchor), { x: 0, y: 0 }, { deckHeight });
+    assert.ok(c.clearance !== null);
+    return { c: c.clearance, words: formatFloorResult(c.clearance) };
+  };
+  // Post and rope on 3.00 m: the feet end below the floor.
+  const post = at("LANYARD", "POST", 3.0);
+  assert.ok(post.c.feetBelowFloorBy > 0);
+  assert.deepEqual(post.words, { words: "Hits the floor", detail: "Needs 0.81 m more room" });
+  // Lifeline on 2.50 m: short, but the feet stop above the floor, 0.09 m into the margin.
+  const low = at("LIFELINE", "BEAM", 2.5);
+  const margin = defaultSettings().safetyMargin;
+  assert.equal(low.c.passes, false);
+  assert.ok(low.c.feetDepthBelowDeck < low.c.deckHeight);
+  close(low.c.feetDepthBelowDeck - (low.c.deckHeight - margin), low.c.shortBy);
+  assert.deepEqual(low.words, {
+    words: "Too close to the floor",
+    detail: "0.09 m inside the safety margin",
+  });
+  // Lifeline on 3.00 m: the spare is on top of the safety margin already inside the need.
+  const clear = at("LIFELINE", "BEAM", 3.0);
+  close(clear.c.deckHeight - clear.c.feetDepthBelowDeck - margin, clear.c.spare);
+  assert.deepEqual(clear.words, { words: "Clear", detail: "0.41 m beyond the safety margin" });
 });

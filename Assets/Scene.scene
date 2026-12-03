@@ -7,8 +7,8 @@
     - !<own> a26a5d84-656c-4a80-9a1e-07f065768210
     - !<own> d6c68ce4-624f-4209-8a55-a431c4cf2ce9
     - !<own> 703575d0-1165-4230-8aea-cbe8aedcc18e
-    - !<own> f6e3caff-2722-402c-a315-db27b3152250
     - !<own> 90f11ee9-4763-4825-86c6-74c1a162b1a5
+    - !<own> 4ef85bf1-eea8-4971-a347-8d46e4456c18
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       - id: 1
@@ -1119,22 +1119,6 @@
     - !<own> 8fe2a532-9bf3-4cde-b598-04ce5470718d
   Components:
     []
-- !<ScriptComponent/4ae159ea-ad73-4813-8769-40ec7a8f333a>
-  PrefabRemaps:
-    []
-  Name: AgentInspectScript
-  Enabled: true
-  ScriptAsset: !<reference> 0b25079c-f5bf-4c6d-96c4-f43b89dfa213
-  ScriptInputsDefault:
-    {}
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      {}
-  ScriptTypes:
-    "":
-      {}
 - !<SceneObject/4c195c04-c397-454e-bd08-3485f37d84fe>
   PrefabRemaps:
     []
@@ -1165,6 +1149,21 @@
     []
   Components:
     - !<own> 5f153ad7-2baa-4fd9-a298-0dcfad86da3b
+- !<SceneObject/4ef85bf1-eea8-4971-a347-8d46e4456c18>
+  PrefabRemaps:
+    []
+  Name: AiPreviewAgent Handler
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 72f0e69a-8488-4d9b-ba16-2573dbe9cdab
 - !<SceneObject/52ecefe4-5642-445a-ad16-52ce818076bc>
   PrefabRemaps:
     []
@@ -1560,6 +1559,22 @@
     - !<own> 879ce45b-bd5e-40ff-a3fe-d821523427e4
   Components:
     - !<own> 64f27597-c99d-4c59-8a08-05459cc2258d
+- !<ScriptComponent/72f0e69a-8488-4d9b-ba16-2573dbe9cdab>
+  PrefabRemaps:
+    []
+  Name: AgentInspectScript
+  Enabled: true
+  ScriptAsset: !<reference> 0b25079c-f5bf-4c6d-96c4-f43b89dfa213
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/7433758d-5cf5-4359-9ecc-e30c826df7b8>
   PrefabRemaps:
     []
@@ -3059,25 +3074,16 @@
   Enabled: true
   ScriptAsset: !<reference> 7de26a52-6f1e-45de-b320-64f1fb816a75
   ScriptInputsDefault:
-    chimeVolume: true
-    voiceVolume: true
-    voiceDelayS: true
+    volume: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
     "":
-      warningChime: !<reference.AudioTrackAsset> e649418a-b7c1-4bfd-9ce5-2d1487ed82c8
       clearChime: !<reference.AudioTrackAsset> 2cbe1c38-f806-4571-a726-373845a601da
       attentionChime: !<reference.AudioTrackAsset> 8ef1cb1e-e64f-40fe-87f0-432231847038
-      voiceFreeFall: !<reference.AudioTrackAsset> 71a82517-def1-43e9-9360-3c0d79f4311a
-      voiceClearanceShort: !<reference.AudioTrackAsset> 314f4f1f-bbf8-44b0-a150-e74e4f520ec8
-      voiceSwing: !<reference.AudioTrackAsset> eff16ef8-f680-4b61-a058-3236a6d9a8e6
-      voiceClear: !<reference.AudioTrackAsset> f98b03b4-c30a-480d-8f0b-5cb14f3dc676
-      voiceOutOfReach: !<reference.AudioTrackAsset> f80b6d35-cc55-4098-be84-5042385415a8
-      voiceNeedsOverhead: !<reference.AudioTrackAsset> b893d808-681f-45fa-9697-61bb21383f17
-      chimeVolume: 0.600000
-      voiceVolume: !<float> 1.000000
-      voiceDelayS: 0.450000
+      warningChime: !<reference.AudioTrackAsset> e649418a-b7c1-4bfd-9ce5-2d1487ed82c8
+      alertTone: !<reference.AudioTrackAsset> baa27f8f-3b8f-4c08-bbcc-d6a98ec44862
+      volume: 0.700000
   ScriptTypes:
     "":
       {}
@@ -3257,21 +3263,6 @@
     - !<own> 181c239f-175e-4912-94fc-d37a2599b2d6
   Components:
     []
-- !<SceneObject/f6e3caff-2722-402c-a315-db27b3152250>
-  PrefabRemaps:
-    []
-  Name: AiPreviewAgent Handler
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> 4ae159ea-ad73-4813-8769-40ec7a8f333a
 - !<SceneObject/f7274b16-3eab-4451-9ee0-7b053e55bdae>
   PrefabRemaps:
     []

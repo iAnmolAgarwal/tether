@@ -1,6 +1,6 @@
 /**
  * Short English lines for the warning card (one line on a card about 30 cm
- * wide) and the spoken phrases. Distances are metres shown to two decimals,
+ * wide), its titles and the tone each result takes. Distances are metres shown to two decimals,
  * rounded in the safe direction: anything bad (free fall, shortfall, swing
  * drop) is rounded UP, anything reassuring (spare, a limit) is rounded DOWN,
  * so a shortfall is never understated and spare never overstated.
@@ -84,8 +84,8 @@ export function formatFailure(failure: Failure): string {
   }
 }
 
-/** Short spoken phrase for each code (audio cue). */
-export const SPOKEN_PHRASES: { readonly [K in MessageCode]: string } = {
+/** The card title for each code. */
+export const CARD_TITLES: { readonly [K in MessageCode]: string } = {
   CLEAR: "Clear",
   INVALID_INPUT: "Cannot check",
   LIFELINE_NEEDS_OVERHEAD_ANCHOR: "Needs an overhead anchor",
@@ -96,9 +96,19 @@ export const SPOKEN_PHRASES: { readonly [K in MessageCode]: string } = {
   SWING_HAZARD: "Swing hazard",
 };
 
-/** The spoken phrase for a code. */
-export function spokenPhrase(code: MessageCode): string {
-  return SPOKEN_PHRASES[code];
+/** How urgent a sound is: one short tone for each. */
+export type Severity = "clear" | "caution" | "warning" | "alert";
+
+/**
+ * The tone a result takes: Clear, past the roof edge (alert), or any failed or
+ * unchecked set-up (warning). The caution tone belongs to the approach to the
+ * edge, which is not a result code.
+ */
+export function severityOf(code: MessageCode): Severity {
+  if (code === "CLEAR") {
+    return "clear";
+  }
+  return code === "BEYOND_EDGE" ? "alert" : "warning";
 }
 
 /** The card lines for a set of failures, or the single "Clear" line. */
@@ -126,9 +136,45 @@ export function formatSpare(spare: number): string {
   return formatMetresDown(Math.max(0, spare)) + " spare";
 }
 
-/** Card title for a code: the spoken phrase ("Clear", "Clearance short", ...). */
+/** Card title for a code ("Clear", "Clearance short", ...). */
 export function cardTitle(code: MessageCode): string {
-  return SPOKEN_PHRASES[code];
+  return CARD_TITLES[code];
+}
+
+/** The result in large words at the floor under the fall ghost, with its figure beneath. */
+export interface FloorResult {
+  readonly words: string;
+  readonly detail: string;
+}
+
+/** What {@link formatFloorResult} reads of a clearance result (see ClearanceResult). */
+interface FloorClearance {
+  readonly passes: boolean;
+  readonly spare: number;
+  readonly shortBy: number;
+  readonly feetBelowFloorBy: number;
+}
+
+/**
+ * Says the outcome first and the figure second. The clearance needed already
+ * includes the safety margin, so spare is room beyond that margin; and a short
+ * result only reaches the floor when the feet end below it. Otherwise the fall
+ * stops above the floor, inside the margin, by the amount it is short.
+ */
+export function formatFloorResult(c: FloorClearance): FloorResult {
+  if (c.passes) {
+    return {
+      words: CARD_TITLES.CLEAR,
+      detail: formatMetresDown(Math.max(0, c.spare)) + " beyond the safety margin",
+    };
+  }
+  if (c.feetBelowFloorBy > 0) {
+    return { words: "Hits the floor", detail: "Needs " + formatMetresUp(c.shortBy) + " more room" };
+  }
+  return {
+    words: "Too close to the floor",
+    detail: formatMetresUp(c.shortBy) + " inside the safety margin",
+  };
 }
 
 function capitalise(text: string): string {

@@ -38,9 +38,9 @@ const card = describeSources(settings);               // the sources card
 |---|---|
 | `status` | `"clear"` or `"warning"`. Matches `createPositionChecker`. |
 | `failures` | Failed checks in order, each with a `code` and its numbers (metres). |
-| `primary` | The code that drives the card, chime and voice, or `"CLEAR"`. |
+| `primary` | The code that drives the card and the tone, or `"CLEAR"`. |
 | `headline`, `lines` | Card text: one short line per failure, or `"Clear, 0.41 m spare"`. |
-| `spokenKey`, `spoken` | Key and phrase for audio, for example `"Clearance short"`. |
+| `title` | The card title, for example `"Clearance short"`. `severityOf(primary)` names the tone. |
 | `spare` | Spare clearance, metres (negative when short), or `null`. |
 | `figure` | `null` when no clearance was computed. Otherwise `feetDepthBelowDeck`, `feetBelowFloorBy`, `startPosition` (where the wearer stands) and `restPosition` (under the anchor, where the hanging figure ends up). The scene may push the figure a body-depth out from the deck face. |
 | `hazardObstacle` | For a swing hazard from an obstacle: `position`, `label`, `index`, so the arrow can point at it. |
@@ -48,7 +48,7 @@ const card = describeSources(settings);               // the sources card
 
 Codes, in check order. The first five stop evaluation: no clearance, swing or figure.
 
-| Code | Card line | Spoken |
+| Code | Card line | Card title |
 |---|---|---|
 | `INVALID_INPUT` | Cannot check: position unknown | Cannot check |
 | `LIFELINE_NEEDS_OVERHEAD_ANCHOR` | Lifeline needs an overhead anchor | Needs an overhead anchor |
