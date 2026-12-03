@@ -1,32 +1,38 @@
-# Demo video storyline, draft 4 (3 Dec 2026)
+# Demo video storyline, draft 5 (3 Dec 2026)
 
-Target length 1:30. 1920x1080. Voiceover: Laura (ElevenLabs `3b8fXc91YHS1i2DYAlBQ`, `eleven_v3`, as on Worth and TapeTalk), in plain spoken English (humanizer skill). Earlier drafts are in git; their reviews are in `docs/video/reviews/`.
+Status: **waiting for the owner's approval.** Four rounds of fresh independent review (a cold viewer and a competition judge each time) all returned "revise"; draft 5 applies the fourth round's fixes and is out for a fifth.
+
+Target length 1:35. 1920x1080. Voiceover: Laura (ElevenLabs `3b8fXc91YHS1i2DYAlBQ`, `eleven_v3`, as on Worth and TapeTalk), in plain spoken English (humanizer skill). Earlier drafts are in git; reviews are in `docs/video/reviews/`.
 
 ## Script
 
 | # | Time | What you see | Voiceover | Words on screen | Sound |
 |---|---|---|---|---|---|
-| 1 | 0:00-0:04 | A real recording of the app, with its see-through roof edge: a full-size figure in a harness drops past the edge and strikes the level below. No readout yet. Cut to black on the impact. | "This fall hasn't happened yet." | Clear, in a corner: "Real app footage, recorded in Lens Studio" | Silence, one deep impact |
-| 2 | 0:04-0:19 | One unbroken shot in fine white lines on black, clearly a drawing. A worker in a hard hat and harness clips a rope to a shoulder-high post; a tick. A foot slips; time slows; the camera falls with them. The rope runs out to full length and the fall keeps going; a small pack on the rope pulls open to slow them. Beside them only two measures grow: what this fall needs, and what there is. The boots go past the floor line. Freeze. | "You're clipped in. But a harness can't stop you straight away. First the rope runs out, then it slows you down. You need three point eight one meters. You have three." | "Clipped in", "You need 3.81 m", "You have 3.00 m" | Wind builds; two heavy hits on the two measures; total silence at the freeze |
-| 3 | 0:19-0:24 | The frozen drawing thins to a single line. Then the introduction: "Introducing", one sweep of ice-blue and amber light as a wipe, and the name, large. | "So we built a way to see that first. This is Tether." | "Introducing", "TETHER" | Silence, then the beat drops on the name: driving and high energy, tense rather than festive |
-| 4 | 0:24-0:34 | The beat carries straight into the app, full frame: a rooftop, its edge, a post with a ring. The picture eases back to show the whole Lens Studio window around it, holds, then pushes back in as a pinch of the hand picks the post. | "It runs on Snap's Spectacles. You stand well back from the edge and pick what you're going to clip onto." | "Practice rooftop, in the Lens Studio preview" | Music drives; a select tick on the beat |
-| 5 | 0:34-0:50 | Looking down. The buttons fade out of the way. Past the roof edge, drawn full size where it would happen with the deck cut away so it reads as below: the figure on the level underneath, and beside it a bar that builds one block at a time. | "Look down and the buttons get out of your way. There's your fall, life size, and where every meter goes: the rope, the part that slows you, the harness stretch, and a bit to spare." | In the app: "Hits the floor", the shortfall of 0.81 m, and four block labels, one at a time | Music pulls back; a hit on each block |
-| 6 | 0:50-1:01 | Looking up at a steel beam over the deck, with a line already hanging from it. A pinch picks it. Looking down again, the figure turns green and hangs clear. | "Now move your clip up to that steel beam, on a line that locks like a car seatbelt. This time you stop before the floor." | In the app: "Clear" and the distance to spare | Music lifts on green |
-| 7 | 1:01-1:14 | Walking sideways across a safe area drawn on the roof deck; at its rim it turns amber. Looking down, the figure swings on its line into a steel column that was visible in scene 4. | "But walk too far to one side and a fall turns into a swing. Tether marks where it's safe to work. Step outside, and it shows you hitting that column." | In the app: "Column strike" | A warning tone at the rim, a heavy thud at the column, room to breathe after it |
-| 8 | 1:14-1:22 | The Lens Studio window with its scene and component lists in view, while an automated test run, labelled as one, steps through the app. Three short labels arrive one at a time. | "We built it in Lens Studio: hand and head tracking, a view past the roof edge, and automated tests that check every step." | "Hand pinch and head tracking", "See-through fall view", "Automated test run" | Music thins |
-| 9 | 1:22-1:30 | Black and calm. The promise one phrase at a time, then the name alone, with one small steady line under it. | "Tether. See your fall before you take it." | "See your fall", "before you take it.", "TETHER", small: "Planning aid. Not a certified safety device." | Music resolves on one warm note, then silence |
+| 1 | 0:00-0:04 | A real recording of the app. One still second to read the roof edge, with a cut-away showing the level below; then a full-size figure in a harness drops past the edge and strikes it. Cut to black on the impact. | "This fall hasn't happened yet." | Clear, in a corner: "Real footage from the app" | Silence, one deep impact |
+| 2 | 0:04-0:17 | One unbroken shot in fine white lines on black, clearly a drawing. A worker in a hard hat and harness clips a rope to a shoulder-high post; a tick. A foot slips; time slows; the camera falls with them. The rope runs out, and a small folded pack on it pulls open to slow them. From one starting mark two measures grow side by side: what this fall needs, and the drop that is actually there, ending at the floor. The boots go past the floor line. Freeze. | "You're clipped in. But a harness can't stop you straight away. First the rope runs out, then it slows you down. You need three point eight one meters. You have three." | "Clipped in", "You need 3.81 m", "You have 3.00 m" | Wind builds; two heavy hits on the two measures; total silence at the freeze |
+| 3 | 0:17-0:22 | The frozen drawing thins to a single line. "Introducing", one sweep of light along that line, and the name, large. | "So we built a way to see it first." | "Introducing", "TETHER" | Silence, then the beat drops on the name: driving and high energy, tense rather than festive |
+| 4 | 0:22-0:34 | The beat carries into the app, full frame: a rooftop and its edge, a post with a ring, a steel beam overhead, a steel column beyond the edge, and three choice buttons. The picture eases back to show the Lens Studio window around it, and stays back while a pinch of the hand picks the post. | "This is Tether, made for Snap's Spectacles AR glasses. Stand well back from the edge and pick what you're going to clip onto." | "Shown in the Lens Studio preview, on a practice rooftop" | Music drives; a select tick on the beat |
+| 5 | 0:34-0:50 | Looking down. The buttons fade out of the way. Past the cut-away edge, full size: the figure on the level below, and beside it a bar that builds one block at a time. | "Now look down. The buttons get out of your way, and there's your fall, life size. Every meter of it: the rope, the part that slows you, the stretch in your harness, and the margin it needs." | In the app: "Hits the floor", the 0.81 m shortfall, block labels one at a time. Small caption: "Worked out live from OSHA's method" | Music pulls back; a hit on each block |
+| 6 | 0:50-1:01 | Looking up at the steel beam seen earlier, with a line hanging from it. A pinch picks it. Looking down again, the figure turns green and hangs clear. | "That steel beam has a line that locks like a car seatbelt. Clip to it instead, and you stop before the floor." | In the app: "Clear" and the distance to spare. Small caption: "Recalculated for the new anchor" | Music lifts on green |
+| 7 | 1:01-1:14 | Walking sideways across a safe area drawn on the roof deck; at its rim it turns amber. Looking down, the figure swings on its line into the steel column. | "But walk too far to one side and a fall turns into a swing. Tether marks where it's safe to work. Step outside, and it shows you hitting that column." | In the app: "Column strike". Small caption: "Swing path from line length and anchor position" | A warning tone at the rim, a heavy thud at the column, a breath of silence after |
+| 8 | 1:14-1:27 | The Lens Studio window with the preview running as an automated test drives it, its pass lines readable beside it. Three short lines arrive one at a time. | "We wrote the fall math ourselves and checked it against OSHA's published method. Automated runs in Lens Studio replay every step you just saw." | "Fall and swing math in TypeScript", "Hand pinch and see-through view", "Automated preview tests: all passing" | Music thins |
+| 9 | 1:27-1:35 | Black and calm. The promise one phrase at a time, then the name alone, with one small steady line under it. | "See your fall before you take it. Tether." | "See your fall", "before you take it.", "TETHER", small: "Planning aid. Not a certified safety device." | Music resolves on one warm note, then silence |
 
-## What changed after draft 3 (both fresh judges still said revise)
+## What the fourth review round changed
 
-| Their finding | Change |
+| Finding | Change |
 |---|---|
-| The drop-measuring scene was confusing, out of order and broke the flow into the swing | Cut |
-| The engineering scene was a wall of jargon and undersold the build | Three plain labels, the Lens Studio scene and component lists in view, the test run labelled as automated |
-| A death figure with "slips and trips" overclaimed and clashed in tone | Cut from the film; it can go in the written submission with its exact wording |
-| The beat drop landed on a title card, then on a desktop window | Introduction cut to five seconds; the drop lands on the name and carries into full-frame app footage; the window appears after |
-| "Self-retracting lifeline", "stretch", "stand-in", acronym dots | "A line that locks like a car seatbelt", "harness stretch", "practice rooftop", "TETHER" |
-| Controls fading was shown but never said | Said in the voiceover |
-| Seeing "through" the roof could read as a rendering bug | The scene calls for a visible cut-away at the edge (to be built before recording) |
+| "It runs on Spectacles" overclaims and never says what they are | "Made for Snap's Spectacles AR glasses", shown in the preview |
+| Buttons, beam and column are referred to without being shown first | All three are framed in scene 4 |
+| The window zoomed away just before the pinch | The window stays in view through the pinch |
+| The engineering scene was too thin | 13 seconds, concrete claims, readable test results, plus small captions on the app footage |
+| Where the 3.00 m is measured from | Both measures start at one mark |
+| Voice and screen ordered differently at the end | Tagline first, then the name, in both |
+
+## Open weaknesses the script cannot fix
+
+- Everything in the app footage happens on a practice rooftop in the preview. A judge may call it a fixed scene. The honest answer is on screen; a stronger one would be the Lens measuring real surfaces on a device, which it does not do yet.
+- A reviewer who dislikes the "Introducing" and high-energy drop after the fall will keep disliking it. It stays because you asked for it.
 
 ## Taste reference, how it is used (not copied)
 
@@ -36,7 +42,7 @@ The reference (70 s, 1080p): black or white stage with one gradient accent, one 
 
 | Rule | Source | How |
 |---|---|---|
-| Under 3 minutes | Devpost rules | 1:30 |
+| Under 3 minutes | Devpost rules | 1:35 |
 | Public on YouTube | Devpost rules | Owner uploads |
 | No third-party trademarks, copyrighted music or material without permission | Devpost rules | Licensed or original music and sound, our own drawings and models, no other brands |
 | Functions as depicted | Devpost rules | Every app shot is a real recording of the preview; anything that will not record as written is cut |
@@ -44,7 +50,11 @@ The reference (70 s, 1080p): black or white stage with one gradient accent, one 
 
 ## Numbers
 
-3.81, 3.00 and 0.81 m are the app's figures for its demo rooftop, sourced in `docs/domain.md`. Scene 6's spare distance is read from the final recording. Available for the written submission, not used in the film: in 2024, 389 US private construction deaths were falls, slips and trips, 95.9 percent of them falls to a lower level (<https://www.bls.gov/opub/ted/2026/national-safety-stand-down-highlights-fall-hazards-in-construction.htm>).
+3.81, 3.00 and 0.81 m are the app's figures for its demo rooftop, sourced in `docs/domain.md`. Scene 6's spare distance is read from the final recording. For the written submission, not used in the film: in 2024, 389 US private construction deaths were falls, slips and trips, 95.9 percent of them falls to a lower level (<https://www.bls.gov/opub/ted/2026/national-safety-stand-down-highlights-fall-hazards-in-construction.htm>).
+
+## Needed from the build before recording
+
+Cut-away at the roof edge that reads as "below"; steel beam, column and buttons together in the opening view; result words "Hits the floor" with the shortfall; readable test results for scene 8.
 
 ## Production plan (starts after your approval)
 
@@ -53,4 +63,4 @@ The reference (70 s, 1080p): black or white stage with one gradient accent, one 
 3. App shots recorded from the finished build, driven by scripted scenarios so every take repeats exactly.
 4. Scenes 3, 8 and 9 as code-built motion graphics; ffmpeg edit and mix.
 5. Music composed to the locked picture, then sound design.
-6. Your review gates: voice and the first 24 seconds, then picture lock, then the final.
+6. Your review gates: voice and the first 22 seconds, then picture lock, then the final.
