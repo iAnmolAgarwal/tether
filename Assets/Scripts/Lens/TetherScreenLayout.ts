@@ -3,9 +3,11 @@
  * Plain TypeScript, no scene and no Lens types, so it is unit tested in Node.
  *
  * Owns: the "is the ghost being watched" test (angle off the gaze and gaze
- * pitch, both with hysteresis), boxes and lines on the window, spreading rows
- * inside limits, and placing labels so that they stay inside the window and
- * off each other and off the things to keep clear.
+ * pitch, both with hysteresis), the "looking steeply down" test, boxes and
+ * lines on the window, spreading rows inside limits, placing labels so that
+ * they stay inside the window and off each other and off the things to keep
+ * clear, choosing the spot of the edge warning, and saying which way an
+ * out-of-view point lies.
  * Window coordinates are tangents of the angle off the gaze: u to the right,
  * v up.
  * Must not: compute any fall-arrest quantity.
@@ -41,6 +43,14 @@ export function watchStep(
   const angle = was ? limits.exitAngleDeg : limits.enterAngleDeg;
   const pitch = was ? limits.exitPitchDeg : limits.enterPitchDeg;
   return angleDeg <= angle && pitchDownDeg >= pitch;
+}
+
+/** Looking down this steeply (and back above the second figure) the console stands down. */
+export const STEEP = { enterPitchDeg: 50, exitPitchDeg: 44 };
+
+/** Whether the gaze is steeply down now, given whether it was. */
+export function steepStep(was: boolean, pitchDownDeg: number): boolean {
+  return pitchDownDeg >= (was ? STEEP.exitPitchDeg : STEEP.enterPitchDeg);
 }
 
 interface Xyz {
@@ -344,4 +354,79 @@ export function placeLabels(wishes: readonly LabelWish[], room: LabelRoom): Labe
     ceiling = out[index].v - height;
   });
   return out;
+}
+
+/** A line on the window, from (au, av) to (bu, bv). */
+export type Line = readonly [number, number, number, number];
+
+/**
+ * Which of `spots` (centres on the window) a banner of `width` by `height`
+ * takes: the one it holds if that is still clear, else the first clear one,
+ * else the one covering least. It always gets a spot: a warning never hides
+ * for want of room.
+ */
+export function chooseSpot(
+  spots: readonly { u: number; v: number }[],
+  width: number,
+  height: number,
+  keepOff: readonly Box[],
+  lines: readonly Line[] = [],
+  held: number = -1,
+): number {
+  const cost = (i: number): number => {
+    const s = spots[i];
+    const box = {
+      left: s.u - width / 2,
+      right: s.u + width / 2,
+      bottom: s.v - height / 2,
+      top: s.v + height / 2,
+    };
+    const covered = keepOff.reduce((a, k) => a + overlapArea(box, k), 0);
+    const crossed = lines.filter((l) => segmentHitsBox(l[0], l[1], l[2], l[3], box)).length;
+    return covered * 1e3 + (covered > 0 ? 1 : 0) + crossed * 0.1;
+  };
+  if (held >= 0 && held < spots.length && cost(held) === 0) {
+    return held;
+  }
+  let best = 0;
+  let bestCost = Infinity;
+  for (let i = 0; i < spots.length; i++) {
+    const c = cost(i);
+    if (c < bestCost) {
+      best = i;
+      bestCost = c;
+    }
+  }
+  return best;
+}
+
+/** Where a point lies against the window: in it, or off to one side. */
+export type Hint = "view" | "up" | "down" | "left" | "right";
+
+/** A point already shown as out of view has to come this far inside before it counts, degrees. */
+const HINT_HOLD_DEG = 1.5;
+
+/**
+ * Which way to look for a point given in the head's own frame (x right, y up,
+ * z behind), against a window of the given half angles.
+ */
+export function offViewHint(
+  p: Xyz,
+  halfWidthDeg: number,
+  halfHeightDeg: number,
+  was: Hint = "view",
+): Hint {
+  const deg = 180 / Math.PI;
+  if (p.z >= -1) {
+    if (Math.abs(p.y) > Math.abs(p.x)) return p.y > 0 ? "up" : "down";
+    return p.x >= 0 ? "right" : "left";
+  }
+  const h = Math.atan2(p.x, -p.z) * deg;
+  const v = Math.atan2(p.y, -p.z) * deg;
+  const hold = was === "view" ? 0 : HINT_HOLD_DEG;
+  const overH = Math.abs(h) - (halfWidthDeg - hold);
+  const overV = Math.abs(v) - (halfHeightDeg - hold);
+  if (overH <= 0 && overV <= 0) return "view";
+  if (overV >= overH) return v > 0 ? "up" : "down";
+  return h > 0 ? "right" : "left";
 }

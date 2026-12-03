@@ -50,7 +50,9 @@ const TORSO: [number, number, number][] = [
 /** Chest strap and waist belt, cm up the spine from the D-ring. */
 const CHEST_T = -20;
 const BELT_T = -52;
-const STRAP_CM = 2.8;
+const STRAP_CM = 1.4;
+/** The hard hat's size against its first drawing. */
+const HAT_SCALE = 0.85;
 
 function sectionAt(t: number): [number, number] {
   let i = 0;
@@ -175,8 +177,8 @@ function dRing(pose: GhostPose): LineMesh {
   const m = new LineMesh();
   const back = local(onSpine(pose.lean, 0, -1)).sub(local(onSpine(pose.lean, 0, 0)));
   const centre = local(onSpine(pose.lean, 0, -1.2));
-  m.addRing(centre, back, 6, 2.6, 24);
-  m.addEllipsoid(centre, 2.2, 2.2, 2.2, 6, 10);
+  m.addRing(centre, back, 5, 1.5, 24);
+  m.addEllipsoid(centre, 1.6, 1.6, 1.6, 6, 10);
   return m;
 }
 
@@ -199,11 +201,12 @@ function hat(pose: GhostPose, grow: number): { dome: LineMesh; brim: LineMesh; r
   const up = local(pose.crown).normalize();
   // At right angles to the crown, towards the face.
   const front = new vec3(0, up.z, -up.y);
-  const base = head.add(up.uniformScale(3.5));
+  const base = head.add(up.uniformScale(4));
+  const k = HAT_SCALE;
   const ring = (c: vec3, rx: number, rz: number): LoftRing => ({
     c,
-    u: new vec3(rx, 0, 0),
-    w: front.uniformScale(rz),
+    u: new vec3(rx * k + grow, 0, 0),
+    w: front.uniformScale(rz * k + grow),
   });
   const dome = new LineMesh();
   const profile: [number, number][] = [
@@ -215,16 +218,16 @@ function hat(pose: GhostPose, grow: number): { dome: LineMesh; brim: LineMesh; r
   ];
   dome.addLoft(
     profile.map(([h, s]) =>
-      ring(base.add(up.uniformScale(h + (h > 0 ? grow : 0))), 11.6 * s + grow, 12.8 * s + grow),
+      ring(base.add(up.uniformScale(h * k + (h > 0 ? grow : 0))), 11.6 * s, 12.8 * s),
     ),
     18,
   );
   const brim = new LineMesh();
-  const peak = base.add(front.uniformScale(2.6));
+  const peak = base.add(front.uniformScale(2.6 * k));
   brim.addLoft(
     [
-      ring(peak.add(up.uniformScale(-1.2 - grow)), 15.4 + grow, 17.4 + grow),
-      ring(peak.add(up.uniformScale(0.3 + grow)), 15.4 + grow, 17.4 + grow),
+      ring(peak.add(up.uniformScale(-1.2 * k - grow)), 15.4, 17.4),
+      ring(peak.add(up.uniformScale(0.3 * k + grow)), 15.4, 17.4),
     ],
     20,
   );
@@ -233,10 +236,12 @@ function hat(pose: GhostPose, grow: number): { dome: LineMesh; brim: LineMesh; r
   for (let i = 0; i <= 12; i++) {
     const a = -1.3 + (2.6 * i) / 12;
     crest.push(
-      base.add(front.uniformScale(Math.sin(a) * 12.9)).add(up.uniformScale(Math.cos(a) * 9.6)),
+      base
+        .add(front.uniformScale(Math.sin(a) * 12.9 * k))
+        .add(up.uniformScale(Math.cos(a) * 9.6 * k)),
     );
   }
-  ridge.addPolyline(crest, 1.8);
+  ridge.addPolyline(crest, 1.4);
   return { dome, brim, ridge };
 }
 
@@ -263,7 +268,7 @@ function limbs(pose: GhostPose, grow: number): LineMesh[] {
   }
   torso.addLoft(torsoRings(pose, grow), 18);
   torso.addLimb(local(pose.neck), local(pose.head), 4.8 + grow, 4.8 + grow);
-  head.addEllipsoid(local(pose.head), 9 + grow, 11 + grow, 9.8 + grow, 10, 16);
+  head.addEllipsoid(local(pose.head), 8.4 + grow, 10 + grow, 9.2 + grow, 10, 16);
   return [boots, legs, arms, torso, head];
 }
 

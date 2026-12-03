@@ -133,7 +133,7 @@
     - "// @input bool editorPlaceOnRoof = true {\"hint\":\"In the editor, place the site on the preview scene's building (EDITOR_ROOF in TetherSiteMap), not from the live head, so an editor-triggered Lens reset never re-anchors it to a moved wearer\"}"
     - '// @input float lookOverHideDeg = 32 {"hint":"Looking down past this many degrees, the card and model step aside and the verdict shows as one line (the roof edge and the drop stay clear)", "widget":"slider", "min":20, "max":80, "step":1}'
     - '// @input float lookOverShowDeg = 26 {"hint":"They come back when the wearer looks up past this many degrees", "widget":"slider", "min":15, "max":80, "step":1}'
-    - '// @input float edgeCautionM = 0.3 {"hint":"Show a caution when the wearer is within this distance of any deck edge, metres", "widget":"slider", "min":0.1, "max":1, "step":0.05}'
+    - '// @input float edgeCautionM = 0.75 {"hint":"Warn when the wearer is within this distance of the open roof edge, metres", "widget":"slider", "min":0.1, "max":1, "step":0.05}'
     - "// @input float resultsTopCm = 22.5 {\"hint\":\"Top of the card and model in the interface plane, cm (kept below the window's top)\", \"widget\":\"slider\", \"min\":5, \"max\":30, \"step\":0.5}"
     - '// @input float dropStepM = 0.1 {"hint":"Plus / minus step for the drop height, metres (brief: 0.1)", "widget":"slider", "min":0.01, "max":0.5, "step":0.01}'
     - '// @input float dropMinM = 0.5 {"hint":"Smallest drop height the buttons allow, metres", "widget":"slider", "min":0.5, "max":3, "step":0.1}'

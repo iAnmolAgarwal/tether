@@ -256,6 +256,9 @@ const PRESETS: { [name: string]: CapturePreset } = {
     view: { x: -1.7, y: 3.6, h: 2.2, yaw: 44, pitch: 23 },
   },
   zoneOutside: { x: 1.4, y: 0.4, yaw: -110, pitch: 62, anchor: "BEAM", rope: "LIFELINE" },
+  // docs/progress/v12: looking up from a result, near the edge.
+  upShort: { x: 0, y: 0.5, yaw: 0, pitch: -4, anchor: "POST", rope: "LANYARD" },
+  upBeam: { x: 0, y: 0.5, yaw: 0, pitch: -35, anchor: "BEAM", rope: "LIFELINE" },
 };
 
 @component

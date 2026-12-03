@@ -381,11 +381,6 @@ export class TetherSite extends BaseScriptComponent {
     return out;
   }
 
-  /** The drawn deck slab on the core's deck plane, metres (the scene's edge test uses it). */
-  getDeckRect(): { minX: number; maxX: number; minY: number; maxY: number } {
-    return { minX: -this.deckLeftM, maxX: this.deckRightM, minY: 0, maxY: this.deckDepthM };
-  }
-
   /**
    * Lights the ring whose anchor button the wearer is hovering or targeting
    * (null: none), so the button and its ring in the world read as one.
@@ -510,6 +505,12 @@ export class TetherSite extends BaseScriptComponent {
   getAnchorLocal(which: DemoAnchor): vec3 {
     const a = demoAnchor(which);
     return deckToLocal(a.position, a.height);
+  }
+
+  /** The centre of an anchor's drawn ring, local cm. */
+  getRingLocal(which: DemoAnchor): vec3 {
+    this.build();
+    return this.ringCentres.get(which) ?? this.getAnchorLocal(which);
   }
 
   // ---- building ----

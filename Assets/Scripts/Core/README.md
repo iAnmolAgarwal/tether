@@ -98,7 +98,7 @@ Scene-side helpers; they change no check and no number above.
 | Export | Use |
 |---|---|
 | `DeckRect`, `deckRectStatus(rect, p)` | Where the wearer stands against the drawn deck slab: `onDeck`, `beyondBy` (distance past any side, diagonal at a corner), `toEdge` (distance to the nearest edge when on it). A non-finite point is never on the deck. The core's own front-edge check in `evaluate` is unchanged. |
-| `formatNearEdge(toEdge)` | The caution chip, for example `"Roof edge 0.25 m away"` (rounded down); within `AT_EDGE_M` (0.05 m) of an edge, `"At roof edge: move away"`. |
+| `edgeWarning(status, cautionM, safeWay)` | The one edge warning: near it `"Roof edge 0.50 m ahead"` with `"Step back"` (rounded down); within `AT_EDGE_M` (0.05 m) `"At roof edge: move away"`; past it `"Past the roof edge: 0.31 m"` (rounded up). `wayTo` gives the way from the wearer's facing. |
 | `nearestDeckPoint(rect, p)` | The point of the slab nearest the wearer, so the scene can point back to the deck from any side. |
 | `ANCHOR_NAMES`, `CONNECTOR_NAMES` | The one name each anchor and rope has everywhere: "At your feet", "Shoulder-height post", "Overhead beam", "1.8 m rope (6 ft)", "Retractable lifeline". |
 | `PROBLEM_STATEMENT` | The misconception the tool exists to fix; opens the first reading page. |
