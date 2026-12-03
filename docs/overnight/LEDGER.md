@@ -122,3 +122,7 @@ Gates now: G1 pass (one capture left), G2 partial, G7 pass, rest pending. F1 to 
 - Builder 3b a9fd9ce0281e48938 running (Spec 3 D, E, wording). After it: verify, let the owner record for the review, then consider a builder for real-surface drop measurement (World Query) and the video's build needs (see storyline).
 - 14:25 owner approved: download of the reference (done: 70.6 s, about 107 BPM, -12.3 LUFS, 8 hard cuts, quiet first 8 s) and use of the TapeTalk ElevenLabs key from `~/tape-talk/workspace/.env.media` (voice draft in docs/video/vo-draft, not committed; all lines fit their scenes). Owner: no slogan on the Lens opening screen (sent to builder 3b).
 - Fifth storyline review: both revise, scores flat (comp 8/8/6/9). Stop rule applied to the storyline; draft 6 carries the fixes, awaiting owner approval. Technical 6 needs build depth (real-surface drop measurement via World Query), to be started after the owner has recorded for the live review.
+
+## 14:28, video approved
+- Owner approved storyline draft 6 with the closing line. Brief: `docs/video/PRODUCTION.md`.
+- 5-hour usage 67% (resets 18:20 IST), main context 504k, swap 4.2 of 5 GB. Order: (1) builder 3b finishes, verify, tell the owner the build is ready to record for tonight's review; (2) after the reset, spawn a fresh Sonnet video producer for Gate 1; (3) then World Query drop measurement, after the owner has recorded.
