@@ -104,3 +104,9 @@ Gates now: G1 pass (one capture left), G2 partial, G7 pass, rest pending. F1 to 
 ## 07:15, after the usage reset
 - v10 02 and 09 judged: zone renders whole (G1 pass). 09 reads as a crab; the "Column strike" cue sits on the zone rim (F6, F1 in SPEC-2).
 - Builder af2a8b853f8a646c3 (Sonnet 5.5, fresh) is running `SPEC-2-fall-view-fixes.md`, sole Lens Studio driver. Next: inspect its v11 captures, then a fresh builder on `SPEC-3-first-frame-and-site.md`, then Gemini judge and cold test.
+
+## 08:02, Spec 2 judged (main session viewed v11 01-07)
+- Large gain: the fall reads as a worker in a harness with a hard hat, a clean ladder and a floor result; nothing screen-locked covers it. Unit 86/86, typecheck, format pass (rerun here); LEAF 7/7 per builder.
+- Open: builder hid the "At roof edge" warning while watching (safety regression, must revert); zone-crossing chip unreadable; thick tether bar when looking up; harness webbing too heavy; flat section model still on the card. All in SPEC-3 F and E.
+- G1 pass, G2 pass pending the independent judge, G8 partial.
+- Next: builder 3a does SPEC-3 F, A, B, C; then builder 3b does D, E; then Gemini reviews.
