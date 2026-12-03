@@ -13,7 +13,19 @@
 import { SwingPlan } from "./TetherGhostLayout";
 import { LineMesh, SegmentSet, showMesh } from "./TetherGeom";
 import { Tinted, depthSolid, oncePerPixel, seeThrough } from "./TetherGhostBody";
-import { Head, View, WorldLabel, capAt, outlinesOf, viewFrom } from "./TetherWorldLabel";
+import {
+  Head,
+  LINE_BOX_CAPS,
+  View,
+  WorldLabel,
+  capAt,
+  outlinesOf,
+  pointAt,
+  seenFrom,
+  viewFrom,
+  wordsWidth,
+} from "./TetherWorldLabel";
+import { Box, boxAround, placeWords } from "./TetherScreenLayout";
 import { COLOR, child } from "./TetherTheme";
 
 const RING_CM = 35;
@@ -62,6 +74,35 @@ function burst(
     );
   }
   set.commit();
+}
+
+/**
+ * Stands a line of words near `wanted` (local), moved as little as it must to
+ * stay in the window and off `keepOff`; returns the room it takes there.
+ */
+function standWords(
+  label: WorldLabel,
+  head: Head,
+  text: string,
+  color: vec4,
+  wanted: vec3,
+  degrees: number,
+  keepOff: readonly Box[],
+): Box {
+  const seen = seenFrom(head, wanted);
+  const cap = capAt(seen.z, degrees);
+  const width = wordsWidth(text, cap) / seen.z;
+  const height = (LINE_BOX_CAPS * cap) / seen.z;
+  const at = placeWords(seen.u, seen.v, width, height, keepOff);
+  label.set(text, color);
+  label.place(pointAt(head, at.u, at.v, seen.z), viewFrom(head, head.eye), cap, "center");
+  return boxAround(
+    [
+      { u: at.u - width / 2, v: at.v - height / 2 },
+      { u: at.u + width / 2, v: at.v + height / 2 },
+    ],
+    0.004,
+  );
 }
 
 /** The level direction that is down the screen: where the result words stand. */
@@ -127,9 +168,17 @@ export class FloorTarget {
 
   /**
    * @param landed the fall has reached its end (or the floor): the strike and the words show
-   * @param read the wearer is looking towards it
+   * @param read the wearer is watching it
+   * @param keepOff the room on the window the words must not take
+   * @returns the room the words take on the window, or null while they do not show
    */
-  update(head: Head, landed: boolean, dt: number, read: boolean): void {
+  update(
+    head: Head,
+    landed: boolean,
+    dt: number,
+    read: boolean,
+    keepOff: readonly Box[],
+  ): Box | null {
     this.clock += dt;
     const striking = this.hit && landed;
     this.outer.enabled = striking;
@@ -152,14 +201,14 @@ export class FloorTarget {
     }
     if (!landed || !read || this.text === "") {
       this.words.hide();
-      return;
+      return null;
     }
     // Below the rings as seen from the eyes.
     const view = viewFrom(head, this.centre);
     const cap = capAt(view.dist, RESULT_DEG);
     const drop = (this.hit ? OUTER_RING_CM + 12 : RING_CM + 6) + cap * 0.8;
-    this.words.set(this.text, this.color);
-    this.words.place(this.centre.sub(view.up.uniformScale(drop)), view, cap);
+    const wanted = this.centre.sub(view.up.uniformScale(drop));
+    return standWords(this.words, head, this.text, this.color, wanted, RESULT_DEG, keepOff);
   }
 }
 
@@ -262,8 +311,18 @@ export class SwingMarks {
     );
   }
 
-  /** @param impact 0..1 while the ghost is held on the column, else -1 */
-  update(head: Head, impact: number, wordsAt: vec3, dt: number, read: boolean): void {
+  /**
+   * @param impact 0..1 while the ghost is held on the column, else -1
+   * @param keepOff the room on the window the words must not take
+   */
+  update(
+    head: Head,
+    impact: number,
+    wordsAt: vec3,
+    dt: number,
+    read: boolean,
+    keepOff: readonly Box[],
+  ): void {
     this.clock += dt;
     const struck = this.strikeAt !== null && impact >= 0;
     this.spikes.enabled = struck;
@@ -279,9 +338,7 @@ export class SwingMarks {
       return;
     }
     // The words stay up through the whole loop, so a single glance reads them.
-    view = viewFrom(head, wordsAt);
-    const cap = capAt(view.dist, STRIKE_DEG);
-    this.words.set(this.text, this.strikeAt ? COLOR.alert : COLOR.amber);
-    this.words.place(wordsAt.sub(view.up.uniformScale(cap)), view, cap, "center");
+    const color = this.strikeAt ? COLOR.alert : COLOR.amber;
+    standWords(this.words, head, this.text, color, wordsAt, STRIKE_DEG, keepOff);
   }
 }

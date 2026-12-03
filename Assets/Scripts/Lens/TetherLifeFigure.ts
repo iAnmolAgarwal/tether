@@ -33,8 +33,15 @@ import {
 import { SwingPlan, ladderBars, planSwing, swingAt, swingRise } from "./TetherGhostLayout";
 import { FallLadder, LadderLabel } from "./TetherFallLadder";
 import { FloorTarget, SwingMarks } from "./TetherGhostMarks";
-import { Head } from "./TetherWorldLabel";
-import { angleBetweenDeg, pitchDownDeg, watchStep } from "./TetherScreenLayout";
+import { Head, seenFrom, viewFrom } from "./TetherWorldLabel";
+import {
+  Box,
+  WINDOW,
+  angleBetweenDeg,
+  boxAround,
+  pitchDownDeg,
+  watchStep,
+} from "./TetherScreenLayout";
 import { COLOR, child, easeInOut } from "./TetherTheme";
 
 /** What the core's result means for the ghost; every length is the core's. */
@@ -66,6 +73,12 @@ export interface GhostOutcome {
   } | null;
 }
 
+/** Looking down at the ghost more steeply than this, the ladder moves away to stand upright. */
+const STEEP_FROM_DEG = 66;
+const STEEP_SPAN_DEG = 10;
+const STEEP_FARTHER_CM = 35;
+/** The ladder moves to the other side once the ghost is this far off the middle (window units). */
+const LADDER_FLIP = 0.07;
 /** The drawn figure's half width, so its side meets the column's face, metres. */
 const HALF_BODY_M = 0.32;
 /** The length of rope left into the D-ring while the ghost is watched, cm. */
@@ -104,7 +117,7 @@ export class TetherLifeFigure extends BaseScriptComponent {
   @input
   @widget(new SliderWidget(0.2, 1, 0.05))
   @hint("The measured ladder stands this far to one side of the ghost, metres")
-  ladderSideM: number = 0.4;
+  ladderSideM: number = 0.62;
 
   @input
   @widget(new SliderWidget(1, 5, 0.1))
@@ -166,6 +179,8 @@ export class TetherLifeFigure extends BaseScriptComponent {
   private watched = false;
   private hang: GhostPose = ghostPose("hang", HANG_DROP_CM);
   private landed: GhostPose | null = null;
+  /** The side of the screen the ladder stands on: 1 right of the ghost, -1 left. */
+  private ladderSide: 1 | -1 = 1;
 
   onAwake(): void {
     if (this.unlitMaterial) {
@@ -369,13 +384,21 @@ export class TetherLifeFigure extends BaseScriptComponent {
         const share = past ? 0.65 : at === 0 ? 0.88 : 0.5;
         labels.push({
           depth: from + (end - from) * share,
+          from,
+          to: end,
           text: s.text,
           kind: below ? "short" : past ? "over" : s.key,
         });
         at = end;
       }
       if (limit) {
-        labels.push({ depth: limit.metres, text: limit.text, kind: "short" });
+        labels.push({
+          depth: limit.metres,
+          from: limit.metres,
+          to: limit.metres,
+          text: limit.text,
+          kind: "short",
+        });
         labels.sort((a, b) => a.depth - b.depth);
       }
       this.ladder.setData({
@@ -633,23 +656,67 @@ export class TetherLifeFigure extends BaseScriptComponent {
     this.drawRope(this.cameraObject ? head.eye : null);
     const landed = this.fallT >= 1 || (o.hits && this.shownDepth >= this.floorDepth - 1e-3);
     const dt = getDeltaTime();
-    // Words out at the edge of the view would only clutter it: they show when looked towards.
+    // Words and measures show while the ghost is watched; otherwise they would only clutter.
     const read = this.watched;
-    this.floor.update(head, landed, dt, read);
+    const figure = this.figureBoxes(head);
     if (o.swing && this.plan) {
       // The words sit under the end of the swing, between the ghost and the column.
-      const low = this.swingPoint(this.plan.end).add(new vec3(0, -HANG_DROP_CM - 20, 0));
-      this.swingMarks.update(head, this.impact, low, dt, read);
-    } else {
-      this.ladder.setShown(read);
-      // The ladder stands towards +x: the ghost's right as seen from the roof.
-      this.ladder.update(
-        deckToLocal(vec2(this.rest.x + this.ladderSideM, this.rest.y - this.outFromEdgeM), 0),
-        this.dRingAt.add(new vec3(0, -50, 0)),
-        head,
-        this.fallT >= 1 ? Infinity : this.shownDepth,
-      );
+      const low = this.swingPoint(this.plan.end).add(new vec3(0, -HANG_DROP_CM - 30, 0));
+      this.floor.update(head, landed, dt, false, figure);
+      this.swingMarks.update(head, this.impact, low, dt, read, figure);
+      return;
     }
+    const words = this.floor.update(head, landed, dt, read, figure);
+    this.ladder.setShown(read);
+    const ring = this.restRing();
+    const ghost = seenFrom(head, ring);
+    if (ghost.u > LADDER_FLIP) this.ladderSide = -1;
+    else if (ghost.u < -LADDER_FLIP / 2) this.ladderSide = 1;
+    const under = deckToLocal(vec2(this.rest.x, this.rest.y - this.outFromEdgeM), 0);
+    const foot = under.add(this.ladderAside(head, ring));
+    // Labels stay above result words that stand below the ghost.
+    const window =
+      words && words.top < ghost.v
+        ? { ...WINDOW, bottom: Math.max(WINDOW.bottom, words.top) }
+        : WINDOW;
+    // Labels stay on the ladder's side of the worker: a leader never crosses the body.
+    const far: Box =
+      this.ladderSide > 0
+        ? { ...WINDOW, left: -1, right: ghost.u }
+        : { ...WINDOW, left: ghost.u, right: 1 };
+    this.ladder.update(foot, head, this.fallT >= 1 ? Infinity : this.shownDepth, {
+      window,
+      keepOff: figure.concat(words ? [words, far] : [far]),
+      side: this.ladderSide,
+    });
+  }
+
+  /**
+   * Where the ladder stands from under the ghost: to one side on screen. Seen
+   * from nearly straight above (near the edge) a ladder level with the worker
+   * lies almost flat across the window, so it also moves away from the wearer,
+   * where it stands more upright.
+   */
+  private ladderAside(head: Head, ring: vec3): vec3 {
+    const down = pitchDownDeg(ring.sub(head.eye));
+    const steep = Math.max(0, Math.min(1, (down - STEEP_FROM_DEG) / STEEP_SPAN_DEG));
+    const view = viewFrom(head, ring);
+    const flat = new vec3(view.up.x, 0, view.up.z);
+    const away = flat.length > 1e-3 ? flat.normalize() : vec3.back();
+    return view.right
+      .uniformScale(this.ladderSide * this.ladderSideM * 100)
+      .add(away.uniformScale(STEEP_FARTHER_CM * steep));
+  }
+
+  /** The room each piece of the worker takes on the window. */
+  private figureBoxes(head: Head): Box[] {
+    if (!this.body || this.fade <= 0.01) {
+      return [];
+    }
+    return this.body.pieces().map((piece) => {
+      const seen = piece.points.map((p) => seenFrom(head, p));
+      return boxAround(seen, piece.reach / seen[0].z);
+    });
   }
 
   /** The rope into the D-ring: all of it from the anchor, or while watched just its end. */

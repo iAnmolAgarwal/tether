@@ -71,6 +71,62 @@ export interface Box {
   top: number;
 }
 
+/** Half the SPECS window, degrees across and up, and the margin words keep inside it. */
+const WINDOW_HALF_W_DEG = 15.7;
+const WINDOW_HALF_H_DEG = 18.5;
+const WINDOW_MARGIN_DEG = 0.7;
+
+const tan = (deg: number): number => Math.tan((deg * Math.PI) / 180);
+
+/** The part of the window words may use. */
+export const WINDOW: Box = {
+  left: -tan(WINDOW_HALF_W_DEG - WINDOW_MARGIN_DEG),
+  right: tan(WINDOW_HALF_W_DEG - WINDOW_MARGIN_DEG),
+  bottom: -tan(WINDOW_HALF_H_DEG - WINDOW_MARGIN_DEG),
+  top: tan(WINDOW_HALF_H_DEG - WINDOW_MARGIN_DEG),
+};
+
+/**
+ * Where a one-off line of words goes: centred at `u`, its middle at `v` if that
+ * is clear, else just under or over the things to keep clear, always inside
+ * the window.
+ */
+export function placeWords(
+  u: number,
+  v: number,
+  width: number,
+  height: number,
+  keepOff: readonly Box[],
+  window: Box = WINDOW,
+): { u: number; v: number } {
+  const uc = Math.max(window.left + width / 2, Math.min(window.right - width / 2, u));
+  const clamp = (x: number): number =>
+    Math.max(window.bottom + height / 2, Math.min(window.top - height / 2, x));
+  const covered = (x: number): number => {
+    const box = {
+      left: uc - width / 2,
+      right: uc + width / 2,
+      bottom: x - height / 2,
+      top: x + height / 2,
+    };
+    return keepOff.reduce((a, k) => a + overlapArea(box, k), 0);
+  };
+  const tries = [clamp(v)];
+  for (const k of keepOff) {
+    tries.push(clamp(k.bottom - height * 0.7), clamp(k.top + height * 0.7));
+  }
+  let best = tries[0];
+  let bestCost = Infinity;
+  for (const x of tries) {
+    const cost = covered(x) * 1e6 + Math.abs(x - v);
+    if (cost < bestCost) {
+      bestCost = cost;
+      best = x;
+    }
+  }
+  return { u: uc, v: best };
+}
+
 /** The smallest box round some points. */
 export function boxAround(points: readonly { u: number; v: number }[], pad: number = 0): Box {
   const out: Box = { left: Infinity, right: -Infinity, bottom: Infinity, top: -Infinity };
@@ -179,6 +235,9 @@ export interface LabelWish {
   v: number;
   width: number;
   height: number;
+  /** How far down and up the label's own bar runs; its leader starts within. */
+  low?: number;
+  high?: number;
 }
 
 export interface LabelSpot {
@@ -187,6 +246,8 @@ export interface LabelSpot {
   v: number;
   /** Which side of its own point the label ended up on: 1 right, -1 left. */
   side: 1 | -1;
+  /** The height on its bar that the leader starts from. */
+  from: number;
 }
 
 export interface LabelRoom {
@@ -197,13 +258,21 @@ export interface LabelRoom {
   gap: number;
   /** The side a label takes when both are free: 1 right, -1 left. */
   side: 1 | -1;
+  /** The line the points lie on (the ladder), as u at a height v; labels stand clear of it. */
+  rail?: (v: number) => number;
+  /** Where each label stood last time, so that it only moves for a reason. */
+  previous?: readonly LabelSpot[];
 }
 
+/** How far, in label heights, a label may slide up or down to find room. */
+const SLIDES = [0, -0.5, 0.5, -1, 1, -1.5, 1.5, -2, 2, -3, 3];
+
 /**
- * Places one label per wish. Rows are spread first, so no two labels ever
- * overlap whatever their sides; then each takes the spot beside its point that
- * stays inside the window and off everything to keep clear, preferring `side`.
- * With no such spot it takes the one that covers least.
+ * Places one label per wish, from the highest down. Each stands wholly below
+ * the one before, so no two labels ever overlap, and takes the nearest spot
+ * beside its bar that is inside the window and covers neither the bar nor
+ * anything to keep clear, sliding up or down the bar if it must. With no such
+ * spot it takes the one that covers least.
  */
 export function placeLabels(wishes: readonly LabelWish[], room: LabelRoom): LabelSpot[] {
   if (wishes.length === 0) {
@@ -217,35 +286,58 @@ export function placeLabels(wishes: readonly LabelWish[], room: LabelRoom): Labe
     w.bottom + height / 2,
     w.top - height / 2,
   );
-  return wishes.map((wish, i) => {
-    const v = rows[i];
-    const clamp = (left: number): number => Math.max(w.left, Math.min(w.right - wish.width, left));
-    const beside = (side: number): number =>
-      side > 0 ? wish.u + room.gap : wish.u - room.gap - wish.width;
-    const tries = [beside(room.side), beside(-room.side), clamp(beside(room.side))];
-    for (const k of room.keepOff) {
-      tries.push(clamp(k.right + room.gap), clamp(k.left - room.gap - wish.width));
-    }
-    tries.push(clamp(beside(-room.side)));
-    let best = 0;
+  const order = wishes.map((_, i) => i).sort((a, b) => rows[b] - rows[a] || a - b);
+  const out: LabelSpot[] = new Array(wishes.length);
+  let ceiling = w.top - height / 2;
+  order.forEach((index, k) => {
+    const wish = wishes[index];
+    // Leave room underneath for the labels still to come.
+    const floor = w.bottom + height / 2 + (order.length - 1 - k) * height;
+    const was = room.previous ? room.previous[index] : undefined;
+    let best: LabelSpot | null = null;
     let bestCost = Infinity;
-    tries.forEach((left, rank) => {
-      const box = { left, right: left + wish.width, bottom: v - height / 2, top: v + height / 2 };
-      const covered = room.keepOff.reduce((a, k) => a + overlapArea(box, k), 0);
-      const own = left < wish.u && wish.u < left + wish.width ? 1 : 0;
-      // Covering something kept clear is worst, then leaving the window, then lying on its
-      // own bar; after that the nearer spot, in the order tried.
-      const cost =
-        covered * 1e6 +
-        (inside(box, w) ? 0 : 100) +
-        own * 10 +
-        Math.abs(left + wish.width / 2 - wish.u) +
-        rank * 1e-3;
-      if (cost < bestCost) {
-        bestCost = cost;
-        best = left;
+    for (const slide of SLIDES) {
+      const v = Math.min(ceiling, Math.max(floor, rows[index] + slide * height));
+      const onBar = Math.max(wish.low ?? wish.v, Math.min(wish.high ?? wish.v, v));
+      // What the label stands beside: its bar where its row crosses it.
+      const crossing = room.rail ? [room.rail(v - height / 2), room.rail(v + height / 2)] : [];
+      const at = room.rail ? room.rail(onBar) : wish.u;
+      const from = Math.min(at, ...crossing);
+      const to = Math.max(at, ...crossing);
+      const beside = (side: number): number =>
+        side > 0 ? to + room.gap : from - room.gap - wish.width;
+      const clamp = (left: number): number =>
+        Math.max(w.left, Math.min(w.right - wish.width, left));
+      const lefts = [beside(room.side), beside(-room.side)];
+      lefts.push(clamp(lefts[0]), clamp(lefts[1]));
+      for (const k2 of room.keepOff) {
+        lefts.push(clamp(k2.right + room.gap), clamp(k2.left - room.gap - wish.width));
       }
-    });
-    return { left: best, v, side: best + wish.width / 2 >= wish.u ? 1 : -1 };
+      for (const left of lefts) {
+        const box = { left, right: left + wish.width, bottom: v - height / 2, top: v + height / 2 };
+        const side: 1 | -1 = left + wish.width / 2 >= at ? 1 : -1;
+        const covered = room.keepOff.reduce((a, x) => a + overlapArea(box, x), 0);
+        const lies = box.left < to - 1e-9 && box.right > from + 1e-9;
+        const onRail = lies ? Math.min(box.right - from, to - box.left) : 0;
+        const moved = was && was.side === side && Math.abs(was.v - v) < height / 4;
+        // Covering something kept clear is worst, then leaving the window, then lying on
+        // the bar; after that the nearest spot on the preferred side.
+        const cost =
+          (covered > 1e-9 ? 1e4 + covered * 1e6 : 0) +
+          (inside(box, w) ? 0 : 1e3) +
+          (lies ? 100 + onRail * 100 : 0) +
+          Math.abs(v - wish.v) +
+          Math.abs(left + wish.width / 2 - at) * 0.5 +
+          (side === room.side ? 0 : height * 0.5) -
+          (moved ? height * 0.4 : 0);
+        if (cost < bestCost - 1e-9) {
+          bestCost = cost;
+          best = { left, v, side, from: onBar };
+        }
+      }
+    }
+    out[index] = best as unknown as LabelSpot;
+    ceiling = out[index].v - height;
   });
+  return out;
 }
