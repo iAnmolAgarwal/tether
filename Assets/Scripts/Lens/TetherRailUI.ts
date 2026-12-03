@@ -497,12 +497,18 @@ export class TetherRailUI extends BaseScriptComponent {
     return h ? h.hint : "view";
   }
 
-  /** DEBUG staging: holds an anchor's option as targeted (captures: the preview has no hands). */
-  debugHover(anchor: DemoAnchor): void {
-    this.heldHover = anchor;
+  /** DEBUG staging: holds a choice as targeted, or none (the preview has no hands). */
+  debugHover(choice: DemoAnchor | Connector | null): void {
+    const was = this.heldHover ? this.controls.get(this.heldHover) : null;
+    if (was) was.hovered = false;
+    this.heldHover =
+      choice === null
+        ? null
+        : ((ANCHOR_HOSTS as { [k: string]: string })[choice] ??
+          (ROPE_HOSTS as { [k: string]: string })[choice]);
   }
 
-  private heldHover: DemoAnchor | null = null;
+  private heldHover: string | null = null;
 
   /** The anchor whose button the wearer is hovering or targeting now, or null. */
   getHoveredAnchor(): DemoAnchor | null {
@@ -1396,7 +1402,7 @@ export class TetherRailUI extends BaseScriptComponent {
     if (!this.ready) {
       return;
     }
-    const held = this.heldHover ? this.controls.get(ANCHOR_HOSTS[this.heldHover]) : null;
+    const held = this.heldHover ? this.controls.get(this.heldHover) : null;
     if (held) held.hovered = true;
     this.fadeStep();
     this.animateHints();

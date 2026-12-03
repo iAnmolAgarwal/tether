@@ -24,7 +24,7 @@ const BEYOND_EDGE_M = 0.05;
 const NAME = { height: 1.955, cap: 7.2 };
 const KIND = { height: 1.83, cap: 4.3 };
 /** Nearer than this on the level, it hides: the wearer has walked up under it, metres. */
-const TOO_NEAR_M = 1.0;
+const TOO_NEAR_M = 1.6;
 
 export class TetherHeadline {
   private readonly root: SceneObject;

@@ -38,6 +38,8 @@ export interface CapturePreset {
 
 /** DEBUG capture presets for the review walk (docs/progress/v3 to v6). */
 const PRESETS: { [name: string]: CapturePreset } = {
+  // The film run for the demo video (TetherFilm moves the head from here).
+  film: { x: -0.3, y: 1.65, yaw: 8, pitch: 54 },
   start: { x: 0, y: EDITOR_ROOF.startBackM, yaw: 0, pitch: 0 },
   yaw25: { x: 0, y: 0.5, yaw: 25, pitch: 10 },
   yawL45: { x: 0, y: 0.5, yaw: -45, pitch: 0 },
@@ -347,10 +349,19 @@ export class TetherDebugPose extends BaseScriptComponent {
   private tracking: DeviceTracking | null = null;
   private sinceReport = 0;
 
-  /** The capture preset named by `preset`, or null. */
+  /** The capture preset named by `preset` (the part before any "@"), or null. */
   getPreset(): CapturePreset | null {
-    const p = this.preset.length > 0 ? PRESETS[this.preset] : undefined;
+    const name = this.preset.split("@")[0];
+    const p = name.length > 0 ? PRESETS[name] : undefined;
     return p === undefined ? null : p;
+  }
+
+  /** For "film" the whole run; for "film@23" from that second and held there; else null. */
+  getFilm(): { from: number; hold: number } | null {
+    const [name, at] = this.preset.split("@");
+    if (name !== "film") return null;
+    const t = at === undefined ? NaN : parseFloat(at);
+    return Number.isFinite(t) ? { from: t, hold: t } : { from: 0, hold: Infinity };
   }
 
   onAwake(): void {
@@ -386,6 +397,17 @@ export class TetherDebugPose extends BaseScriptComponent {
     this.yawDeg = yawDeg;
     this.pitchDownDeg = pitchDownDeg;
     this.overridePose = true;
+    this.apply();
+  }
+
+  /** Film: the camera stands apart at `view` while the wearer stays; null hands it to the head. */
+  watchFrom(view: { x: number; y: number; h: number; yaw: number; pitch: number } | null): void {
+    this.spectator = view !== null;
+    if (view) {
+      this.spectatorPosM = new vec3(view.x, view.y, view.h);
+      this.spectatorYawDeg = view.yaw;
+      this.spectatorPitchDownDeg = view.pitch;
+    }
     this.apply();
   }
 

@@ -89,6 +89,8 @@ import { TetherSourcesUI } from "./TetherSourcesUI";
 import { TetherZoneLine } from "./TetherZoneLine";
 import { GhostOutcome, TetherLifeFigure } from "./TetherLifeFigure";
 import { TetherHeadline } from "./TetherHeadline";
+import { TetherCutaway } from "./TetherCutaway";
+import { FilmHost, TetherFilm } from "./TetherFilm";
 import { TetherAudio } from "./TetherAudio";
 import { TetherOffscreenCue } from "./TetherOffscreenCue";
 import { TetherDebugPose } from "./TetherDebugPose";
@@ -322,6 +324,8 @@ export class TetherMain extends BaseScriptComponent {
   /** Feet depth of the last result that was short of room, so a fix can lift it from there. */
   private shortFeetM: number | null = null;
   private headline: TetherHeadline | null = null;
+  private cutaway: TetherCutaway | null = null;
+  private film: TetherFilm | null = null;
   private measuredDeckM: number | null = null;
   private pages: SourcesPage[] = [];
   private page = 0;
@@ -624,6 +628,10 @@ export class TetherMain extends BaseScriptComponent {
       if (preset.holdClear && this.card) this.card.debugHoldClear(true);
       if (preset.hover && this.rail) this.rail.debugHover(preset.hover);
     }
+    const run = this.debugPose ? this.debugPose.getFilm() : null;
+    if (run && this.lifeFigure) {
+      this.film = new TetherFilm(this.filmHost(), run.from, run.hold);
+    }
     if (this.debugStartDropM > 0) {
       this.selection.deckHeightM = this.debugStartDropM;
     }
@@ -649,6 +657,57 @@ export class TetherMain extends BaseScriptComponent {
         this.nextSourcesPage();
       }
     }
+  }
+
+  /** What the film run may do: the buttons' own calls, the head's pose and the fall's staging. */
+  private filmHost(): FilmHost {
+    return {
+      stand: (x, y, yaw, pitch) => {
+        if (this.debugPose) this.debugPose.setPose(x, y, yaw, pitch);
+      },
+      watchFrom: (view) => {
+        if (this.debugPose) this.debugPose.watchFrom(view);
+      },
+      snap: () => this.snapInterface(),
+      startOver: () => this.startOver(),
+      pickAnchor: (a) => this.pickAnchor(a),
+      pickRope: (r) => this.pickRope(r),
+      openTray: (row) => {
+        if (this.rail) this.rail.debugOpen(row);
+      },
+      target: (choice) => {
+        if (this.rail) this.rail.debugHover(choice);
+      },
+      showInterface: (on) => {
+        if (this.hudFollow) this.hudFollow.getSceneObject().enabled = on;
+        if (this.cue) this.cue.getSceneObject().enabled = on;
+      },
+      figure: this.lifeFigure,
+      log: (message) => print("[TETHER FILM] " + message),
+    };
+  }
+
+  /** The window in the roof under a watched fall (and where the film holds it open). */
+  private updateCutaway(): void {
+    if (!this.cutaway) {
+      if (!this.site || !this.site.unlitMaterial) return;
+      this.cutaway = new TetherCutaway(this.siteRoot, this.site.unlitMaterial);
+    }
+    const held = this.film !== null && this.film.holdsCutaway();
+    const wanted = held || (this.watchingGhost() && !this.spectatorShown);
+    const struck = this.lastEval ? this.lastEval.hazardObstacle : null;
+    const y = Number.isFinite(this.wearer.y) ? this.wearer.y : 1;
+    this.cutaway.update(
+      wanted,
+      {
+        // Always in front of the wearer's feet, never under them.
+        nearY: Math.round(Math.max(0.45, Math.min(1.35, y - 0.22)) * 20) / 20,
+        minX: -1.0,
+        maxX: struck ? Math.max(1.0, struck.position.x + struck.radius + 0.2) : 1.0,
+      },
+      resolveSettings(this.selection.toSettings()).deckHeight,
+      getDeltaTime(),
+    );
   }
 
   private showSources(): void {
@@ -701,7 +760,8 @@ export class TetherMain extends BaseScriptComponent {
         top,
         rail ? rail.getBottomY() : -20,
         false,
-        rail ? rail.isRowShowing() : false,
+        // After set-up; and in the film's opening, which looks a little up at the beam.
+        rail ? rail.isRowShowing() || this.film !== null : false,
       );
     }
   }
@@ -830,6 +890,7 @@ export class TetherMain extends BaseScriptComponent {
     if (!this.cameraObject || !this.siteRoot) {
       return;
     }
+    if (this.film) this.film.update(getDeltaTime());
     const override = this.debugPose ? this.debugPose.getWearerOverride() : null;
     const camT = this.cameraObject.getTransform();
     this.wearer = override ? override : worldToDeck(this.siteRoot, camT.getWorldPosition());
@@ -1029,7 +1090,9 @@ export class TetherMain extends BaseScriptComponent {
     this.zoneLine.setGhostWatched(this.watchingGhost());
     if (this.lifeFigure) this.lifeFigure.setBehind(this.behindFromSite(camT));
     const anchor = this.selection.anchor;
-    if (!this.setup || !anchor || !this.site || !Number.isFinite(this.wearer.x)) {
+    // A filmed view from outside shows no line to a wearer who is not drawn.
+    const unseenWearer = this.film !== null && this.spectatorShown && !this.film.drawsWearer();
+    if (!this.setup || !anchor || !this.site || !Number.isFinite(this.wearer.x) || unseenWearer) {
       this.zoneLine.hideTether();
       return;
     }
@@ -1069,6 +1132,7 @@ export class TetherMain extends BaseScriptComponent {
     this.updateMeasureViz();
     this.updateConsole(camT);
     this.updateTether(camT);
+    this.updateCutaway();
     this.updateEdgeAlert(camT);
     this.updateHeadline(camT);
     if (this.site) {

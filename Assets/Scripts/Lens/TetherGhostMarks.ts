@@ -35,6 +35,9 @@ const RING_CM = 35;
 const OUTER_RING_CM = 52;
 /** The rings lie this far above the floor, cm. */
 const FLOOR_LIFT_CM = 3;
+/** The flash at the moment of contact: its length, seconds, and how far its ring runs out. */
+const FLASH_SECONDS = 0.7;
+const FLASH_REACH = 3.2;
 const SPIKES = 14;
 /** The strike's burst: few and short, round the point of contact only. */
 const STRIKE_SPIKES = 8;
@@ -182,6 +185,13 @@ export class FloorTarget {
   private clock = 0;
   private text = "";
   private detail = "";
+  private flash: SceneObject;
+  private flashDisc: SceneObject;
+  private flashTint: Tinted;
+  private discTint: Tinted;
+  /** Seconds since contact, or past the flash's length. */
+  private flashT = FLASH_SECONDS;
+  private wasStriking = false;
   private color: vec4 = COLOR.ice;
 
   constructor(parent: SceneObject, base: Material, order: number) {
@@ -197,6 +207,17 @@ export class FloorTarget {
     this.solid = part("RingSolid", inner, depthSolid(base), order + 1);
     this.outer = part("OuterRing", ringMesh(OUTER_RING_CM, 3), seeThrough(base, 0.8), order);
     this.spikes = part("Spikes", this.spikeSet.getMesh(), seeThrough(base, 0.9), order);
+    // The flash of contact: a ring that runs out over a bright disc, once.
+    this.flashTint = seeThrough(base, 1, 1, COLOR.text);
+    this.discTint = seeThrough(base, 0.7, 1, COLOR.alert);
+    this.flash = child(this.root, "ContactRing");
+    showMesh(this.flash, ringMesh(RING_CM, 7), this.flashTint.material).setRenderOrder(order + 2);
+    this.flashDisc = child(this.root, "ContactDisc");
+    const disc = new LineMesh();
+    disc.addDisc(vec3.zero(), vec3.up(), RING_CM, 40);
+    showMesh(this.flashDisc, disc.build(), this.discTint.material).setRenderOrder(order);
+    this.flash.enabled = false;
+    this.flashDisc.enabled = false;
     this.words = new WorldLabel(this.root, "ResultWords");
     this.figure = new WorldLabel(this.root, "ResultFigure");
   }
@@ -228,6 +249,25 @@ export class FloorTarget {
     if (!shown) this.hideWords();
   }
 
+  private updateFlash(striking: boolean, dt: number): void {
+    if (striking && !this.wasStriking) this.flashT = 0;
+    this.wasStriking = striking;
+    this.flashT = Math.min(FLASH_SECONDS, this.flashT + dt);
+    const on = striking && this.flashT < FLASH_SECONDS;
+    this.flash.enabled = on;
+    this.flashDisc.enabled = on;
+    if (!on) return;
+    const k = this.flashT / FLASH_SECONDS;
+    const out = 1 + (FLASH_REACH - 1) * (1 - (1 - k) * (1 - k));
+    this.flash.getTransform().setLocalPosition(this.centre.add(new vec3(0, 3, 0)));
+    this.flash.getTransform().setLocalScale(new vec3(out, 1, out));
+    this.flashDisc.getTransform().setLocalPosition(this.centre.add(new vec3(0, 1, 0)));
+    const wide = 1 + 1.1 * k;
+    this.flashDisc.getTransform().setLocalScale(new vec3(wide, 1, wide));
+    this.flashTint.setFade(1 - k);
+    this.discTint.setFade((1 - k) * (1 - k));
+  }
+
   private hideWords(): void {
     this.words.hide();
     this.figure.hide();
@@ -253,6 +293,7 @@ export class FloorTarget {
   ): Box | null {
     this.clock += dt;
     const striking = this.hit && landed;
+    this.updateFlash(striking, dt);
     this.outer.enabled = striking;
     this.spikes.enabled = striking;
     const wave = 0.5 + 0.5 * Math.sin(this.clock * 2 * Math.PI * 1.4);
