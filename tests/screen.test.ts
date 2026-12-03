@@ -122,10 +122,49 @@ test("labels: change side when the preferred one runs out of the window", () => 
 });
 
 test("labels: with the ghost on the inner side, they stay outside it", () => {
-  const wishes = [{ u: 0.2, v: 0, width: 0.1, height: 0.04 }];
-  const ghost: Box = { left: -0.05, right: 0.19, bottom: -0.1, top: 0.1 };
-  const [spot] = placeLabels(wishes, { window: WINDOW, keepOff: [ghost], gap: 0.01, side: 1 });
+  const wishes = [{ u: 0.12, v: 0, width: 0.1, height: 0.04 }];
+  const ghost: Box = { left: -0.05, right: 0.11, bottom: -0.1, top: 0.1 };
+  const [spot] = placeLabels(wishes, { window: WINDOW, keepOff: [ghost], gap: 0.01, side: -1 });
   const [box] = boxesOf([spot], wishes);
   assert.ok(inside(box, WINDOW));
   close(overlapArea(box, ghost), 0);
+});
+
+test("labels: slide down a flat-lying ladder to stay in the window, and then stay put", () => {
+  // Seen from nearly above, the ladder lies almost flat and runs out of the right edge.
+  const rail = (v: number): number => 0.17 + 1.2 * v;
+  const wishes = [0.02, -0.03, -0.07, -0.1].map((v) => ({
+    u: rail(v),
+    v,
+    width: 0.09,
+    height: 0.035,
+    low: v - 0.04,
+    high: v + 0.02,
+  }));
+  const ghost: Box = { left: -0.12, right: 0.0, bottom: -0.15, top: 0.1 };
+  const room = { window: WINDOW, keepOff: [ghost], gap: 0.008, side: 1 as const, rail };
+  const spots = placeLabels(wishes, room);
+  const boxes = boxesOf(spots, wishes);
+  boxes.forEach((b, i) => {
+    assert.ok(inside(b, WINDOW), "label " + i + " leaves the window");
+    close(overlapArea(b, ghost), 0);
+    for (let v = b.bottom; v <= b.top; v += 0.004) {
+      assert.ok(rail(v) <= b.left || rail(v) >= b.right, "label " + i + " lies on the ladder");
+    }
+    boxes.slice(i + 1).forEach((c) => close(overlapArea(b, c), 0));
+    assert.ok(spots[i].from >= wishes[i].low && spots[i].from <= wishes[i].high);
+  });
+  assert.deepEqual(placeLabels(wishes, { ...room, previous: spots }), spots);
+});
+
+test("labels: stand clear of the slanted ladder over their whole height", () => {
+  const rail = (v: number): number => 0.18 + 0.4 * v;
+  const wishes = [0.2, 0.05, -0.1].map((v) => ({ u: rail(v), v, width: 0.09, height: 0.05 }));
+  const spots = placeLabels(wishes, { window: WINDOW, keepOff: [], gap: 0.01, side: 1, rail });
+  boxesOf(spots, wishes).forEach((b, i) => {
+    assert.ok(inside(b, WINDOW), "label " + i + " leaves the window");
+    for (let v = b.bottom; v <= b.top; v += 0.005) {
+      assert.ok(rail(v) < b.left || rail(v) > b.right, "label " + i + " lies on the ladder");
+    }
+  });
 });

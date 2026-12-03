@@ -49,6 +49,33 @@ export function viewFrom(head: Head, at: vec3): View {
   };
 }
 
+/** A point in window coordinates (tangents off the gaze) with its depth along it, cm. */
+export interface Seen {
+  u: number;
+  v: number;
+  z: number;
+}
+
+/** Where a local point appears in the wearer's window. */
+export function seenFrom(head: Head, p: vec3): Seen {
+  const view = viewFrom(head, p);
+  const ray = p.sub(head.eye);
+  const z = Math.max(1, -ray.dot(view.toEye));
+  return { u: ray.dot(view.right) / z, v: ray.dot(view.up) / z, z };
+}
+
+/** The local point seen at (u, v), `z` cm along the gaze. */
+export function pointAt(head: Head, u: number, v: number, z: number): vec3 {
+  const view = viewFrom(head, head.eye);
+  const way = view.right.uniformScale(u).add(view.up.uniformScale(v)).sub(view.toEye);
+  return head.eye.add(way.uniformScale(z));
+}
+
+/** The width a line of text takes, with a little to spare, cm. */
+export function wordsWidth(text: string, cap: number): number {
+  return Math.max(...text.split("\n").map((l) => widthOf(l, cap))) * 1.06;
+}
+
 /** Average width of a label's character in cap heights (as TetherTheme measured). */
 export function widthOf(text: string, cap: number): number {
   return text.length * CHAR_WIDTH_PER_CAP * cap;

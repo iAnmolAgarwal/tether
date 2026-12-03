@@ -3,34 +3,48 @@
  *
  * Owns: one coloured bar per piece of the fall from deck level down (then the
  * spare, or the shortfall below the floor), a tick at every join and at the
- * floor, the rated free-fall limit, and a label per segment with a leader
- * line. A label stands between the ghost and its bar where there is room, else
- * beyond the bar. Labels face the wearer and are spread so they never overlap. Bars are
- * revealed as the ghost falls past them. Drawn without depth, so the roof
- * never hides it.
+ * floor, the rated free-fall limit, and a two-line label per segment with a
+ * leader line. Bars and ticks keep one thin width on screen however near the
+ * eyes they come. Labels face the wearer and are placed on the window
+ * (TetherScreenLayout) so they stay inside it and never lie on each other,
+ * the worker or the result words. Bars are revealed as the ghost falls past
+ * them. Drawn without depth, so the roof never hides it.
  * Must not: compute any length; the bars and words come from the caller.
  */
 import { LadderBar } from "./TetherGhostLayout";
-import { spreadLabels } from "./TetherScreenLayout";
+import { Box, LabelSpot, placeLabels } from "./TetherScreenLayout";
 import { SegmentSet, showMesh } from "./TetherGeom";
 import { Tinted, seeThrough } from "./TetherGhostBody";
-import { Head, WorldLabel, capAt, outlinesOf, viewFrom, widthOf } from "./TetherWorldLabel";
+import {
+  Head,
+  LINE_BOX_CAPS,
+  WorldLabel,
+  capAt,
+  outlinesOf,
+  pointAt,
+  seenFrom,
+  viewFrom,
+  wordsWidth,
+} from "./TetherWorldLabel";
 import { COLOR, child } from "./TetherTheme";
 
 const BAR_SLOTS = 10;
 const LABEL_SLOTS = 8;
 const TICK_SLOTS = BAR_SLOTS + 2;
-const BAR_CM = 4.5;
-/** Gap left at each join between bars, cm. */
-const JOIN_CM = 3;
+/** Widths and half lengths as angles at the eye, degrees: the same on screen near or far. */
+const BAR_DEG = 0.42;
+const TICK_DEG = 0.11;
+const TICK_HALF_DEG = 0.5;
+const FLOOR_DEG = 0.2;
+const FLOOR_HALF_DEG = 1.4;
+const LIMIT_DEG = 0.24;
+const LIMIT_HALF_DEG = 1.9;
 /** Label cap height as an angle, degrees. */
-const CAP_DEG = 0.85;
-/** Line spacing of the labels, in cap heights. */
-const LINE_CAPS = 1.8;
-/** Half the width kept clear for the ghost between its middle and a label, cm. */
-const GHOST_CLEAR_CM = 50;
-/** Half the width of the glasses' window a label should stay inside, degrees. */
-const WINDOW_HALF_DEG = 14.5;
+const CAP_DEG = 0.72;
+/** Space between a bar and its label, degrees. */
+const GAP_DEG = 0.65;
+
+const tan = (deg: number): number => Math.tan((deg * Math.PI) / 180);
 
 /** A colour for each kind of bar. */
 const KIND_COLOR: { [kind: string]: vec4 } = {
@@ -45,8 +59,10 @@ const KIND_COLOR: { [kind: string]: vec4 } = {
 };
 
 export interface LadderLabel {
-  /** Depth below the deck the label belongs to, metres. */
+  /** Depth below the deck the label belongs to, metres, and how far up and down it may slide. */
   depth: number;
+  from: number;
+  to: number;
   text: string;
   kind: string;
 }
@@ -73,6 +89,7 @@ export class FallLadder {
   private leaders: SegmentSet;
   private labels: WorldLabel[] = [];
   private data: LadderData | null = null;
+  private spots: LabelSpot[] = [];
 
   constructor(parent: SceneObject, base: Material, order: number) {
     this.root = child(parent, "FallLadder");
@@ -100,6 +117,7 @@ export class FallLadder {
 
   setData(data: LadderData | null): void {
     this.data = data;
+    this.spots = [];
     this.root.enabled = data !== null;
     if (!data) {
       this.labels.forEach((l) => l.hide());
@@ -131,34 +149,47 @@ export class FallLadder {
   /**
    * Lays the ladder out for this frame.
    * @param foot the point on the deck plane the ladder hangs from, local cm
-   * @param ghost the ghost's middle, local cm: labels keep clear of it
    * @param head the wearer's head, local
    * @param revealM depth the ghost has reached, metres (Infinity when at rest)
+   * @param room where the labels may go: the window, what to keep off, and the
+   * side of their bars they take when both are free (1 right, -1 left)
    */
-  update(foot: vec3, ghost: vec3, head: Head, revealM: number): void {
+  update(
+    foot: vec3,
+    head: Head,
+    revealM: number,
+    room: { window: Box; keepOff: readonly Box[]; side: 1 | -1 },
+  ): void {
     const data = this.data;
     if (!data) {
       return;
     }
     const at = (depthM: number): vec3 => foot.add(new vec3(0, -depthM * 100, 0));
+    const sized = (p: vec3, deg: number): number => Math.max(0.5, p.distance(head.eye) * tan(deg));
+    const across = viewFrom(head, foot).right;
     const none = vec3.zero();
-    const x = (dx: number): vec3 => new vec3(dx, 0, 0);
     let tick = 0;
     const addTick = (depthM: number): void => {
       if (tick < TICK_SLOTS) {
-        this.ticks.set(tick++, at(depthM).add(x(-8)), at(depthM).add(x(8)), 1);
+        const p = at(depthM);
+        const half = across.uniformScale(sized(p, TICK_HALF_DEG));
+        this.ticks.set(tick++, p.sub(half), p.add(half), sized(p, TICK_DEG));
       }
     };
     this.bars.forEach((b, i) => {
       const bar = i < data.bars.length ? data.bars[i] : null;
-      const shown = bar !== null && revealM > bar.top + JOIN_CM / 100;
+      const shown = bar !== null && revealM > bar.top + 0.03;
       b.obj.enabled = shown;
       if (!bar || !shown) {
         return;
       }
-      const top = at(bar.top).add(new vec3(0, -JOIN_CM / 2, 0));
-      const bottom = at(Math.min(bar.bottom, revealM)).add(new vec3(0, JOIN_CM / 2, 0));
-      b.set.set(0, top, bottom.y < top.y ? bottom : top, BAR_CM);
+      const top = at(bar.top);
+      const end = at(Math.min(bar.bottom, revealM));
+      // A gap at each join, in proportion to the bar there.
+      const join = sized(end, BAR_DEG) * 0.45;
+      const from = top.add(new vec3(0, -join, 0));
+      const to = end.add(new vec3(0, join, 0));
+      b.set.set(0, from, to.y < from.y ? to : from, sized(from, BAR_DEG), sized(to, BAR_DEG));
       b.set.commit();
       addTick(bar.top);
       if (revealM >= bar.bottom) {
@@ -170,71 +201,80 @@ export class FallLadder {
     }
     this.ticks.commit();
     const floor = at(data.floorDepth);
-    this.floorTick.set(0, floor.add(x(-16)), floor.add(x(16)), 2);
+    const floorHalf = across.uniformScale(sized(floor, FLOOR_HALF_DEG));
+    this.floorTick.set(0, floor.sub(floorHalf), floor.add(floorHalf), sized(floor, FLOOR_DEG));
     this.floorTick.commit();
-    const limited = data.limit !== null && revealM >= data.limit;
-    if (limited) {
-      const l = at(data.limit as number);
-      this.limitTick.set(0, l.add(x(-28)), l.add(x(7)), 3);
+    if (data.limit !== null && revealM >= data.limit) {
+      const l = at(data.limit);
+      const half = across.uniformScale(sized(l, LIMIT_HALF_DEG));
+      this.limitTick.set(0, l.sub(half), l.add(half), sized(l, LIMIT_DEG));
     } else {
       this.limitTick.set(0, none, none, 0);
     }
     this.limitTick.commit();
-    this.layLabels(at, ghost, head, revealM);
+    this.layLabels(at, head, revealM, room);
   }
 
-  /** Each label beside its own bar, the rows spread apart on screen. */
-  private layLabels(at: (depthM: number) => vec3, ghost: vec3, head: Head, revealM: number): void {
+  /** Each label beside its own bar, placed on the window. */
+  private layLabels(
+    at: (depthM: number) => vec3,
+    head: Head,
+    revealM: number,
+    room: { window: Box; keepOff: readonly Box[]; side: 1 | -1 },
+  ): void {
     const data = this.data as LadderData;
-    const ref = at(data.floorDepth / 2);
-    const view = viewFrom(head, ref);
-    const cap = capAt(view.dist, CAP_DEG);
-    // Each point as seen on the plane through `ref` square to the gaze.
-    const onScreen = (p: vec3): { u: number; v: number } => {
-      const ray = p.sub(head.eye);
-      const k = ref.sub(head.eye).dot(view.toEye) / Math.min(-1e-3, ray.dot(view.toEye));
-      const q = head.eye.add(ray.uniformScale(k)).sub(ref);
-      return { u: q.dot(view.right), v: q.dot(view.up) };
-    };
-    const middle = onScreen(ghost).u;
-    const side = middle <= 0 ? 1 : -1;
-    const flat = data.labels.slice(0, LABEL_SLOTS).map((l) => onScreen(at(l.depth)));
-    const gap = cap * 1.5;
-    // Where the gaze meets the plane, and how far the window reaches either side of it.
-    const gaze = onScreen(head.eye.sub(head.back.uniformScale(100))).u;
-    const half = view.dist * Math.tan((WINDOW_HALF_DEG * Math.PI) / 180);
-    const placed = data.labels.slice(0, LABEL_SLOTS).map((l, i) => {
-      // Between the ghost and the bar when the words fit there, else on the far side;
-      // folded onto two lines when they would run out of the window.
-      const room = (flat[i].u - middle) * side - GHOST_CLEAR_CM - gap;
-      const out = room >= widthOf(l.text, cap) ? -side : side;
-      const start = flat[i].u + out * gap;
-      const over = (start + out * widthOf(l.text, cap) - gaze) * out > half;
-      return { out, start, text: over ? fold(l.text) : l.text };
+    const list = data.labels.slice(0, LABEL_SLOTS);
+    // All the labels stand at one depth, so their sizes on the window are one size.
+    const depth = seenFrom(head, at(data.floorDepth * 0.6)).z;
+    const cap = capAt(depth, CAP_DEG);
+    const texts = list.map((l) => fold(l.text));
+    const points = list.map((l) => seenFrom(head, at(l.depth)));
+    // The ladder is a straight line on the window, from the deck to the floor.
+    const top = seenFrom(head, at(0));
+    const end = seenFrom(head, at(data.floorDepth));
+    const slope = Math.abs(top.v - end.v) > 1e-4 ? (top.u - end.u) / (top.v - end.v) : 0;
+    const rail = (v: number): number =>
+      end.u + slope * (Math.max(end.v, Math.min(top.v, v)) - end.v);
+    const wishes = list.map((l, i) => {
+      const ends = [seenFrom(head, at(l.from)).v, seenFrom(head, at(l.to)).v];
+      return {
+        u: points[i].u,
+        v: points[i].v,
+        width: wordsWidth(texts[i], cap) / depth,
+        height: (2 * LINE_BOX_CAPS * cap + 0.35 * cap) / depth,
+        low: Math.min(...ends),
+        high: Math.max(...ends),
+      };
     });
-    const tall = placed.some((p) => p.text.indexOf("\n") >= 0);
-    const rows = spreadLabels(
-      flat.map((f) => f.v),
-      cap * (tall ? LINE_CAPS * 1.7 : LINE_CAPS),
-    );
+    this.spots = placeLabels(wishes, {
+      window: room.window,
+      keepOff: room.keepOff,
+      gap: tan(GAP_DEG),
+      side: room.side,
+      rail,
+      previous: this.spots,
+    });
+    const spots = this.spots;
+    const view = viewFrom(head, head.eye);
     const none = vec3.zero();
-    const onPlane = (u: number, v: number): vec3 =>
-      ref.add(view.right.uniformScale(u)).add(view.up.uniformScale(v));
     for (let i = 0; i < LABEL_SLOTS; i++) {
-      const l = i < data.labels.length ? data.labels[i] : null;
+      const l = i < list.length ? list[i] : null;
       if (!l || revealM < l.depth) {
         this.labels[i].hide();
         this.leaders.set(i, none, none, 0);
         continue;
       }
-      const { out, start, text } = placed[i];
-      this.labels[i].set(text, KIND_COLOR[l.kind] ?? COLOR.text);
-      this.labels[i].place(onPlane(start, rows[i]), view, cap, out > 0 ? "left" : "right");
+      const spot = spots[i];
+      const right = spot.side > 0;
+      const edge = right ? spot.left : spot.left + wishes[i].width;
+      this.labels[i].set(texts[i], KIND_COLOR[l.kind] ?? COLOR.text);
+      this.labels[i].place(pointAt(head, edge, spot.v, depth), view, cap, right ? "left" : "right");
+      const out = right ? 1 : -1;
       this.leaders.set(
         i,
-        onPlane(flat[i].u + out * BAR_CM * 0.8, flat[i].v),
-        onPlane(start - out * cap * 0.35, rows[i]),
-        0.6,
+        pointAt(head, rail(spot.from) + out * tan(BAR_DEG * 0.7), spot.from, depth),
+        pointAt(head, edge - out * tan(0.2), spot.v, depth),
+        depth * tan(0.07),
       );
     }
     this.leaders.commit();

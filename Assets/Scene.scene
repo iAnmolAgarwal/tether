@@ -1247,7 +1247,7 @@
       cameraObject: !<reference.SceneObject> 00000000-0000-0065-0000-000000000064
       outFromEdgeM: 0.350000
       swingOutM: 0.220000
-      ladderSideM: 0.400000
+      ladderSideM: 0.620000
       swingSeconds: 2.400000
       moveSeconds: 0.600000
       eyeClearanceCm: !<float> 40.000000

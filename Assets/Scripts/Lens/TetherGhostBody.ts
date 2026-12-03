@@ -15,7 +15,7 @@
  */
 import { LineMesh, showMesh } from "./TetherGeom";
 import { FigurePart, Stuff, figureParts, local, solidFigure } from "./TetherGhostFigure";
-import { GhostPose, jointsOf } from "./TetherGhostPose";
+import { GhostPose, Joint, jointsOf } from "./TetherGhostPose";
 import { COLOR, ORDER, child, flatMaterial, withAlpha } from "./TetherTheme";
 
 /** How far a part's outline stands out from it, cm. */
@@ -189,9 +189,34 @@ export class GhostBody {
     return this.pose ? jointsOf(this.pose).map((j) => this.placed(local(j))) : [];
   }
 
-  /** The middle of the head (under the hat) where it is now, parent-local cm. */
-  headAt(): vec3 {
-    return this.placed(this.pose ? local(this.pose.head).add(new vec3(0, 4, 0)) : vec3.zero());
+  /**
+   * The figure in pieces (hatted head, torso, each half limb) where it is now:
+   * the joints of each, parent-local cm, and how far it reaches round them.
+   */
+  pieces(): { points: vec3[]; reach: number }[] {
+    const p = this.pose;
+    if (!p) {
+      return [];
+    }
+    const at = (j: Joint[]): vec3[] => j.map((q) => this.placed(local(q)));
+    const out = [
+      { points: [this.placed(local(p.head).add(new vec3(0, 5, 0)))], reach: 16 },
+      { points: at([p.neck, p.shoulders[0], p.shoulders[1], p.hips[0], p.hips[1]]), reach: 6 },
+    ];
+    // Each limb in short lengths, so a slanting one does not claim the empty corners round it.
+    const limb = (a: Joint, b: Joint, reach: number): void => {
+      const [from, to] = at([a, b]);
+      for (let k = 0; k < 3; k++) {
+        out.push({ points: [vec3.lerp(from, to, k / 3), vec3.lerp(from, to, (k + 1) / 3)], reach });
+      }
+    };
+    for (let i = 0; i < 2; i++) {
+      limb(p.shoulders[i], p.elbows[i], 5);
+      limb(p.elbows[i], p.hands[i], 4);
+      limb(p.hips[i], p.knees[i], 7);
+      limb(p.knees[i], p.toes[i], 5);
+    }
+    return out;
   }
 
   private placed(p: vec3): vec3 {
