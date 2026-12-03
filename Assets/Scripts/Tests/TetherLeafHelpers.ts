@@ -16,11 +16,11 @@ import { TetherDebugPose } from "../Lens/TetherDebugPose";
 import { TetherCardUI } from "../Lens/TetherCardUI";
 import { TetherAudio } from "../Lens/TetherAudio";
 import { TetherZoneLine } from "../Lens/TetherZoneLine";
-import { TetherSectionModel } from "../Lens/TetherSectionModel";
 import { TetherOffscreenCue } from "../Lens/TetherOffscreenCue";
 import { TetherSourcesUI } from "../Lens/TetherSourcesUI";
 import { TetherRailUI } from "../Lens/TetherRailUI";
 import { TetherLifeFigure } from "../Lens/TetherLifeFigure";
+import { TetherSite } from "../Lens/TetherSite";
 
 function component<T>(objectName: string, typeName: TypeName<any>): T {
   const obj = findSceneObjectByName(objectName);
@@ -55,10 +55,10 @@ export class Tether {
   readonly card = component<TetherCardUI>("Card", TetherCardUI.getTypeName());
   readonly audio = component<TetherAudio>("Audio", TetherAudio.getTypeName());
   readonly zone = component<TetherZoneLine>("ZoneLine", TetherZoneLine.getTypeName());
-  readonly model = component<TetherSectionModel>("SectionModel", TetherSectionModel.getTypeName());
   readonly cue = component<TetherOffscreenCue>("OffscreenCue", TetherOffscreenCue.getTypeName());
   readonly sources = component<TetherSourcesUI>("SourcesCard", TetherSourcesUI.getTypeName());
   readonly life = component<TetherLifeFigure>("LifeFigureRoot", TetherLifeFigure.getTypeName());
+  readonly site = component<TetherSite>("SiteRoot", TetherSite.getTypeName());
 
   /** Presses an Interaction Kit target by its scene-object name. */
   async tap(name: string): Promise<void> {
@@ -108,6 +108,11 @@ export class Tether {
     return this.rail.getVisibleControls();
   }
 
+  /** The words of the roof edge warning on show, or "". */
+  edgeWarning(): string {
+    return this.main.getEdgeAlertText();
+  }
+
   primary(): string {
     const ev = this.main.getLastEvaluation();
     return ev ? ev.primary : "none";
@@ -131,6 +136,10 @@ export class Tether {
 export async function ensureDropThree(t: Tether): Promise<void> {
   const sel = t.main.getSelection();
   if (Math.abs(sel.deckHeightM - 3.0) > 1e-6 && sel.anchor !== null && sel.connector !== null) {
+    // The Drop tray is opened looking level (looking down at the ghost, the console stands
+    // down); with it open the ghost steps aside and the floor is aimed at.
+    await t.standAt(0, 0.5, 0, 15);
+    await t.tap("DropChip");
     await t.standAt(0, 0.5, 0, 60);
     await t.pick("MeasureButton");
   }

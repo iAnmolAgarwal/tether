@@ -1,0 +1,920 @@
+{
+ "_about": "The one timeline for picture and sound. Scene starts are the running sum of 'dur', so lengthening a scene or inserting one shifts everything after it, voice and sound included. Voice: vo-draft/<vo>.mp3 at scene start + 0.3 s. Shot, caption and event times are seconds from their scene's start (events: from their shot's start). A shot plays the recording 'file' from 'fileIn' (seconds in that file, measured from its frames with events.py; the file drifts against the Lens clock, so take times in TAKES.md are only a guide) at 'speed'. 'views' are [t, zoom, cx, cy] keys: zoom 1 = whole portrait frame at full height, about 2.05 = full width. A shot whose file is missing shows a marked placeholder. Scenes 1-3 are the approved gate 1; scene 1 uses the real take when present, with the contact frame ('contactFile') landing on 'contactAt'. v4: 'fileIn' and 'contactFile' may be [anchor, offset]; anchors are named moments measured in each recording ('files'.<file>.anchors), so a new recording only needs its anchor times measured (events.py) and 'recording' set. 'timemap' [[shot time, source time]...] freezes or slows a shot. A scene with 'results' is the typeset results card.",
+ "fps": 30,
+ "bpm": 120,
+ "beatZero": 19.98,
+ "scenes": [
+  {
+   "id": "s1",
+   "dur": 4.6,
+   "vo": "s01",
+   "shots": [
+    {
+     "id": "s1-fall",
+     "file": "@recording",
+     "contactFile": [
+      "s1_contact",
+      0.0
+     ],
+     "contactAt": 3.2,
+     "speed": 1,
+     "dur": 4.6,
+     "spectator": true,
+     "views": [
+      [
+       0,
+       1.0,
+       0.5,
+       0.5
+      ]
+     ],
+     "about": "Side spectator view: a moment on the roof edge, the figure drops and hits the level below."
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "dur": 13,
+   "vo": "s02"
+  },
+  {
+   "id": "s3",
+   "dur": 5,
+   "vo": "s03"
+  },
+  {
+   "id": "s4",
+   "dur": 13.5,
+   "vo": "s04",
+   "shots": [
+    {
+     "id": "s4-hero-fall",
+     "file": "@recording",
+     "fileIn": [
+      "fp_drop",
+      0.0
+     ],
+     "speed": 1,
+     "dur": 4.3,
+     "views": [
+      [
+       0,
+       1.0,
+       0.5,
+       0.5
+      ],
+      [
+       4.3,
+       1.06,
+       0.5,
+       0.52
+      ]
+     ],
+     "events": [
+      {
+       "at": 2.017,
+       "sfx": "impact"
+      }
+     ],
+     "about": "First person, full size: the figure drops past the edge and hits the level below."
+    },
+    {
+     "id": "s4-first-person",
+     "file": "@recording",
+     "fileIn": [
+      "choose_still",
+      0.0
+     ],
+     "speed": 1,
+     "dur": 3.1,
+     "views": [
+      [
+       0,
+       1.0,
+       0.5,
+       0.5
+      ],
+      [
+       3.1,
+       1.06,
+       0.5,
+       0.55
+      ]
+     ],
+     "about": "The view through the glasses: beam, post, column, the three anchor choices."
+    },
+    {
+     "id": "s4-spectator-pick",
+     "file": "@recording",
+     "fileIn": [
+      "spec_post_pick",
+      -3.0
+     ],
+     "speed": 1,
+     "dur": 1.4,
+     "spectator": true,
+     "views": [
+      [
+       0,
+       1.2,
+       0.5,
+       0.4
+      ],
+      [
+       1.4,
+       1.22,
+       0.5,
+       0.4
+      ]
+     ],
+     "events": [],
+     "about": "Seen from outside: the wearer stands back from the edge."
+    },
+    {
+     "id": "s4-post-pick",
+     "file": "@recording",
+     "fileIn": [
+      "post_pick",
+      -0.72
+     ],
+     "speed": 1,
+     "dur": 1.6,
+     "views": [
+      [
+       0,
+       1.2,
+       0.45,
+       0.66
+      ],
+      [
+       1.6,
+       1.28,
+       0.45,
+       0.66
+      ]
+     ],
+     "events": [
+      {
+       "at": 0.72,
+       "sfx": "select"
+      }
+     ],
+     "about": "First person: the shoulder-height post is picked; step 2 appears."
+    },
+    {
+     "id": "s4-first-person-large",
+     "file": "@recording",
+     "fileIn": [
+      "rope_pick",
+      -1.0
+     ],
+     "speed": 1,
+     "dur": 3.1,
+     "views": [
+      [
+       0,
+       1.15,
+       0.42,
+       0.6
+      ],
+      [
+       1.1,
+       1.15,
+       0.42,
+       0.6
+      ],
+      [
+       2.0,
+       1.5,
+       0.6,
+       0.5
+      ],
+      [
+       3.1,
+       1.52,
+       0.6,
+       0.5
+      ]
+     ],
+     "events": [
+      {
+       "at": 1.0,
+       "sfx": "select"
+      }
+     ],
+     "about": "Choosing the rope.",
+     "clip": [
+      0,
+      0,
+      0.915,
+      1
+     ],
+     "timemap": [
+      [
+       0,
+       0
+      ],
+      [
+       1.1,
+       1.1
+      ],
+      [
+       3.1,
+       1.1
+      ]
+     ]
+    }
+   ],
+   "captions": [
+    {
+     "text": "Simulated practice rooftop, seen through the glasses",
+     "at": 0.3,
+     "to": 7.3
+    },
+    {
+     "text": "Pinch to pick. This preview draws no hands, so the picks are triggered by script.",
+     "at": 7.6,
+     "to": 13.3,
+     "small": true,
+     "side": "right"
+    }
+   ],
+   "steps": [
+    {
+     "text": "For people working near a roof edge",
+     "at": 0.3,
+     "to": 4.3
+    },
+    {
+     "text": "1. Choose what to clip onto",
+     "at": 7.4,
+     "to": 10.4
+    },
+    {
+     "text": "2. Choose the rope",
+     "at": 10.4,
+     "to": 13.5
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "dur": 17.0,
+   "vo": "s05",
+   "shots": [
+    {
+     "id": "s5-card",
+     "file": "@recording",
+     "fileIn": [
+      "card_eye",
+      0.0
+     ],
+     "speed": 1,
+     "dur": 3.5,
+     "views": [
+      [
+       0,
+       1.6,
+       0.5,
+       0.48
+      ]
+     ],
+     "about": "The result card at eye level.",
+     "timemap": [
+      [
+       0,
+       0
+      ],
+      [
+       1.7,
+       1.7
+      ],
+      [
+       3.5,
+       1.7
+      ]
+     ],
+     "clip": [
+      0,
+      0,
+      0.88,
+      1
+     ]
+    },
+    {
+     "id": "s5-look-down",
+     "file": "@recording",
+     "fileIn": [
+      "lookdown_done",
+      0.0
+     ],
+     "speed": 1,
+     "dur": 13.5,
+     "timemap": [
+      [
+       0,
+       0
+      ],
+      [
+       1.9,
+       1.9
+      ],
+      [
+       4.73,
+       1.95
+      ],
+      [
+       4.8,
+       2.03
+      ],
+      [
+       13.5,
+       10.73
+      ]
+     ],
+     "views": [
+      [
+       0,
+       1.1,
+       0.5,
+       0.78
+      ],
+      [
+       4.7,
+       1.18,
+       0.5,
+       0.78
+      ],
+      [
+       5.4,
+       1.2,
+       0.47,
+       0.78
+      ],
+      [
+       13.5,
+       1.2,
+       0.47,
+       0.78
+      ]
+     ],
+     "events": [
+      {
+       "at": 4.8,
+       "sfx": "block"
+      },
+      {
+       "at": 6.25,
+       "sfx": "block"
+      },
+      {
+       "at": 7.7,
+       "sfx": "block"
+      },
+      {
+       "at": 9.15,
+       "sfx": "block"
+      }
+     ],
+     "about": "Looking down through the window in the roof: the life-size figure, the measure block by block, 'Hits the floor'."
+    }
+   ],
+   "captions": [
+    {
+     "text": "Worked out live with the method of OSHA, the US workplace safety agency",
+     "at": 8.0,
+     "to": 12.3,
+     "small": true
+    },
+    {
+     "text": "Margin: a safety gap kept above the floor",
+     "at": 12.6,
+     "to": 16.8,
+     "small": true
+    }
+   ],
+   "steps": [
+    {
+     "text": "3. Look down: see the fall",
+     "at": 0.0,
+     "to": 17.0
+    }
+   ]
+  },
+  {
+   "id": "s6",
+   "dur": 19.5,
+   "vo": "s06",
+   "shots": [
+    {
+     "id": "s6-try-card",
+     "file": "@recording",
+     "fileIn": [
+      "card_eye",
+      0.3
+     ],
+     "speed": 1,
+     "dur": 2.2,
+     "views": [
+      [
+       0,
+       1.9,
+       0.45,
+       0.33
+      ]
+     ],
+     "about": "The card's suggestion, close: 'Try: Overhead beam + Retractable lifeline'.",
+     "clip": [
+      0.04,
+      0.12,
+      0.86,
+      0.53
+     ],
+     "timemap": [
+      [
+       0,
+       0
+      ],
+      [
+       0.4,
+       0.4
+      ],
+      [
+       2.2,
+       0.4
+      ]
+     ]
+    },
+    {
+     "id": "s6-look-up",
+     "file": "@recording",
+     "fileIn": [
+      "beam_pick",
+      -1.6
+     ],
+     "speed": 1,
+     "dur": 2.0,
+     "views": [
+      [
+       0,
+       1.4,
+       0.5,
+       0.25
+      ]
+     ],
+     "events": [
+      {
+       "at": 1.6,
+       "sfx": "select"
+      }
+     ],
+     "about": "Looking up at the steel beam with its line; it is picked.",
+     "timemap": [
+      [
+       0,
+       0
+      ],
+      [
+       1.6,
+       1.6
+      ],
+      [
+       2.0,
+       1.6
+      ]
+     ],
+     "clip": [
+      0,
+      0,
+      1,
+      0.5
+     ]
+    },
+    {
+     "id": "s6-clear",
+     "file": "@recording",
+     "fileIn": [
+      "clear_card",
+      0.0
+     ],
+     "speed": 1,
+     "dur": 8.3,
+     "timemap": [
+      [
+       0,
+       0
+      ],
+      [
+       2.5,
+       2.5
+      ],
+      [
+       3.2,
+       2.5
+      ],
+      [
+       3.21,
+       4.3
+      ],
+      [
+       7.3,
+       8.39
+      ],
+      [
+       8.3,
+       8.39
+      ]
+     ],
+     "views": [
+      [
+       0,
+       1.3,
+       0.45,
+       0.6
+      ],
+      [
+       3.2,
+       1.3,
+       0.45,
+       0.6
+      ],
+      [
+       3.21,
+       1.12,
+       0.5,
+       0.78
+      ],
+      [
+       8.3,
+       1.12,
+       0.5,
+       0.78
+      ]
+     ],
+     "events": [
+      {
+       "at": 3.777,
+       "sfx": "clear"
+      }
+     ],
+     "about": "'Clear / 0.20 m spare', then looking down: the figure green and hanging clear."
+    },
+    {
+     "id": "s6-extra-drop",
+     "file": "@recording",
+     "fileIn": [
+      "drop_list",
+      0.0
+     ],
+     "speed": 1,
+     "dur": 7.0,
+     "timemap": [
+      [
+       0,
+       0
+      ],
+      [
+       1.0,
+       1.0
+      ],
+      [
+       3.0,
+       5.0
+      ],
+      [
+       3.6,
+       6.45
+      ],
+      [
+       6.0,
+       8.85
+      ],
+      [
+       7.0,
+       9.85
+      ]
+     ],
+     "clip": [
+      0.03,
+      0.08,
+      0.97,
+      0.62
+     ],
+     "views": [
+      [
+       0,
+       1.45,
+       0.5,
+       0.36
+      ]
+     ],
+     "events": [
+      {
+       "at": 3.6,
+       "sfx": "block"
+      }
+     ],
+     "about": "A changed input: the drop taken from 3.00 to 2.70 m, the answer recalculates: 0.10 m short."
+    }
+   ],
+   "captions": [
+    {
+     "text": "Within 1.00 m: stay that close to the anchor",
+     "at": 0.2,
+     "to": 4.0,
+     "small": true
+    },
+    {
+     "text": "Stopping: braking distance, at most 1.07 m under OSHA, for either rope",
+     "at": 8.0,
+     "to": 10.2,
+     "small": true
+    },
+    {
+     "text": "Swing drop: extra fall from swinging sideways",
+     "at": 10.3,
+     "to": 12.4,
+     "small": true
+    },
+    {
+     "text": "Drop below: set it by hand, or look at the floor and pinch Measure",
+     "at": 12.8,
+     "to": 19.2,
+     "small": true
+    }
+   ],
+   "steps": [
+    {
+     "text": "4. Take the suggested fix",
+     "at": 0.0,
+     "to": 12.5
+    },
+    {
+     "text": "5. Change the drop: the answer changes",
+     "at": 12.5,
+     "to": 19.5
+    }
+   ],
+   "vo2": [
+    {
+     "file": "s06b",
+     "at": 12.8
+    }
+   ]
+  },
+  {
+   "id": "s7",
+   "dur": 11.2,
+   "vo": "s07",
+   "shots": [
+    {
+     "id": "s7-spectator",
+     "file": "@recording",
+     "fileIn": [
+      "spec_walk_side",
+      -0.13
+     ],
+     "speed": 1,
+     "dur": 6.0,
+     "spectator": true,
+     "views": [
+      [
+       0,
+       1.0,
+       0.5,
+       0.5
+      ]
+     ],
+     "events": [
+      {
+       "at": 2.63,
+       "sfx": "warn"
+      }
+     ],
+     "about": "Seen from outside: the wearer stands safe to the side; on a slip the figure swings back into the column (held 3.4 s)."
+    },
+    {
+     "id": "s7-walk",
+     "file": "@recording",
+     "fileIn": [
+      "walk",
+      0.0
+     ],
+     "speed": 1,
+     "dur": 2.2,
+     "views": [
+      [
+       0,
+       1.25,
+       0.5,
+       0.55
+      ]
+     ],
+     "about": "First person: the safe area drawn along the roof edge."
+    },
+    {
+     "id": "s7-swing",
+     "file": "@recording",
+     "fileIn": [
+      "col_contact",
+      -1.0
+     ],
+     "speed": 1,
+     "dur": 3.0,
+     "timemap": [
+      [
+       0,
+       0
+      ],
+      [
+       1.0,
+       1.0
+      ],
+      [
+       2.2,
+       1.0
+      ],
+      [
+       3.0,
+       1.5
+      ]
+     ],
+     "views": [
+      [
+       0,
+       1.0,
+       0.5,
+       0.5
+      ],
+      [
+       3.0,
+       1.0,
+       0.5,
+       0.5
+      ]
+     ],
+     "events": [
+      {
+       "at": 1.0,
+       "sfx": "thud"
+      }
+     ],
+     "about": "Looking down: the figure swings into the column, 'Column strike' (on the word 'column')."
+    }
+   ],
+   "captions": [
+    {
+     "text": "Safe while standing. A slip swings you.",
+     "at": 0.4,
+     "to": 5.6
+    },
+    {
+     "text": "Safe area: the blue strip on the deck",
+     "at": 6.0,
+     "to": 9.0
+    }
+   ],
+   "silence": [
+    9.15,
+    10.1
+   ],
+   "steps": [
+    {
+     "text": "6. Walk sideways: swing risk",
+     "at": 0.0,
+     "to": 11.2
+    }
+   ]
+  },
+  {
+   "id": "s8",
+   "dur": 11.2,
+   "vo": "s08",
+   "results": {
+    "plain": true,
+    "rows": [
+     {
+      "at": 0.2,
+      "head": "Built with CLAD and the Lens Studio MCP",
+      "sub": "The tools I used to build the Lens in Lens Studio"
+     },
+     {
+      "at": 5.2,
+      "head": "Fall math follows OSHA's method",
+      "sub": "94 of 94 code tests pass (npm test)"
+     }
+    ],
+    "leaf": {
+     "at": 7.8,
+     "line": "7 of 7 Lens Studio test runs pass",
+     "sub": "Each one drives the Lens in the preview and checks what it says"
+    },
+    "note": "Simulated practice rooftop, recorded in the Lens Studio preview",
+    "noteAt": 0.6,
+    "panel": {
+     "at": 1.0,
+     "step": 0.55,
+     "title": "Lens Studio test log, 3 Dec 2026",
+     "sub": "run through the Lens Studio MCP",
+     "runs": [
+      [
+       "c1-foot-anchor-free-fall",
+       "20:52:10"
+      ],
+      [
+       "c2-post-anchor-clearance-short",
+       "20:55:12"
+      ],
+      [
+       "c3-fix-and-swing",
+       "20:42:01"
+      ],
+      [
+       "c4-measure-drop",
+       "20:56:02"
+      ],
+      [
+       "c5-sources",
+       "20:56:28"
+      ],
+      [
+       "edge-before-setup",
+       "20:57:09"
+      ],
+      [
+       "start-over",
+       "20:57:43"
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "id": "s9",
+   "dur": 7.4,
+   "vo": "s09"
+  }
+ ],
+ "files": {
+  "run1-film.mp4": {
+   "_note": "first recording; take starts = run time + 14.43 s (measured: drop frame 27.93 s)",
+   "scene1-fall-outside": 26.43,
+   "scene1-fall": 39.43,
+   "scene4-choose": 52.43,
+   "scene5-look-down": 71.43,
+   "scene6-beam": 93.93,
+   "scene7-walk-and-swing": 113.93,
+   "extra-rope": 134.43,
+   "extra-edge": 148.43
+  },
+  "run2-film.mp4": {
+   "_note": "second recording (used). Measured: drop 28.47, contact flash 30.800; post ring 56.43, post picked 57.90, rope picked 62.53; blocks 76.03, 77.47 (+1.45 each), Hits the floor 81.87; beam targeted 94.5, beam picked (card) 96.167, Checking the change 99.233, green figure 102.07; first-person column contacts 121.267, 123.600, 125.933; spectator rope pick 165.000, spectator amber about 182.0",
+   "anchors": {
+    "s1_contact": 30.8,
+    "fp_drop": 41.75,
+    "fp_contact": 43.7,
+    "choose_still": 52.4,
+    "post_pick": 57.9,
+    "rope_pick": 62.533,
+    "spec_post_pick": 163.3,
+    "card_eye": 70.4,
+    "lookdown_done": 74.0,
+    "block1": 76.03,
+    "hits_floor": 81.87,
+    "try_card": 90.6,
+    "beam_pick": 96.167,
+    "clear_card": 100.25,
+    "green": 102.07,
+    "walk": 112.4,
+    "spec_amber": 182.0,
+    "col_contact": 121.267
+   }
+  },
+  "run3-film.mp4": {
+   "_note": "third recording (used from v5). Ignore frames before 26.3 s (stale picture). Anchors measured from frames (events.py, colour counts, 2 fps strips). rope_pick 72.2: the 1.8 m rope button lights at 72.200 (frame difference), the result card replaces the menu at 73.633.",
+   "anchors": {
+    "s1_contact": 40.933,
+    "fp_drop": 51.85,
+    "fp_contact": 53.867,
+    "choose_still": 60.0,
+    "post_pick": 67.967,
+    "rope_pick": 72.2,
+    "spec_post_pick": 196.567,
+    "card_eye": 74.3,
+    "lookdown_done": 83.42,
+    "block1": 85.45,
+    "hits_floor": 91.3,
+    "beam_pick": 105.867,
+    "clear_card": 113.3,
+    "green": 118.167,
+    "walk": 129.0,
+    "col_contact": 136.167,
+    "spec_walk_side": 211.73,
+    "spec_amber": 214.233,
+    "drop_list": 175.6,
+    "drop_result": 182.033
+   }
+  }
+ },
+ "recording": "run3-film.mp4"
+}

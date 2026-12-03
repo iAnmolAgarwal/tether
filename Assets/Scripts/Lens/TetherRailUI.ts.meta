@@ -31,8 +31,10 @@
     autoCloseSeconds: false
     disclaimerText: false
     flatMaterialAsset: false
+    productName: false
     purposeText: false
     railY: false
+    standInText: false
     targetHeightCm: false
   ScriptTypesHidden:
     {}
@@ -44,8 +46,10 @@
     []
   DefaultScriptInputs:
     - flatMaterialAsset: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      productName: T.E.T.H.E.R.
       purposeText: Check a fall-arrest tie-off before anyone clips on.
       disclaimerText: Planning aid. Not a certified safety device.
+      standInText: Stand-in site
       railY: -15.500000
       targetHeightCm: 6.500000
       autoCloseSeconds: !<float> 4.000000
@@ -60,8 +64,10 @@
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Words"}'
-    - "// @input string purposeText = \"T.E.T.H.E.R. checks a harness tie-off before you clip on.\" {\"hint\":\"The console's first line: the name and what it does, in one plain sentence\"}"
+    - '// @input string productName = "T.E.T.H.E.R." {"hint":"The name, in the world over the roof edge at the start"}'
+    - '// @input string purposeText = "Fall clearance check" {"hint":"Under it: what the tool is, in plain words"}'
     - '// @input string disclaimerText = "Planning aid. Not a certified safety device." {"hint":"Small disclaimer on the console"}'
+    - '// @input string standInText = "Stand-in site" {"hint":"Said before the disclaimer: what the roof and its anchors are"}'
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Layout"}'

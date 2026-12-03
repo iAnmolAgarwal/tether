@@ -46,7 +46,7 @@ export class TetherCardUI extends BaseScriptComponent {
   @input
   @widget(new SliderWidget(15, 40, 0.5))
   @hint("Card width in the interface plane, cm")
-  widthCm: number = 25;
+  widthCm: number = 36;
 
   @input
   @widget(new SliderWidget(0.5, 10, 0.5))
@@ -86,12 +86,6 @@ export class TetherCardUI extends BaseScriptComponent {
   showWarning(title: string, consequence: string, fix: string = "", noFix: boolean = false): void {
     this.thirdColor = noFix ? COLOR.amber : FIX_LINE;
     this.show(title, consequence, fix, COLOR.amber, false);
-  }
-
-  /** The alert (past the roof edge): as a warning, with a red-orange heading and outline. */
-  showAlert(title: string, consequence: string, fix: string): void {
-    this.thirdColor = FIX_LINE;
-    this.show(title, consequence, fix, COLOR.alert, false);
   }
 
   /**

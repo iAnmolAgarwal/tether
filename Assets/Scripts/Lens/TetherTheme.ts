@@ -39,11 +39,12 @@ export function withAlpha(c: vec4, a: number): vec4 {
 }
 
 /**
- * The backing every card, model and control row sits on: no fill at all (the
- * additive SPECS display cannot draw dark, so a dark plate does nothing on the
- * glasses), only a thin pale border; legibility comes from bright, outlined text.
+ * The backing every card, console and control row sits on: an opaque dark fill
+ * with a thin pale border. It takes the Lens's own geometry out from behind a
+ * panel, so no post, sign or rope cuts through a menu. On the additive SPECS
+ * display dark draws nothing, so the real world still shows through.
  */
-export const PLATE_FILL = new vec4(0, 0, 0, 0);
+export const PLATE_FILL = new vec4(0.03, 0.045, 0.075, 1);
 export const PLATE_BORDER = withAlpha(COLOR.steel, 0.4);
 export const PLATE_BORDER_SIZE = 0.12;
 
@@ -94,8 +95,8 @@ export const ORDER = {
   deckPlate: 2,
   site: 10,
   zone: 20,
-  world: 30,
-  worldLabel: 40,
+  world: 45,
+  worldLabel: 90,
   hudPlate: 200,
   hudLine: 210,
   hudText: 220,

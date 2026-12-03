@@ -29,7 +29,7 @@ import {
   checkWearerInput,
   heightAboveDRing,
 } from "./Guards";
-import { formatLines, spokenPhrase } from "./Messages";
+import { cardTitle, formatLines } from "./Messages";
 
 interface Parts {
   readonly failures: readonly Failure[];
@@ -57,8 +57,7 @@ function finish(p: Parts): Evaluation {
     primary,
     lines,
     headline: lines[0],
-    spokenKey: primary,
-    spoken: spokenPhrase(primary),
+    title: cardTitle(primary),
     r: p.r,
     freeFall: p.freeFall,
     clearance: p.clearance,
@@ -79,8 +78,8 @@ function stop(
 
 /**
  * Runs every check for a wearer standing at `wearerPosition` (deck-plane
- * metres) and returns one result with status, failures, card lines, spoken
- * phrase, figure placement and the obstacle to point at.
+ * metres) and returns one result with status, failures, card title and
+ * lines, figure placement and the obstacle to point at.
  *
  * Order, and when evaluation stops (no clearance, swing or figure after a stop):
  * 1. INVALID_INPUT: non-finite wearer, anchor or obstacle data. Stops.

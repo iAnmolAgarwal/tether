@@ -44,6 +44,8 @@ export class TetherLeafRunner extends BaseScriptComponent {
     if (pose) {
       pose.release();
     }
+    const total = passed + failed;
+    print("T.E.T.H.E.R. test scenarios: " + passed + " of " + total + " passed");
     return passed + " passed, " + failed + " failed";
   }
 }

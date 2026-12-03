@@ -9,6 +9,13 @@
  * Ribbons lie flat on a plane (used for the zone line on the deck).
  */
 
+/** One cross section of a lofted skin: its centre and half-axes. */
+export interface LoftRing {
+  c: vec3;
+  u: vec3;
+  w: vec3;
+}
+
 export class LineMesh {
   private verts: number[] = [];
   private indices: number[] = [];
@@ -136,6 +143,16 @@ export class LineMesh {
     }
   }
 
+  /** Filled triangle a-b-c (any winding; the material is two-sided). */
+  addTriangle(a: vec3, b: vec3, c: vec3): void {
+    const n = b.sub(a).cross(c.sub(a));
+    const base = this.count;
+    this.pushVertex(a, n);
+    this.pushVertex(b, n);
+    this.pushVertex(c, n);
+    this.indices.push(base, base + 1, base + 2);
+  }
+
   /** Filled quad a-b-c-d (any winding; the material is two-sided). */
   addQuad(a: vec3, b: vec3, c: vec3, d: vec3): void {
     {
@@ -202,6 +219,20 @@ export class LineMesh {
     radius: number,
     segments: number = 20,
   ): void {
+    this.addTube(centerX, centerZ, y0, y1, radius, segments);
+    this.addDisc(new vec3(centerX, y1, centerZ), vec3.up(), radius, segments);
+    this.addDisc(new vec3(centerX, y0, centerZ), vec3.up(), radius, segments);
+  }
+
+  /** The wall of an upright cylinder, with both ends open. */
+  addTube(
+    centerX: number,
+    centerZ: number,
+    y0: number,
+    y1: number,
+    radius: number,
+    segments: number = 20,
+  ): void {
     for (let i = 0; i < segments; i++) {
       const a0 = (2 * Math.PI * i) / segments;
       const a1 = (2 * Math.PI * (i + 1)) / segments;
@@ -214,8 +245,6 @@ export class LineMesh {
         new vec3(p0.x, y1, p0.z),
       );
     }
-    this.addDisc(new vec3(centerX, y1, centerZ), vec3.up(), radius, segments);
-    this.addDisc(new vec3(centerX, y0, centerZ), vec3.up(), radius, segments);
   }
 
   /**
@@ -337,6 +366,71 @@ export class LineMesh {
     this.addEllipsoid(b, radius, radius, radius, 6, segments);
   }
 
+  /**
+   * A closed skin over elliptical cross sections in order: each is a centre and
+   * its two half-axes (at right angles).
+   */
+  addLoft(rings: readonly LoftRing[], segments: number = 14): void {
+    if (rings.length < 2) {
+      return;
+    }
+    const base = this.count;
+    for (const r of rings) {
+      for (let i = 0; i <= segments; i++) {
+        const t = (2 * Math.PI * i) / segments;
+        const cos = Math.cos(t);
+        const sin = Math.sin(t);
+        const n = r.u
+          .uniformScale(cos / Math.max(1e-6, r.u.dot(r.u)))
+          .add(r.w.uniformScale(sin / Math.max(1e-6, r.w.dot(r.w))));
+        this.pushVertex(r.c.add(r.u.uniformScale(cos)).add(r.w.uniformScale(sin)), n);
+      }
+    }
+    const row = segments + 1;
+    for (let j = 0; j + 1 < rings.length; j++) {
+      for (let i = 0; i < segments; i++) {
+        const k = base + j * row + i;
+        this.indices.push(k, k + 1, k + row, k + 1, k + row + 1, k + row);
+      }
+    }
+    const cap = (at: number, outward: vec3): void => {
+      const r = rings[at];
+      const first = this.count;
+      this.pushVertex(r.c, outward);
+      for (let i = 0; i <= segments; i++) {
+        const t = (2 * Math.PI * i) / segments;
+        const p = r.c.add(r.u.uniformScale(Math.cos(t))).add(r.w.uniformScale(Math.sin(t)));
+        this.pushVertex(p, outward);
+      }
+      for (let i = 0; i < segments; i++) {
+        this.indices.push(first, first + 1 + i, first + 2 + i);
+      }
+    };
+    const last = rings.length - 1;
+    cap(0, rings[0].c.sub(rings[1].c));
+    cap(last, rings[last].c.sub(rings[last - 1].c));
+  }
+
+  /** A limb: a round tube from a to b, `ra` thick at a and `rb` at b, with round ends. */
+  addLimb(a: vec3, b: vec3, ra: number, rb: number, segments: number = 12): void {
+    const d = b.sub(a);
+    if (d.length > 1e-4) {
+      const dir = d.normalize();
+      const ref = Math.abs(dir.y) > 0.9 ? vec3.right() : vec3.up();
+      const u = dir.cross(ref).normalize();
+      const w = dir.cross(u).normalize();
+      this.addLoft(
+        [
+          { c: a, u: u.uniformScale(ra), w: w.uniformScale(ra) },
+          { c: b, u: u.uniformScale(rb), w: w.uniformScale(rb) },
+        ],
+        segments,
+      );
+    }
+    this.addEllipsoid(a, ra, ra, ra, 6, segments);
+    this.addEllipsoid(b, rb, rb, rb, 6, segments);
+  }
+
   /** Applies `f` to every vertex position added so far (and rotates normals with `rot` if given). */
   transformAll(f: (p: vec3) => vec3, rot: quat | null = null): void {
     for (let i = 0; i < this.count; i++) {
@@ -386,6 +480,18 @@ export class LineMesh {
       out.indices.push(base, base + 1, base + 2);
     }
     return out;
+  }
+
+  /** Adds every triangle of `other` to this mesh. */
+  append(other: LineMesh): void {
+    const base = this.count;
+    for (const v of other.verts) {
+      this.verts.push(v);
+    }
+    for (const i of other.indices) {
+      this.indices.push(base + i);
+    }
+    this.count += other.count;
   }
 
   isEmpty(): boolean {
@@ -460,8 +566,8 @@ export class SegmentSet {
     return this.builder.getMesh();
   }
 
-  /** Sets segment i; a zero-length segment hides it. */
-  set(i: number, a: vec3, b: vec3, width: number): void {
+  /** Sets segment i, `width` cm across at a and `endWidth` at b; a zero-length segment hides it. */
+  set(i: number, a: vec3, b: vec3, width: number, endWidth: number = width): void {
     if (i < 0 || i >= this.n) {
       return;
     }
@@ -470,6 +576,7 @@ export class SegmentSet {
     const d = len > 1e-4 ? dir.uniformScale(1 / len) : vec3.forward();
     const ref = Math.abs(d.y) > 0.9 ? vec3.right() : vec3.up();
     const w = len > 1e-4 ? width / 2 : 0;
+    const taper = width > 1e-6 ? endWidth / width : 0;
     const u = d.cross(ref).normalize().uniformScale(w);
     const v = d
       .cross(u.length > 0 ? u : ref)
@@ -479,7 +586,7 @@ export class SegmentSet {
     for (let k = 0; k < 4; k++) {
       const c = corners[k];
       const pa = a.add(c);
-      const pb = b.add(c);
+      const pb = b.add(c.uniformScale(taper));
       this.builder.setVertexInterleaved(i * 8 + k * 2, [pa.x, pa.y, pa.z, 0, 1, 0, 0, 0]);
       this.builder.setVertexInterleaved(i * 8 + k * 2 + 1, [pb.x, pb.y, pb.z, 0, 1, 0, 0, 0]);
     }
