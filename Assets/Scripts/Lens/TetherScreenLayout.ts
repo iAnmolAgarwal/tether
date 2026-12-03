@@ -46,7 +46,7 @@ export function watchStep(
 }
 
 /** Looking down this steeply (and back above the second figure) the console stands down. */
-export const STEEP = { enterPitchDeg: 50, exitPitchDeg: 44 };
+export const STEEP = { enterPitchDeg: 32, exitPitchDeg: 27 };
 
 /** Whether the gaze is steeply down now, given whether it was. */
 export function steepStep(was: boolean, pitchDownDeg: number): boolean {

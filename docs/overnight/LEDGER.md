@@ -205,3 +205,11 @@ Gates now: G1 pass (one capture left), G2 partial, G7 pass, rest pending. F1 to 
 - The earlier review prompt gave no rubric or context, so the reviewer invented a hardware expectation. Owner: main bar is first-time understanding; then the official criteria; never hardware.
 - Official criteria (learn-specs.devpost.com, via web search; the site's bot check blocked direct reading): Design = finished product, not a bare prototype; Technical = build quality and use of CLAD, Lens Studio and the Lens Studio MCP; Innovation = originality; Presentation = working end to end, problem, audience, stakes, easy to follow.
 - review.sh now has viewer and judge modes; key in docs/video/reviews/viewer-key.md. Scene 8 voice and lines now name CLAD and the Lens Studio MCP. Heartbeat replaced.
+
+### 3 Dec 20:05 IST, PAUSED by the owner (resume from here)
+- Owner: "pause the work, i think need to restart claude app". Both agents, both running reviews and the heartbeat are stopped; coffee released.
+- drive-mac now works without a restart: the owner enabled the lowercase `claude` (claude-code 2.1.334) in Accessibility; UI elements enabled = true, Finder menu bar readable. A claude-code update may change the program and need it added again. Owner advised to switch it off after the video.
+- Viewer test on v3: 7 of 7 key points, understandability 6/10 (docs/video/reviews/cut-v3-viewer.md). The official-criteria judge run did not finish: run again.
+- Builder a9fd9ce0281e48938 was mid design fixes (committed as a wip checkpoint; 94/94, typecheck, format pass; not checked in the preview). Next: finish, record a new film run (press Save via System Events: activate Lens Studio, click button "Save", untested), then the optional World Query spike.
+- Producer a6e0bdfbb4561792c had tether-demo-v4-pre.mp4 (19:59) and was applying crop, caption row and anchor fixes before the full v4 render.
+- On resume: start coffee, resume agents with SendMessage, recreate the heartbeat. Live review 22:30 IST; best checked cut is tether-demo-v3.mp4.

@@ -29,6 +29,8 @@ REPLAY_SPECT = [(160.0, 169.0), (177.0, 186.2)]
 def path_of(name):
     if not name:
         return None
+    if name == '@recording':
+        name = TL['recording']
     if name.startswith('work:'):
         return os.path.join(WORK, name[5:])
     return os.path.join(FOOT, name)
@@ -39,6 +41,14 @@ def clip_start(file, clip):
         return 0.0
     v = TL['files'].get(file, {}).get(clip)
     return v if isinstance(v, (int, float)) else None
+
+
+def resolve(file, v):
+    """a file time, or [anchor, offset] using the recording's measured anchors"""
+    file = TL['recording'] if file == '@recording' else file
+    if isinstance(v, list):
+        return TL['files'][file]['anchors'][v[0]] + v[1]
+    return v
 
 
 def extract(src, t_in, seconds, dest):
@@ -69,10 +79,7 @@ def build_replay(file, segs, speed, out):
 def main():
     os.makedirs(OUT, exist_ok=True)
     # scene 8 replays come from the newest recording that has the takes
-    if build_replay('run2-film.mp4', REPLAY_FIRST, 2.3, os.path.join(WORK, 'replay-first.mp4')):
-        print('replay-first built')
-    if build_replay('run2-film.mp4', REPLAY_SPECT, 1.4, os.path.join(WORK, 'replay-spectator.mp4')):
-        print('replay-spectator built')
+    # (scene 8 is now the typeset results card; the replays are no longer built)
     man = {}
     for s in TL['scenes']:
         for sh in s.get('shots', []):
@@ -80,15 +87,17 @@ def main():
                 if fkey not in sh:
                     continue
                 if suffix == '' and sh.get('contactFile') is not None:
-                    t_in = sh['contactFile'] - sh['contactAt']
+                    t_in = resolve(sh[fkey], sh['contactFile']) - sh['contactAt']
                 elif suffix == '' and 'fileIn' in sh:
-                    t_in = sh['fileIn']
+                    t_in = resolve(sh[fkey], sh['fileIn'])
                 else:
                     c0 = clip_start(sh[fkey], sh.get(ckey))
                     if c0 is None:
                         continue
                     t_in = c0 + sh.get(rkey, 0)
                 need = sh['dur'] * sh.get('speed', 1) + 0.2
+                if sh.get('timemap'):
+                    need = max(p[1] for p in sh['timemap']) + 0.3
                 n = extract(path_of(sh[fkey]), t_in, need, os.path.join(OUT, sh['id'] + suffix))
                 if n:
                     man[sh['id'] + suffix] = {'count': n, 'file': sh[fkey], 'in': round(t_in, 3)}

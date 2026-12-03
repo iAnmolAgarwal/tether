@@ -182,11 +182,11 @@ test("words: stay where wanted when clear, else move off the figure, inside the 
   close(overlapArea(box, figure), 0);
 });
 
-test("steeply down: the console stands down past 50 degrees and returns above 44", () => {
-  assert.equal(steepStep(false, 49), false);
-  assert.equal(steepStep(false, 50), true);
-  assert.equal(steepStep(true, 45), true);
-  assert.equal(steepStep(true, 43), false);
+test("steeply down: the console stands down past 32 degrees and returns above 27", () => {
+  assert.equal(steepStep(false, 31), false);
+  assert.equal(steepStep(false, 32), true);
+  assert.equal(steepStep(true, 28), true);
+  assert.equal(steepStep(true, 26), false);
   assert.equal(steepStep(false, -30), false, "looking up never stands it down");
 });
 
