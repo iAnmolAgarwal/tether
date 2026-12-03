@@ -192,3 +192,8 @@ Gates now: G1 pass (one capture left), G2 partial, G7 pass, rest pending. F1 to 
 ### 3 Dec 15:46 IST, stopped at the usage limit
 - Builder stopped (its commits are in; c3 rerun with the 0.20 m check may be unfinished; Technical tasks not started). Producer told to finish only the eight-fix cut. Next after reset (19:50 IST) or the owner's reset: check that cut, run review.sh twice, then the Technical tasks.
 - Last cut checked and sent to the owner: tether-demo-v1.mp4. tether-demo-v2.mp4 exists, not checked by the main session.
+
+### 3 Dec 19:52 IST, round two
+- Window reset; Mac on charger. v3 (eight fixes, checked) sent to owner. Fresh review of v3 (watched the video): Presentation 6, Design 4, Technical 4, Innovation 6 (docs/video/reviews/cut-v3-gemini.md).
+- Builder resumed: in-app readability fixes, new recording about 20:45, World Query spike, proof still. Producer resumed: v4 by 20:30 (early fall, proof card, new s05/s06 voice), v5 about 21:30 with new footage.
+- Technical 7 as this reviewer defines it asks for real hardware or real-surface sensing; asked the owner whether they have Spectacles.
