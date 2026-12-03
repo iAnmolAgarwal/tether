@@ -1,6 +1,11 @@
-# Draft post for the live review, 3 Dec 22:30 IST (owner posts; nothing has been sent)
+# Draft post for the live review (owner sends; nothing has been sent)
 
-Where: Devpost Discord, `#devpost-learn-feedback`, tagged "Learn AR with SPECS" and "Will It Ship".
+**Send it as early as possible on Thu 3 Dec.** The review runs 12:00 to 1:30 PM ET, which is 22:30 to midnight IST; 22:30 is the start, not a posting deadline. The announcement states no cutoff and about 5 projects get reviewed.
+
+Announcement: <https://learn-specs.devpost.com/updates/47850-get-live-feedback-on-your-specs-project-dec-3>
+
+1. Register for the live review, answer "Yes" to having your project reviewed, and add the project link (the repo is private, so use a link others can open).
+2. Post below in the Devpost Discord, `#devpost-learn-feedback`, tagged "Learn AR with SPECS" and "Will It Ship". A work in progress is fine.
 
 ---
 
