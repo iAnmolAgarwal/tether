@@ -180,3 +180,15 @@ Gates now: G1 pass (one capture left), G2 partial, G7 pass, rest pending. F1 to 
 
 ### 3 Dec 15:44 IST
 - LEAF 7 of 7 passed (15:37 to 15:43, build 6a53155). Owner: fix all four review faults (cut rope buttons, sliced card, short swing hit, "Hand pinch" wording). Producer asked for the next cut by 16:10.
+
+### 3 Dec 15:46 IST, new bar from the owner (resume from here)
+- Owner: "need 7 atleast in all 4 criteria, keep iterating and refining until achieved". Baseline on cut v1 (fresh Gemini, small thumbnails): Presentation 5, Design 5, Technical 4, Innovation 7.
+- 5-hour usage 100% at 15:45 (resets 19:50 IST); weekly 14% (was 33% at 14:41, so a reset appears to have been applied). Battery 49%, about 16:55 unless plugged in.
+- In flight: producer a6e0bdfbb4561792c next cut with 8 fixes (target 16:10); builder a9fd9ce0281e48938 c3 rerun, then the technical tasks below.
+- Review from the next cut on: `docs/video/tools/review.sh <cut.mp4> <empty dir>` (fresh Gemini, full-size frames, same prompt). Bar met only when two fresh runs each give 7+ on all four.
+- Technical tasks (builder): World Query spike (20 min) then measured drop with honest label and stand-in fallback if it works; a take of editing "Drop below" with live recompute; a genuine mouse-pinch selection take if possible without PreviewInteractTool; readable real proof of LEAF 7/7 and unit tests.
+- Edit tasks (producer, round 2): show red fall, green fall and swing in both views full size; shorten the motionless figure and empty frames; larger captions off the app; replace the split-screen recap with real test proof plus a "simulated practice rooftop" line; bigger disclaimer; keep the first 22 s unless a fresh review still scores below 7 because of them.
+
+### 3 Dec 15:46 IST, stopped at the usage limit
+- Builder stopped (its commits are in; c3 rerun with the 0.20 m check may be unfinished; Technical tasks not started). Producer told to finish only the eight-fix cut. Next after reset (19:50 IST) or the owner's reset: check that cut, run review.sh twice, then the Technical tasks.
+- Last cut checked and sent to the owner: tether-demo-v1.mp4. tether-demo-v2.mp4 exists, not checked by the main session.
