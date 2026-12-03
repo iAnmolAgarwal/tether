@@ -64,7 +64,7 @@
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.fillStyle = col;
-    ctx.font = `${o.weight || 500} ${size}px ${FONT}`;
+    ctx.font = `${o.weight || 500} ${size}px ${o.font || FONT}`;
     ctx.letterSpacing = (o.track || 0) + "px";
     ctx.textAlign = o.align || "left";
     ctx.textBaseline = o.base || "alphabetic";
@@ -107,9 +107,9 @@
   function caption(str, alpha, small, side) {
     if (alpha <= 0) return;
     const side0 = UNDER ? (side === "right" ? W - (UNDER.dx + UNDER.dw) : UNDER.dx) : 480;
-    const size = small ? 30 : 42,
-      lh = Math.round(size * 1.22),
-      maxW = clamp(side0 - 110, 200, 400);
+    const size = small ? 36 : 48,
+      lh = Math.round(size * 1.2),
+      maxW = clamp(side0 - 100, 230, 430);
     const lines = wrap(str, size, small ? 500 : 600, maxW);
     const bottom = H - 62;
     const top = bottom - (lines.length - 1) * lh - size * 0.74;
@@ -131,6 +131,16 @@
         align: right ? "right" : "left",
       }),
     );
+  }
+  function stepCaption(str, alpha) {
+    if (alpha <= 0) return;
+    const side0 = UNDER ? UNDER.dx : 480, size = 46, lh = 56;
+    const maxW = clamp(side0 - 96, 240, 460);
+    const m = str.match(/^(\d+\.)\s*(.*)$/);
+    const lines = wrap(m ? m[2] : str, size, 700, maxW);
+    let y = 150;
+    if (m) { text(m[1], 64, y, size, ICE, alpha, { weight: 700 }); y += lh; }
+    lines.forEach((l) => { text(l, 64, y, size, "#FFFFFF", alpha, { weight: 700 }); y += lh; });
   }
   function tag(str, x, y, col, alpha) {
     if (alpha <= 0) return;
@@ -188,25 +198,27 @@
     dx = dw < W ? clamp(dx, 0, W - dw) : clamp(dx, W - dw, 0);
     dy = clamp(dy, H - dh - PAD, PAD);
     const r = { dx, dy, dw, dh, sx: 0, sy: 0, sw: SRC_W, sh: SRC_H };
-    if (clipX) { // show only source x in [a, b], kept centred where it was
-      const [a, b] = clipX;
-      r.sx = a * SRC_W; r.sw = (b - a) * SRC_W;
-      r.dx = dx + a * dw + ((1 - b) * dw - a * dw) / 2; r.dw = (b - a) * dw;
+    if (clipX) { // show only part of the recording: [x0, x1] or [x0, y0, x1, y1]; x is re-centred where it was
+      const [x0, y0, x1, y1] = clipX.length === 2 ? [clipX[0], 0, clipX[1], 1] : clipX;
+      r.sx = x0 * SRC_W; r.sw = (x1 - x0) * SRC_W; r.sy = y0 * SRC_H; r.sh = (y1 - y0) * SRC_H;
+      r.dx = dx + x0 * dw + ((1 - x1) * dw - x0 * dw) / 2; r.dw = (x1 - x0) * dw;
+      r.dy = dy + y0 * dh; r.dh = (y1 - y0) * dh;
     }
     return r;
   }
   function rectFor(shot, local) {
     const ks = shot.views || [[0, 1, 0.5, 0.5]];
-    if (local <= ks[0][0]) return viewRect(ks[0][1], ks[0][2], ks[0][3], shot.clipX);
+    const CL = shot.clip || shot.clipX;
+    if (local <= ks[0][0]) return viewRect(ks[0][1], ks[0][2], ks[0][3], CL);
     for (let i = 1; i < ks.length; i++) {
       if (local <= ks[i][0]) {
         const u = eIO3((local - ks[i - 1][0]) / (ks[i][0] - ks[i - 1][0]));
         const z = Math.exp(lerp(Math.log(ks[i - 1][1]), Math.log(ks[i][1]), u));
-        return viewRect(z, lerp(ks[i - 1][2], ks[i][2], u), lerp(ks[i - 1][3], ks[i][3], u), shot.clipX);
+        return viewRect(z, lerp(ks[i - 1][2], ks[i][2], u), lerp(ks[i - 1][3], ks[i][3], u), CL);
       }
     }
     const k = ks[ks.length - 1];
-    return viewRect(k[1], k[2], k[3], shot.clipX);
+    return viewRect(k[1], k[2], k[3], CL);
   }
   function placeholder(r, shot, which) {
     ctx.save();
@@ -293,7 +305,97 @@
     if (shot.spectator) tag("Spectator view", 64, 54, ICE, la);
   }
 
+  const MONO = 'Menlo, "SF Mono", monospace';
+  function monoWrap(str, size, maxW) {
+    ctx.save(); ctx.font = `400 ${size}px ${MONO}`;
+    const cw = ctx.measureText("0").width; ctx.restore();
+    const n = Math.max(20, Math.floor(maxW / cw)), out = [];
+    let r = str;
+    while (r.length > n) { let k = r.lastIndexOf(" ", n); if (k < n * 0.5) k = n; out.push(r.slice(0, k)); r = "   " + r.slice(k).trimStart(); }
+    out.push(r);
+    return out;
+  }
+  // A typeset results card (not a screenshot): the real tail of `npm test` and the scenario run, verbatim.
+  function resultsScene(s, local) {
+    const R = s.results;
+    const fadeOut = 1 - prog(local, s.dur - 0.45, s.dur);
+    if (R.title) {
+      text(R.title, 140, 104, 44, "#FFFFFF", prog(local, R.titleAt, R.titleAt + 0.4) * fadeOut, { weight: 700 });
+      text(R.sik, W - 140, 104, 32, ICE, prog(local, R.sikAt, R.sikAt + 0.4) * fadeOut, { weight: 600, align: "right" });
+    }
+    // band: what the Lens works out live, inputs to outputs
+    const OY = R.title ? 90 : 0;
+    if (R.compute) {
+      const C = R.compute, ca = prog(local, C.at, C.at + 0.4) * fadeOut;
+      text(C.heading, 140, 150 + OY, 32, WHITE, ca * 0.8, { weight: 600 });
+      const pill = (str, x, y, col, a) => {
+        ctx.save(); ctx.font = `500 26px ${FONT}`; const w = ctx.measureText(str).width + 36;
+        ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(x, y - 33, w, 50, 25); ctx.stroke(); ctx.restore();
+        text(str, x + 18, y, 26, col === ICE ? ICE : WHITE, a, { weight: 500 });
+        return w;
+      };
+      let x = 140;
+      text("In", x, 228 + OY, 24, WHITE, ca * 0.65, { weight: 400 }); x += 46;
+      C.inputs.forEach((t, i) => { const a = prog(local, C.at + 0.2 + i * 0.12, C.at + 0.45 + i * 0.12) * fadeOut; x += pill(t, x, 230 + OY, ICE, a) + 12; });
+      const ax = x + 8, aa = prog(local, C.at + 0.8, C.at + 1.1) * fadeOut;
+      ctx.save(); ctx.globalAlpha = aa; ctx.strokeStyle = WHITE; ctx.lineWidth = 2.5; ctx.lineCap = "round";
+      const ay = 222 + OY;
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax + 50, ay); ctx.moveTo(ax + 40, ay - 10); ctx.lineTo(ax + 50, ay); ctx.lineTo(ax + 40, ay + 10); ctx.stroke(); ctx.restore();
+      x = ax + 74;
+      text("Out", x, 228 + OY, 24, WHITE, aa * 0.65, { weight: 400 }); x += 56;
+      let row = 230 + OY;
+      C.outputs.forEach((t, i) => {
+        ctx.save(); ctx.font = `500 26px ${FONT}`; const w = ctx.measureText(t).width + 36; ctx.restore();
+        if (x + w > W - 120) { x = ax + 74 + 56; row += 64; }
+        const a = prog(local, C.at + 1.0 + i * 0.12, C.at + 1.25 + i * 0.12) * fadeOut;
+        x += pill(t, x, row, WHITE, a) + 12;
+      });
+    }
+    const TOP = R.compute ? 470 + (R.title ? 20 : 0) : 190;
+    const col = (x, w, block, t0, mono) => {
+      const a0 = prog(local, t0, t0 + 0.4) * fadeOut;
+      let y = TOP;
+      const hl = wrap(block.heading, 38, 600, w);
+      hl.forEach((l) => { text(l, x, y, 38, WHITE, a0, { weight: 600 }); y += 48; });
+      y += 4;
+      ctx.save(); ctx.globalAlpha = a0; ctx.fillStyle = ICE; ctx.fillRect(x, y - 18, 64, 3); ctx.restore();
+      y += 26;
+      text(block.sub, x, y, 26, WHITE, a0 * 0.72, { weight: 400 });
+      y += 52;
+      return y;
+    };
+    // left: unit tests
+    const LX = 140, LW = 800;
+    let y = col(LX, LW, R.left, R.leftAt);
+    R.left.lines.forEach((ln, i) => {
+      const a = prog(local, R.leftAt + 0.5 + i * 0.09, R.leftAt + 0.75 + i * 0.09) * fadeOut;
+      const c = ln.startsWith("\u2714") ? ICE : WHITE;
+      monoWrap(ln, 22, LW).forEach((part) => { text(part, LX, y, 22, c, a, { weight: 400, font: MONO }); y += 29; });
+    });
+    // right: Lens Studio scenarios
+    const RX = 1030, RW = 760;
+    y = col(RX, RW, R.right, R.rightAt);
+    R.right.rows.forEach((name, i) => {
+      const t0 = R.rightAt + 0.5 + i * 0.22;
+      const a = prog(local, t0, t0 + 0.25) * fadeOut;
+      text(name, RX, y, 27, WHITE, a, { weight: 500 });
+      // passed mark: a drawn tick and the word
+      const u = eOut(prog(local, t0 + 0.1, t0 + 0.35));
+      if (a > 0) {
+        ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = ICE; ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.lineJoin = "round";
+        const x0 = RX + RW - 170, y0 = y - 9;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + 9 * Math.min(1, u * 2), y0 + 9 * Math.min(1, u * 2));
+        if (u > 0.5) ctx.lineTo(x0 + 9 + 16 * (u - 0.5) * 2, y0 + 9 - 22 * (u - 0.5) * 2);
+        ctx.stroke(); ctx.restore();
+        text("passed", RX + RW - 136, y, 26, ICE, a * u, { weight: 500 });
+      }
+      y += 46;
+    });
+    text(R.note, W / 2, 1040, 32, WHITE, prog(local, R.noteAt, R.noteAt + 0.4) * fadeOut * 0.9, { weight: 500, align: "center" });
+  }
+
   async function appScene(s, local) {
+    if (s.results) return resultsScene(s, local);
     const [shot, sl] = shotAt(s, local);
     if (shot.layout === "pair") return pairScene(s, local, shot, sl);
     const r = rectFor(shot, sl);
@@ -304,7 +406,8 @@
       const a = prog(local, c.at, c.at + 0.35) * (1 - prog(local, c.to, c.to + 0.35));
       caption(c.text, a, c.small, c.side);
     }
-    if (shot.spectator) tag("Spectator view", 64, 54, ICE, prog(sl, 0, 0.2));
+    for (const st of s.steps || []) stepCaption(st.text, prog(local, st.at, st.at + 0.3) * (1 - prog(local, st.to - 0.3, st.to)));
+    if (shot.spectator) tag("Spectator view", 64, H - 112, ICE, prog(sl, 0, 0.2));
   }
 
   async function pairScene(s, local, shot, sl) {

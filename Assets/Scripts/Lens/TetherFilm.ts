@@ -68,8 +68,8 @@ const EDGE_VIEW: Pose = [-0.3, 1.65, 8, 54];
 const OPENING: Pose = [0.35, 5.0, 0, -3];
 /** Walked up to where the rope reaches the post. */
 const UP_CLOSE: Pose = [-0.2, 1.4, 0, 8];
-const RESULT_LEVEL: Pose = [-0.45, 0.8, 0, 12];
-const LOOK_DOWN: Pose = [-0.45, 0.8, 22, 66];
+const RESULT_LEVEL: Pose = [-0.45, 0.8, -7, 12];
+const LOOK_DOWN: Pose = [-0.45, 0.8, 22, 70];
 const LOOK_UP: Pose = [-0.45, 0.8, 22, -52];
 /** Steeply enough that the console stands down and the area on the roof has the view. */
 const WALK_FROM: Pose = [-0.45, 0.8, 15, 55];
@@ -81,7 +81,7 @@ const NEARING_TO: Pose = [0, 0.4, 0, 30];
 const EDGE_UP: Pose = [-0.3, 1.65, 8, 30];
 /** Beside the fall and a little out from the roof: the edge, the whole drop and the level below. */
 /** Behind the wearer and to one side: the post, the wearer, the edge and the level below. */
-const BEHIND_PICK: Outside = { x: -2.8, y: 4.45, h: 3.25, yaw: 37, pitch: 35 };
+const BEHIND_PICK: Outside = { x: -2.8, y: 4.45, h: 3.25, yaw: 37, pitch: 39 };
 /** Behind and further left, for the walk towards the column and the swing into it. */
 const BEHIND_SWING: Outside = { x: -3.05, y: 3.95, h: 3.35, yaw: 44, pitch: 34 };
 const PICKING: Pose = [0.25, 1.6, 0, 20];
@@ -322,22 +322,26 @@ export class TetherFilm {
       },
       {
         id: "scene6-beam",
-        length: 14,
+        length: 19.5,
         open: () => show(null, true),
+        // Each card is held long enough to read: the suggestion after the beam, then
+        // "Checking the change" while the fix is applied, then "Clear".
         path: [
           [0, LOOK_UP],
-          [6.7, LOOK_UP],
-          [9.2, LOOK_DOWN],
+          [13.2, LOOK_UP],
+          [15.4, LOOK_DOWN],
         ],
         cues: [
-          [0.9, () => h.openTray("ANCHOR")],
-          ...anchor("BEAM", 1.3),
-          [4.3, () => h.openTray("ROPE")],
-          ...rope("LIFELINE", 4.8, 1.2),
-          [6.1, away],
+          // Each list of choices stays open long enough to read.
+          [0.5, () => h.openTray("ANCHOR")],
+          ...anchor("BEAM", 1.5),
+          [5.6, () => h.openTray("ROPE")],
+          ...rope("LIFELINE", 6.3, 1.8),
+          [8.1, () => f.lift(this.postFeet, 2.4)],
+          [13, away],
           // Looking down again at the same view: the figure lifts clear, the measure is shorter.
           [
-            8.9,
+            15.7,
             () => {
               show(null, true);
               f.lift(this.postFeet, 1.6);

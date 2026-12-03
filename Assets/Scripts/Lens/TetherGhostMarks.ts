@@ -24,6 +24,7 @@ import {
   capAt,
   outlinesOf,
   pointAt,
+  readoutPlate,
   seenFrom,
   viewFrom,
   wordsWidth,
@@ -106,6 +107,7 @@ function standWords(
   wanted: vec3,
   degrees: number,
   keepOff: readonly Box[],
+  plate: Material,
 ): Box {
   const seen = seenFrom(head, wanted);
   const cap = capAt(seen.z, degrees);
@@ -114,6 +116,7 @@ function standWords(
   const at = placeWords(seen.u, seen.v, width, height, keepOff);
   label.set(text, color);
   label.place(pointAt(head, at.u, at.v, seen.z), viewFrom(head, head.eye), cap, "center");
+  label.setBacking(plate);
   return boxAround(
     [
       { u: at.u - width / 2, v: at.v - height / 2 },
@@ -136,10 +139,11 @@ function standResult(
   color: vec4,
   wanted: vec3,
   keepOff: readonly Box[],
+  plate: Material,
 ): Box {
   if (detail === "") {
     small.hide();
-    return standWords(big, head, text, color, wanted, RESULT_DEG, keepOff);
+    return standWords(big, head, text, color, wanted, RESULT_DEG, keepOff, plate);
   }
   const seen = seenFrom(head, wanted);
   const cap = capAt(seen.z, RESULT_DEG);
@@ -155,6 +159,8 @@ function standResult(
   big.place(pointAt(head, at.u, at.v + height / 2 - top / 2, seen.z), facing, cap, "center");
   small.set(detail, COLOR.text);
   small.place(pointAt(head, at.u, at.v - height / 2 + low / 2, seen.z), facing, under, "center");
+  big.setBacking(plate);
+  small.setBacking(plate);
   return boxAround(
     [
       { u: at.u - width / 2, v: at.v - height / 2 },
@@ -194,7 +200,10 @@ export class FloorTarget {
   private wasStriking = false;
   private color: vec4 = COLOR.ice;
 
+  private readonly plate: Material;
+
   constructor(parent: SceneObject, base: Material, order: number) {
+    this.plate = readoutPlate(base);
     this.root = child(parent, "FloorTarget");
     const part = (name: string, mesh: RenderMesh, t: Tinted, o: number): SceneObject => {
       const obj = child(this.root, name);
@@ -322,7 +331,7 @@ export class FloorTarget {
     const drop = (this.hit ? OUTER_RING_CM + 12 : RING_CM + 6) + cap * 0.8;
     const wanted = this.centre.sub(view.up.uniformScale(drop));
     const { words, figure, text, detail, color } = this;
-    return standResult(words, figure, head, text, detail, color, wanted, keepOff);
+    return standResult(words, figure, head, text, detail, color, wanted, keepOff, this.plate);
   }
 }
 
@@ -345,7 +354,10 @@ export class SwingMarks {
   /** The column's centre on the deck plane, its radius, depth and height above, cm; or null. */
   private post: { foot: vec3; radius: number; depth: number; above: number } | null = null;
 
+  private readonly plate: Material;
+
   constructor(parent: SceneObject, base: Material, order: number) {
+    this.plate = readoutPlate(base);
     this.root = child(parent, "SwingMarks");
     this.order = order;
     this.pathTint = seeThrough(base, 0.9, 1, COLOR.amber);
@@ -357,7 +369,8 @@ export class SwingMarks {
     this.column = child(this.root, "Column");
     this.columnFill = child(this.column, "ColumnSeeThrough");
     this.columnRings = child(this.column, "ColumnRings");
-    this.columnTint = seeThrough(base, 0.1, 1, COLOR.amber);
+    // A grey steel body, so the column below the ledge reads as a solid thing.
+    this.columnTint = seeThrough(base, 0.55, 1, new vec4(0.5, 0.55, 0.63, 1));
     oncePerPixel(this.columnTint.material, 7);
     this.ringTint = seeThrough(base, 0.6, 1, COLOR.amber);
     const edgeTint = seeThrough(base, 0.9, 1, COLOR.amber);
@@ -469,7 +482,7 @@ export class SwingMarks {
     // The words stay up through the whole loop, so a single glance reads them.
     const color = this.strikeAt ? COLOR.alert : COLOR.amber;
     const clear = keepOff.concat(this.columnBoxes(head));
-    standWords(this.words, head, this.text, color, wordsAt, STRIKE_DEG, clear);
+    standWords(this.words, head, this.text, color, wordsAt, STRIKE_DEG, clear, this.plate);
   }
 
   /** The room the quiet column takes on the window, in short lengths. */

@@ -1256,7 +1256,8 @@ export class TetherMain extends BaseScriptComponent {
     const alert = this.edgeAlert ? this.edgeAlert.getCorners() : null;
     const title = this.headline ? this.headline.getCorners() : null;
     this.glanceCue.update(
-      setUp && below && !this.spectatorShown,
+      // Not in the filmed run: its walk would flash the hint for a moment.
+      setUp && below && !this.spectatorShown && this.film === null,
       camT,
       this.interfaceOutlines().concat(
         this.site.getFixtureOutlines(),

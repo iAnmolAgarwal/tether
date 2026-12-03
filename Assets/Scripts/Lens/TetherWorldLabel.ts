@@ -11,7 +11,14 @@
  * Positions are in the host's local frame (SiteRoot's, so +Y is up).
  */
 import { LineMesh, showMesh } from "./TetherGeom";
-import { CHAR_WIDTH_PER_CAP, ORDER, child, makeText, setTextColor } from "./TetherTheme";
+import {
+  CHAR_WIDTH_PER_CAP,
+  ORDER,
+  child,
+  makeText,
+  setTextColor,
+  flatMaterial,
+} from "./TetherTheme";
 
 /** The cap height a label's text is made at; the object is scaled to the size wanted, cm. */
 const BASE_CAP = 10;
@@ -88,6 +95,14 @@ export function capAt(dist: number, degrees: number): number {
 }
 
 type Align = "left" | "center" | "right";
+
+/**
+ * The dark plate behind a floating readout: nearly opaque, drawn over whatever
+ * the Lens has drawn there (the roof's paint, the figure, the grid).
+ */
+export function readoutPlate(base: Material): Material {
+  return flatMaterial(base, new vec4(0.03, 0.045, 0.075, 0.93), true);
+}
 
 export class WorldLabel {
   readonly obj: SceneObject;

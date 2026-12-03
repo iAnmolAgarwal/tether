@@ -774,7 +774,7 @@
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.strokeStyle = col;
-    ctx.lineWidth = 5;
+    ctx.lineWidth = 6.5;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     ctx.beginPath();
@@ -953,13 +953,13 @@
     text("You have 3.00 m", lx, SY(-DROP) - 48, 54, ICE, hb, { weight: 600 });
     // "Clipped in" with a tick, beside the ring
     const ca =
-      prog(tt, CUE.clip + 0.02, CUE.clip + 0.25) *
+      prog(tt, CUE.clip + 0.02, CUE.clip + 0.12) *
       (1 - prog(tt, CUE.labelOut, CUE.labelOut + 0.28)) *
       k.a;
     if (ca > 0) {
       const q = S([RING.x, RING.y]);
-      check(q[0] + 66, q[1] + 6, 42, eOut(prog(tt, CUE.clip, CUE.clip + 0.22)), ICE, ca);
-      text("Clipped in", q[0] + 130, q[1] - 2, 54, WHITE, ca, { weight: 600 });
+      check(q[0] + 66, q[1] + 6, 46, eOut(prog(tt, CUE.clip, CUE.clip + 0.18)), ICE, ca);
+      text("Clipped in", q[0] + 134, q[1] - 2, 60, "#FFFFFF", ca, { weight: 700, glow: 14, glowCol: "rgba(168,236,247,0.55)" });
     }
     return { R, L };
   }

@@ -897,12 +897,20 @@ export class TetherLifeFigure extends BaseScriptComponent {
     const read = this.watched || (this.spectator && this.directed);
     const figure = this.figureBoxes(head);
     if (o.swing && this.plan) {
-      // The words sit under the end of the swing, between the ghost and the column.
+      // The words sit under the end of the swing, clear of everywhere the worker
+      // swings through and of the roof's yellow edge.
       const low = this.swingPoint(this.plan.end).add(new vec3(0, -HANG_DROP_CM - 30, 0));
-      this.swingMarks.update(head, this.impact, low, read, figure);
+      const taken = figure.concat(this.sweepBoxes(head, this.plan), this.stripeBoxes(head));
+      this.swingMarks.update(head, this.impact, low, read, taken);
       return;
     }
-    const words = this.floor.update(head, landed, dt, read && this.staged.words, figure);
+    const words = this.floor.update(
+      head,
+      landed,
+      dt,
+      read && this.staged.words,
+      figure.concat(this.stripeBoxes(head)),
+    );
     this.ladder.setShown(read && this.staged.blocks !== 0);
     const ring = this.restRing();
     const ghost = seenFrom(head, ring);
@@ -924,7 +932,6 @@ export class TetherLifeFigure extends BaseScriptComponent {
       window,
       keepOff: figure.concat(words ? [words, far] : [far]),
       side: this.ladderSide,
-      onPaint: (p: vec3) => this.onStripe(head.eye, p),
     });
   }
 
@@ -1004,14 +1011,34 @@ export class TetherLifeFigure extends BaseScriptComponent {
     line.tint.setFade(this.fade);
   }
 
-  /** True where the eyes see `p` against the roof's yellow edge stripe. */
-  private onStripe(eye: vec3, p: vec3): boolean {
-    const d = p.sub(eye);
-    if (d.y > -1e-3) {
-      return false;
+  /** The room the roof's yellow edge stripe takes on the window, in short lengths. */
+  private stripeBoxes(head: Head): Box[] {
+    const out: Box[] = [];
+    const step = 40;
+    for (let x = head.eye.x - 240; x < head.eye.x + 240; x += step) {
+      const seen = [
+        new vec3(x, STRIPE_Y, STRIPE_Z[0]),
+        new vec3(x + step, STRIPE_Y, STRIPE_Z[0]),
+        new vec3(x, STRIPE_Y, STRIPE_Z[1]),
+        new vec3(x + step, STRIPE_Y, STRIPE_Z[1]),
+      ].map((p) => seenFrom(head, p));
+      if (seen.every((q) => q.z > 20)) out.push(boxAround(seen, 0));
     }
-    const z = eye.z + (d.z * (STRIPE_Y - eye.y)) / d.y;
-    return z > STRIPE_Z[0] && z < STRIPE_Z[1];
+    return out;
+  }
+
+  /** The room the worker passes through over the whole swing, in short lengths. */
+  private sweepBoxes(head: Head, plan: SwingPlan): Box[] {
+    const out: Box[] = [];
+    const end = plan.strikes ? plan.end : plan.r;
+    for (let k = 0; k <= 6; k++) {
+      const ring = this.swingPoint(-plan.r + ((end + plan.r) * k) / 6);
+      const seen = [ring.add(new vec3(0, 55, 0)), ring.add(new vec3(0, -HANG_DROP_CM, 0))].map(
+        (p) => seenFrom(head, p),
+      );
+      if (seen.every((q) => q.z > 20)) out.push(boxAround(seen, 38 / seen[0].z));
+    }
+    return out;
   }
 
   /** The whole rope in short lengths, leaving out any near the eyes or behind the interface. */

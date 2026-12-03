@@ -91,7 +91,7 @@ def column_thud():
     return G.reverb(G.boom(90, 36, 2.0, 0.5, punch=1.0), 1.8, 0.3)
 
 
-SFX = {'select': (ui_tick, 0.30), 'block': (block_hit, 0.45), 'clear': (chime, 0.16), 'warn': (warn_tone, 0.13), 'thud': (column_thud, 0.65)}
+SFX = {'impact': (lambda: G.reverb(G.boom(78, 30, 2.0, 0.5, punch=0.8), 2.0, 0.3), 0.42), 'select': (ui_tick, 0.30), 'block': (block_hit, 0.45), 'clear': (chime, 0.16), 'warn': (warn_tone, 0.13), 'thud': (column_thud, 0.65)}
 
 
 def main(out, score=None):
