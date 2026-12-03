@@ -236,3 +236,7 @@ Gates now: G1 pass (one capture left), G2 partial, G7 pass, rest pending. F1 to 
 - LEAF 7/7 passed on this build (c3 20:42; the others 20:52 to 20:58). npm test 94/94 at 20:59. `run_leaf_scenario` can time out while the scenario goes on to pass; read the Lens Studio log.
 - README pictures and counts refreshed; docs/devpost holds thumbnail, six gallery images and subtitles; Devpost text was given to the owner in chat, in the first person.
 - Not done: merge to main (needs the owner's yes), repo sharing, upload, submit, live-review post.
+
+### 3 Dec 21:22 IST, merged to main on the owner's yes
+- main is 330e6f3: this branch minus 55 files (working notes, review transcripts, past-winner research), plus small cleanups (local key path and another project's name, two comments pointing at removed notes, storyline trimmed to the script). 94/94, typecheck, format and a link check passed on the merged files.
+- Those files remain here and in history. Merging this branch again will not bring them back unless it changes them (then there is a conflict to resolve).
