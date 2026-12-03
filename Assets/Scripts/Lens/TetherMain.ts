@@ -1102,9 +1102,9 @@ export class TetherMain extends BaseScriptComponent {
     if (!this.site) {
       return;
     }
-    const blocked = (p: vec3): boolean => this.behindInterface(eye, p, OUTLINE_MARGIN);
+    const blocked = this.occluder(eye, OUTLINE_MARGIN);
     this.site.setEdgeMarker(this.setup === null, blocked);
-    this.site.updateOutlines(eye, blocked);
+    this.site.updateOutlines(eye, blocked, this.watchingGhost());
   }
 
   /**
@@ -1503,28 +1503,32 @@ export class TetherMain extends BaseScriptComponent {
    * all round, in the interface plane's units.
    */
   private behindInterface(eye: vec3, p: vec3, pad: number = 1.5): boolean {
+    return this.occluder(eye, pad)(p);
+  }
+
+  /** The same test with the panels read once, for many points in one frame. */
+  private occluder(eye: vec3, pad: number): (p: vec3) => boolean {
+    const planes: ((p: vec3) => boolean)[] = [];
     const alert = this.edgeAlert;
     if (alert && alert.isShowing()) {
       const half = alert.halfSize(pad);
       const rect = { x0: -half.w, x1: half.w, y0: -half.h, y1: half.h };
-      if (this.hitsPlane(alert.getTransform(), eye, p, [rect])) {
-        return true;
+      planes.push(this.planeTest(alert.getTransform(), eye, [rect]));
+    }
+    if (this.hudFollow && this.hudFollow.getSceneObject().enabled) {
+      const hud = this.panelRects(pad);
+      const controls = this.rail ? this.rail.getShownRect() : null;
+      if (controls) {
+        hud.push({
+          x0: controls.left - pad,
+          x1: controls.right + pad,
+          y0: controls.bottom - pad,
+          y1: controls.top + pad,
+        });
       }
+      planes.push(this.planeTest(this.hudFollow.getTransform(), eye, hud));
     }
-    if (!this.hudFollow || !this.hudFollow.getSceneObject().enabled) {
-      return false;
-    }
-    const hud = this.panelRects(pad);
-    const controls = this.rail ? this.rail.getShownRect() : null;
-    if (controls) {
-      hud.push({
-        x0: controls.left - pad,
-        x1: controls.right + pad,
-        y0: controls.bottom - pad,
-        y1: controls.top + pad,
-      });
-    }
-    return this.hitsPlane(this.hudFollow.getTransform(), eye, p, hud);
+    return (p: vec3) => planes.some((test) => test(p));
   }
 
   /** The card, model and sources card now showing, in the interface plane's units. */
@@ -1581,25 +1585,30 @@ export class TetherMain extends BaseScriptComponent {
     return out;
   }
 
-  /** True when the ray from `eye` through `p` meets the plane of `t` (local units) inside one of `rects`. */
-  private hitsPlane(t: Transform, eye: vec3, p: vec3, rects: PlaneRect[]): boolean {
+  /** Tests whether the ray from `eye` through a point meets the plane of `t` (local units) inside one of `rects`. */
+  private planeTest(t: Transform, eye: vec3, rects: PlaneRect[]): (p: vec3) => boolean {
     if (rects.length === 0) {
-      return false;
+      return () => false;
     }
-    const o = t.getWorldPosition();
     const n = t.forward;
-    const dir = p.sub(eye);
-    const denom = dir.dot(n);
-    if (Math.abs(denom) < 1e-4) {
-      return false;
-    }
-    const k = o.sub(eye).dot(n) / denom;
-    // The interface draws over everything, so a point in front of the plane counts too.
-    if (k <= 0) {
-      return false;
-    }
-    const local = t.getInvertedWorldTransform().multiplyPoint(eye.add(dir.uniformScale(k)));
-    return rects.some((r) => local.x > r.x0 && local.x < r.x1 && local.y > r.y0 && local.y < r.y1);
+    const height = t.getWorldPosition().sub(eye).dot(n);
+    const toLocal = t.getInvertedWorldTransform();
+    return (p: vec3) => {
+      const dir = p.sub(eye);
+      const denom = dir.dot(n);
+      if (Math.abs(denom) < 1e-4) {
+        return false;
+      }
+      const k = height / denom;
+      // The interface draws over everything, so a point in front of the plane counts too.
+      if (k <= 0) {
+        return false;
+      }
+      const local = toLocal.multiplyPoint(eye.add(dir.uniformScale(k)));
+      return rects.some(
+        (r) => local.x > r.x0 && local.x < r.x1 && local.y > r.y0 && local.y < r.y1,
+      );
+    };
   }
 
   /**

@@ -95,8 +95,8 @@ const RING_LINE_ALPHA = 0.7;
 /** While the fall is not watched, the rope seen through the roof is this much fainter. */
 const UNWATCHED_ROPE = 0.55;
 /** Where the roof's yellow edge stripe lies: its height and span onto the deck, local cm. */
-const STRIPE_Y = 3;
-const STRIPE_Z: [number, number] = [-4, 19];
+const STRIPE_Y = 3.5;
+const STRIPE_Z: [number, number] = [-5, 20];
 /** The figure's thickness about its joints, for the near fade, cm. */
 const JOINT_CM = 14;
 

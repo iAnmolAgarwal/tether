@@ -3,8 +3,8 @@
  *
  * Owns, for the boundary the core returns (computeWorkZone polyline):
  * - a soft filled safe area (ice inside, amber when outside or the set-up
- *   fails) and a solid rim, at least 4 cm above the deck so the deck paint
- *   never fights them for depth;
+ *   fails) and a solid rim, well above the deck paint so the two never fight
+ *   for depth;
  * - a low "light fence" on the rim near the wearer, in two alpha steps, so
  *   the boundary reads from standing height;
  * - a status ring on the deck under the wearer;
@@ -79,8 +79,8 @@ export class TetherZoneLine extends BaseScriptComponent {
 
   @input
   @widget(new SliderWidget(4, 10, 0.5))
-  @hint("Lift above the deck, cm (4 or more: the deck paint is lifted 1.5 cm)")
-  liftCm: number = 4;
+  @hint("Lift above the deck, cm (6 or more: the deck paint is lifted 3 cm)")
+  liftCm: number = 6;
 
   @input
   @widget(new SliderWidget(5, 40, 1))
