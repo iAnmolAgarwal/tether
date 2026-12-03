@@ -5,8 +5,8 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Lens%20for-Snap%20SPECS-05080C" alt="A Lens for Snap SPECS">
   <img src="https://img.shields.io/badge/Lens%20Studio-5.23.2-1F3A44" alt="Lens Studio 5.23.2">
-  <img src="https://img.shields.io/badge/unit%20tests-94%20passing-4d7c0f" alt="94 unit tests pass">
-  <img src="https://img.shields.io/badge/preview%20scenarios-7%20in%20LEAF-4B5563" alt="7 preview scenarios written in LEAF">
+  <img src="https://img.shields.io/badge/unit%20tests-94%20of%2094%20pass-4d7c0f" alt="94 of 94 unit tests pass, checked on 3 December 2026">
+  <img src="https://img.shields.io/badge/LEAF%20preview%20scenarios-7%20of%207%20pass-4d7c0f" alt="All 7 LEAF preview scenarios completed successfully on 3 December 2026">
   <img src="https://img.shields.io/badge/built%20with-CLAD%20%2B%20Lens%20Studio%20MCP-C8242B" alt="Built with CLAD and the Lens Studio MCP">
 </p>
 
@@ -26,7 +26,7 @@ Built for Devpost's "Learn AR with SPECS" hackathon, Round 2. Every picture of t
 ## The problem
 
 <p align="center">
-  <img src="docs/readme/hero.gif" width="100%" alt="A white line drawing: a worker clips a rope to a post, slips off the roof edge and falls. The rope runs out, the energy absorber opens, and two measures grow side by side. This fall needs 3.81 metres. There are 3.00.">
+  <img src="docs/readme/hero.gif" width="100%" alt="A white line drawing: a worker clips a rope to a post, slips off the roof edge and falls. The rope runs out, the energy absorber opens, and two measures grow side by side: You need 3.81 m, You have 3.00 m.">
 </p>
 
 Clipping in does not stop you where you are. The rope has to run out before it does anything. Then the energy absorber opens, the harness stretches, and you still need a little room to spare. Take a 1.8 m rope clipped to a post at shoulder height, with 3 m below the edge:
@@ -49,46 +49,46 @@ In 2024, 389 of the 1,034 deaths in private construction in the United States ca
 ## What it does
 
 <p align="center">
-  <img src="docs/readme/fall.gif" width="340" alt="Seen from beside the roof: a see-through figure of the worker drops from the edge on the rope, strikes the floor below in a burst of red marks and buckles.">
+  <img src="docs/readme/fall.gif" width="340" alt="Seen from beside the roof: a red, see-through figure of the worker drops from the edge on a rope from the post, strikes the floor below in a flash and a ring of red marks, and buckles.">
 </p>
-<p align="center"><sub>The fall the app draws, seen from outside.</sub></p>
+<p align="center"><sub>The fall the app draws, seen from an outside viewpoint set up for the recording.</sub></p>
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/readme/1-choose.jpg" alt="The opening view: a steel beam overhead, a post with a ring, the roof edge marked with a 3.00 m drop, and three anchor buttons."></td>
-    <td width="50%"><img src="docs/readme/2-result.jpg" alt="A card reads Clearance short. You would hit the floor, 0.81 m short. Try the overhead beam with a retractable lifeline."></td>
+    <td width="50%"><img src="docs/readme/1-choose.jpg" alt="The opening view: an overhead beam with a line hanging from it, a shoulder-height post, a column, a sign reading Roof edge, 3.00 m drop, and three anchor buttons: At your feet, Shoulder-height post, Overhead beam."></td>
+    <td width="50%"><img src="docs/readme/2-result.jpg" alt="A card reads Clearance short. You would hit the floor: 0.81 m short. Try: Overhead beam + Retractable lifeline, within 1.00 m. Below it are the chosen anchor, rope and drop, and a ? button."></td>
   </tr>
   <tr>
     <td valign="top"><b>1. Choose what you will clip onto, then the rope.</b><br>Three anchors and two ropes. The drop below the edge is marked, and you can correct it by hand.</td>
-    <td valign="top"><b>2. Get a straight answer.</b><br>Clear, or how far short, and a set-up to try instead.</td>
+    <td valign="top"><b>2. Get a straight answer.</b><br>Clear, or how far short. If it is short, a set-up to try instead.</td>
   </tr>
   <tr>
-    <td><img src="docs/readme/3-hits-the-floor.jpg" alt="Looking down past the roof edge at a red life-size figure on the floor below, with a measure of free fall, absorber, stretch and margin. Hits the floor. Needs 0.81 m more room."></td>
-    <td><img src="docs/readme/4-clear.jpg" alt="The same view after choosing the overhead beam: a green figure hanging clear, 0.20 m beyond the safety margin."></td>
+    <td><img src="docs/readme/3-hits-the-floor.jpg" alt="Looking down past the roof edge at a red life-size figure striking the floor, beside a measure: free fall 1.83 m, absorber 1.07 m, stretch 0.30 m, margin 0.61 m. Hits the floor. Needs 0.81 m more room."></td>
+    <td><img src="docs/readme/4-clear.jpg" alt="The same view with the overhead beam and retractable lifeline: a green figure hanging clear, beside a measure: free fall 0.61 m, stopping 1.07 m, stretch 0.30 m, swing drop 0.21 m, margin 0.61 m. Clear, 0.20 m beyond the safety margin."></td>
   </tr>
   <tr>
     <td valign="top"><b>3. Look down.</b><br>The buttons get out of the way, a window opens in the roof, and your fall is there at full size, measured block by block.</td>
     <td valign="top"><b>4. Take the fix and look again.</b><br>Overhead beam and retractable lifeline: the same drop, now clear.</td>
   </tr>
   <tr>
-    <td><img src="docs/readme/5-safe-area.jpg" alt="A safe area drawn on the roof deck turns amber at its rim, with a cue pointing to the column strike."></td>
-    <td><img src="docs/readme/6-column-strike.jpg" alt="Looking down: the figure swings on its line into a steel column. Column strike."></td>
+    <td><img src="docs/readme/5-safe-area.jpg" alt="Looking down at the roof deck: the safe area along the edge has turned amber, and a cue reading Column strike has an arrow pointing off to the right."></td>
+    <td><img src="docs/readme/6-column-strike.jpg" alt="Looking down past the edge: the figure, red on its line, hits the column beside it. Column strike."></td>
   </tr>
   <tr>
     <td valign="top"><b>5. Walk.</b><br>A safe area is drawn on the deck around your anchor. Reach its rim and it turns amber and points at the danger.</td>
     <td valign="top"><b>6. See why.</b><br>Step past it and a fall swings you into the column.</td>
   </tr>
   <tr>
-    <td><img src="docs/readme/7-edge-warning.jpg" alt="A warning at the bottom of the view: roof edge 0.40 m ahead, step back."></td>
-    <td><img src="docs/readme/8-seen-from-outside.jpg" alt="Seen from outside: the wearer on the roof, the line to the beam, and the swing arc into the column."></td>
+    <td><img src="docs/readme/7-edge-warning.jpg" alt="Looking out into the dark with the three anchor buttons in view, a warning along the bottom reads: Roof edge 0.40 m ahead, step back."></td>
+    <td><img src="docs/readme/8-seen-from-outside.jpg" alt="Seen from outside: the wearer, drawn as a pale blue figure, stands on the roof. Below the edge a red figure on its line meets the column, with the orange arc of the swing and the words Column strike."></td>
   </tr>
   <tr>
     <td valign="top"><b>7. Stay back.</b><br>Get close to the edge and the Lens tells you, even while you are looking at something else.</td>
-    <td valign="top"><b>8. The whole picture.</b><br>Where you stand, where the line runs, and the arc a fall would take.</td>
+    <td valign="top"><b>8. The whole picture.</b><br>Where you stand, where the line runs, and the arc a fall would take. This outside view is for the recording; the wearer does not get it.</td>
   </tr>
 </table>
 
-The <b>?</b> button on the card lists every assumption and where each number comes from.
+The <b>?</b> button beside your three choices lists every assumption and where each number comes from.
 
 ## How the maths works
 
@@ -166,7 +166,7 @@ npm run typecheck
 
 - The rooftop, anchors, edge, floor and column are a practice site drawn by the Lens. It does not detect real ones.
 - It has been run in the Lens Studio preview only, not on physical glasses.
-- In the recordings a script makes the picks through the same code the buttons use.
+- In the recordings a script makes the picks through the same code the buttons use, and a debug preset sets up the views from outside the wearer.
 - Two ropes only. Worker weight, anchor strength, rescue and suspension are not modelled.
 - **This is a planning aid for a demo. It is not a certified safety device and does not replace a competent person's assessment.**
 
