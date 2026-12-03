@@ -100,3 +100,7 @@ Fails, to fix first (fix brief F, then Spec 2):
 - F5: the dimmed tether still crosses the ghost (05); hide it while the ghost is watched.
 - F6: edge view (09) still to judge; a green fragment sits at bottom left in 01; black patches beyond the kerb in 01 and 06 (Spec 2, stand-in readability).
 Gates now: G1 pass (one capture left), G2 partial, G7 pass, rest pending. F1 to F6 not started: waiting for the 07:10 usage reset.
+
+## 07:15, after the usage reset
+- v10 02 and 09 judged: zone renders whole (G1 pass). 09 reads as a crab; the "Column strike" cue sits on the zone rim (F6, F1 in SPEC-2).
+- Builder af2a8b853f8a646c3 (Sonnet 5.5, fresh) is running `SPEC-2-fall-view-fixes.md`, sole Lens Studio driver. Next: inspect its v11 captures, then a fresh builder on `SPEC-3-first-frame-and-site.md`, then Gemini judge and cold test.
