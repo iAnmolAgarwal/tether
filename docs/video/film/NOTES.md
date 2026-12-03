@@ -78,3 +78,14 @@ Not done (round two, not started): red, green and swing falls full size in both 
    - spec_amber: the area turns amber, seen from outside.
    - col_contact: the figure first turns red against the column.
 3. Run `./build.sh` (OUTNAME=tether-demo-v5). Check stills at each shot. If the new app places its cards differently, adjust that shot's `views` or `clip`.
+
+## v5 (3 Dec, evening): `docs/video/render/tether-demo-v5.mp4`
+
+All app footage from `run3-film.mp4` (anchors in `timeline.json`, `rope_pick` 72.2 confirmed by frame difference: the 1.8 m rope button lights at 72.200, the result card replaces the menu at 73.633). Changes from v4:
+- Scene 1 label starts "Simulated practice rooftop."; scene 4's long caption is "Simulated practice rooftop, seen through the glasses".
+- Scene 4 small caption: "Pinch to pick. This preview draws no hands, so the picks are triggered by script." (no hand is drawn or faked).
+- Scene 5 card view re-framed so the chip row (Anchor, Rope, Drop below) is whole.
+- Scene 6: captions explain "Within 1.00 m", "Swing drop" and "Stopping" (same part as "Absorber"); the extra-drop take (3.00 to 2.70 m, "0.10 m short") is held 3.4 s with the caption "Drop below: set it by hand, or look at the floor and pinch Measure".
+- Scene 7 (11.2 s) follows the new line (s07.mp3): wearer safe to the side on "you're fine", the swing seen from outside held 3.4 s on "pendulum", first-person safe area on "marks where it's safe", first-person "Column strike" with the thud on "that column". The whole recording frame is shown (zoom 1.0) so the app's own "Column strike" label is never cropped. The "Seen from outside" tag moved to the top left so no caption meets it.
+- Scene 8 is one large plain-English screen (`plainScene` in `film.js`). **The "7 of 7 passing" line is `scenes[id=s8].results.leaf` in `timeline.json` (`line` and `sub`); set `"leaf": null` there to remove it, or edit the two strings after a LEAF rerun.** The 3 Dec 15:37 to 15:43 date in `sub` belongs to the old build.
+- Not changed: "Absorber" (first fall) against "Stopping" (second fall) is an app label difference; v5 only adds a caption saying they are the same part. A new recording is needed to make the app say one word.
