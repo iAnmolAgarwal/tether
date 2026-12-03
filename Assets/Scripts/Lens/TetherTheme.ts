@@ -95,7 +95,7 @@ export const ORDER = {
   site: 10,
   zone: 20,
   world: 30,
-  worldLabel: 40,
+  worldLabel: 90,
   hudPlate: 200,
   hudLine: 210,
   hudText: 220,
