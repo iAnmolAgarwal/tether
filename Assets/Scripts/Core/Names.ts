@@ -19,6 +19,6 @@ export const CONNECTOR_NAMES: { readonly [K in Connector]: string } = {
   LIFELINE: "Retractable lifeline",
 };
 
-/** The misconception the tool exists to fix (first reading page). */
-export const PROBLEM_STATEMENT =
-  "Clipped on is not always safe: a fall can still hit the floor, or swing you into a column.";
+/** What the tool checks, in plain words (first reading page). */
+export const PURPOSE_STATEMENT =
+  "Checks one tie-off: whether a fall on the chosen anchor and rope would reach the level below, or swing into an obstacle.";

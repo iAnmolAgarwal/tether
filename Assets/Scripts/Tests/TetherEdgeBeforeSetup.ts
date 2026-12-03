@@ -42,7 +42,7 @@ export class TetherEdgeBeforeSetup extends Scenario {
       expect(t.main.getSelection().anchor === null).toBe(true);
       expect(t.main.getSelection().connector === null).toBe(true);
     }
-    // Well back from the edge: no warning, and the promise stands over the roof edge.
+    // Well back from the edge: no warning, and the title stands over the roof edge.
     await t.standAt(0, 2.0, 0, 0);
     expect(t.edgeWarning()).toBe("");
     expect(t.main.isHeadlineShowing()).toBe(true);

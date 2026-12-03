@@ -21,7 +21,7 @@ import {
   formatMetresUp,
   formatSpare,
 } from "./Messages";
-import { ANCHOR_NAMES, PROBLEM_STATEMENT } from "./Names";
+import { ANCHOR_NAMES, PURPOSE_STATEMENT } from "./Names";
 import { roundUpTo } from "./Units";
 
 // ---------------------------------------------------------------------------
@@ -364,7 +364,7 @@ const READING_PAGES: readonly {
   {
     title: "What this is",
     ids: [],
-    text: (c) => [PROBLEM_STATEMENT, c.disclaimer],
+    text: (c) => [PURPOSE_STATEMENT, c.disclaimer],
   },
   {
     title: "Rope and harness",
@@ -404,7 +404,7 @@ const READING_PAGES: readonly {
  * two lists of values (each with its short citation; the full source strings
  * stay on the card from describeSources), the swing rule, the worked example,
  * and the method and limits. Every row and sentence comes from the card itself; only the page titles, the
- * problem statement, the symbol rewrite and the worked-example link line are
+ * statement of what it checks, the symbol rewrite and the worked-example link line are
  * added here. A value is marked "(adjustable)" only when it is adjustable and
  * listed in `controlledIds`, the settings the Lens has a control for (by
  * default the drop height, set with Drop below).

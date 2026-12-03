@@ -46,7 +46,7 @@ export class TetherCriterion5Sources extends Scenario {
     );
     expect(t.sources.isShowing()).toBe(true);
     expect(t.sources.getPageLabel()).toBe("Page 1 of 6");
-    expect(t.sources.getText().indexOf("Clipped on is not always safe") >= 0).toBe(true);
+    expect(t.sources.getText().indexOf("Checks one tie-off") >= 0).toBe(true);
     expect(t.sources.getText().indexOf("Not a certified safety device") >= 0).toBe(true);
     expect(all.indexOf("Safety margin: 0.61 m") >= 0).toBe(true);
     expect(all.indexOf("Swing-drop limit: 1.20 m") >= 0).toBe(true);
