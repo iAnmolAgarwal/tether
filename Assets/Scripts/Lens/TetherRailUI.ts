@@ -17,13 +17,14 @@
  * amber a compact warning or edge caution;
  * (5) the Replay icon, placed by TetherMain over the section model's corner.
  * TetherMain hides the row and the console under the sources card and the edge
- * warning.
+ * warning, and stands the whole plane down (faded out, colliders off) while
+ * the wearer watches the fall below the edge.
  * Interaction is UI Kit Buttons (pinch only) on hosts created here; the
  * visible state is drawn with UI Kit RoundedRectangles and Text.
  * Emits: onAnchorPicked, onRopePicked, onMeasure, onDropStep, onSourcesToggle,
  * onReplay, onStartOver.
  * Setters: setSelection, setDropValue, setDropMessage, setSourcesOpen, setRopeRefused,
- * setStatus, setRowHidden, setReplay.
+ * setStatus, setRowHidden, setStoodDown, setReplay.
  * Must not: hold domain state or make any decision; TetherMain owns state.
  *
  * Host names are the contract with the LEAF scenarios: AnchorChip, RopeChip,
@@ -58,6 +59,7 @@ import {
   withAlpha,
 } from "./TetherTheme";
 import { showMesh } from "./TetherGeom";
+import { LayerFader } from "./TetherFade";
 import { OptionGlyph, optionGlyph, pencilGlyph, replayGlyph } from "./TetherRailGlyphs";
 import { REPLAY_ICON } from "./TetherSectionModel";
 
@@ -134,6 +136,8 @@ const STATUS_HEIGHT = 2.6;
 const STATUS_RISE = 2.0;
 /** Replay's pinch target, local units (6 cm at the 62 cm reach distance), whatever its drawn size. */
 const REPLAY_TARGET = 9;
+/** Seconds the whole plane takes to stand down, or to come back. */
+const FADE_SECONDS = 0.2;
 
 /** Breaks a label into lines of at most `max` characters, at spaces and after hyphens. */
 function wrapLabel(label: string, max: number): string {
@@ -242,6 +246,11 @@ export class TetherRailUI extends BaseScriptComponent {
   private open: RowKey | null = null;
   private idle = 0;
   private ready = false;
+  /** Everything this view draws hangs under one object, so it can be faded as one. */
+  private layer: SceneObject | null = null;
+  private readonly fader = new LayerFader();
+  private stoodDown = false;
+  private shade = 1;
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => this.build());
@@ -333,6 +342,39 @@ export class TetherRailUI extends BaseScriptComponent {
     this.refresh();
   }
 
+  /**
+   * Fades the whole plane out (console, rail, tray, status chip, Replay) and
+   * switches its colliders off, or brings it back as it was.
+   */
+  setStoodDown(on: boolean): void {
+    if (on === this.stoodDown) {
+      return;
+    }
+    this.stoodDown = on;
+    if (on) {
+      this.controls.forEach((c) => (c.hovered = false));
+    }
+    this.applyShade();
+  }
+
+  /** True while the plane is stood down (fading out or gone). */
+  isStoodDown(): boolean {
+    return this.stoodDown;
+  }
+
+  /** Opacity of the whole plane now: 1 shown, 0 faded out. */
+  getOpacity(): number {
+    return this.shade;
+  }
+
+  /** The object everything in this plane is drawn under (it fades with the plane). */
+  getLayer(): SceneObject {
+    if (!this.layer) {
+      this.layer = child(this.sceneObject, "RailLayer");
+    }
+    return this.layer;
+  }
+
   /** True while the rail row (or a tray in its place) is on show. */
   isRowShowing(): boolean {
     return this.ready && this.isComplete() && !this.rowHidden && !this.sourcesOpen;
@@ -407,7 +449,7 @@ export class TetherRailUI extends BaseScriptComponent {
 
   /** True while the status chip is on show. */
   isStatusShowing(): boolean {
-    return this.status !== null && this.status.enabled;
+    return this.status !== null && this.status.enabled && !this.isGone();
   }
 
   /** Bottom of the status chip in this plane, local units (the tag-along can keep a caution in view). */
@@ -420,6 +462,9 @@ export class TetherRailUI extends BaseScriptComponent {
    * a tray, with the status chip or drop hint above), or null when nothing is.
    */
   getShownRect(): RailRect | null {
+    if (this.isGone()) {
+      return null;
+    }
     const base = this.baseRect();
     const above = this.isStatusShowing() || this.open === "DROP";
     if (!base) {
@@ -513,7 +558,7 @@ export class TetherRailUI extends BaseScriptComponent {
     const top = this.railY + h / 2 + 5.4;
     const bottom = this.railY - h / 2 - 2.8;
     this.consoleRect = { left: -half, right: half, top, bottom };
-    this.console = child(this.sceneObject, "StartConsole");
+    this.console = child(this.getLayer(), "StartConsole");
     this.plate(
       this.console,
       "ConsolePlate",
@@ -546,7 +591,7 @@ export class TetherRailUI extends BaseScriptComponent {
     this.railHalf = total / 2;
     const r = this.rowRect(this.railHalf);
     this.railPlate = this.plate(
-      this.sceneObject,
+      this.getLayer(),
       "RailPlate",
       new vec2(r.right - r.left, r.top - r.bottom),
       new vec3(0, this.railY, -0.3),
@@ -574,7 +619,7 @@ export class TetherRailUI extends BaseScriptComponent {
 
   /** The status chip: a pill sized to its line, above the left end of whatever is showing. */
   private buildStatus(): void {
-    this.status = child(this.sceneObject, "StatusChip");
+    this.status = child(this.getLayer(), "StatusChip");
     this.statusPlate = this.plate(
       this.status,
       "StatusPlate",
@@ -698,7 +743,7 @@ export class TetherRailUI extends BaseScriptComponent {
    * it, into the plate's top band). Its pinch target is larger than its drawing.
    */
   private buildReplay(): void {
-    this.replayHost = child(this.sceneObject, "ReplayButton");
+    this.replayHost = child(this.getLayer(), "ReplayButton");
     const visual = child(this.replayHost, "Visual");
     const muted = withAlpha(COLOR.text, 0.85);
     const word = textWidth("Replay", CAP.chipValue);
@@ -742,7 +787,7 @@ export class TetherRailUI extends BaseScriptComponent {
 
   /** A row of options in the rail's place, with its own tray plate (sized by `arrange`). */
   private makeRow(key: RowKey, name: string): SceneObject {
-    const row = child(this.sceneObject, name);
+    const row = child(this.getLayer(), name);
     row.getTransform().setLocalPosition(new vec3(0, this.railY, 0));
     this.rowPlate[key] = this.plate(row, "TrayPlate", new vec2(1, 1), new vec3(0, 0, -0.3), 1.6);
     return row;
@@ -912,7 +957,7 @@ export class TetherRailUI extends BaseScriptComponent {
   private makeChip(name: string, key: ChipKey, caption: string, x: number): void {
     const w = CHIP_WIDTH[key];
     const h = this.targetHeightCm;
-    const host = child(this.sceneObject, name);
+    const host = child(this.getLayer(), name);
     host.getTransform().setLocalPosition(new vec3(x, this.railY, 0));
     const visual = child(host, "Visual");
     const plate = this.outline(
@@ -1175,10 +1220,37 @@ export class TetherRailUI extends BaseScriptComponent {
     }
   }
 
+  /** True once a stood-down plane has finished fading. */
+  private isGone(): boolean {
+    return this.stoodDown && this.shade <= 0;
+  }
+
+  /** Draws the plane at its present opacity, with its colliders off while stood down. */
+  private applyShade(): void {
+    const layer = this.getLayer();
+    LayerFader.setColliders(layer, !this.stoodDown);
+    layer.enabled = this.shade > 0;
+    if (layer.enabled) {
+      this.fader.apply(layer, this.shade);
+    }
+  }
+
+  private fadeStep(): void {
+    const target = this.stoodDown ? 0 : 1;
+    if (this.shade === target) {
+      return;
+    }
+    const step = getDeltaTime() / FADE_SECONDS;
+    this.shade =
+      target > this.shade ? Math.min(1, this.shade + step) : Math.max(0, this.shade - step);
+    this.applyShade();
+  }
+
   private tick(): void {
     if (!this.ready) {
       return;
     }
+    this.fadeStep();
     // Hover grows a control a little; a press shrinks it (direction section 3 states).
     let anyHover = false;
     this.controls.forEach((c) => {

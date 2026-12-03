@@ -12,8 +12,10 @@
  * showing it only while
  * the target is outside the comfortable view cone; and moving it round the
  * view's rim, as one unit, to the nearest spot that is clear of the interface
- * and inside the window (TetherMain says which points are blocked), so it
- * never lands on the model. Its spot starts low in the view, on the target's
+ * and inside the window (TetherMain says which points are blocked, and gives
+ * the zone rim and the world labels it must not cross), so it never lands on
+ * the model or on them; a cue that only repeats what is shown elsewhere hides
+ * when there is no clear spot. Its spot starts low in the view, on the target's
  * side (never across the centre), and the unit eases after the head instead of
  * being locked to it. The arrow keeps pointing the way to turn.
  * Inputs: camera object, unlit material, colour, cone and placement. This
@@ -22,6 +24,7 @@
  */
 import { LineMesh, showMesh, tintedMaterial } from "./TetherGeom";
 import { CHAR_WIDTH_PER_CAP, COLOR, ORDER, child, makeText, setTextColor } from "./TetherTheme";
+import { Box, boxAround, overlapArea, segmentHitsBox } from "./TetherScreenLayout";
 
 /** Label cap height and the pill around it, cm at the cue's distance. */
 const LABEL_CAP = 1.2;
@@ -30,10 +33,20 @@ const PILL_PAD = 1.1;
 /** Gap between the pill and the chevron. */
 const CHEVRON_GAP = 0.9;
 /** Steps round the rim tried when the cue's own spot is blocked, degrees, and how far it may go. */
-const TURN_STEP_DEG = 15;
-const TURN_MAX_DEG = 150;
+const TURN_STEP_DEG = 10;
+const TURN_MAX_DEG = 180;
 /** How far below the view centre the rim runs at the bottom, degrees (the cue's usual spot). */
 const LOW_RIM_DEG = 15;
+/** Clear space kept round the unit from the world labels, cm at the cue's distance. */
+const KEEP_OFF_PAD = 1.2;
+/** Clear space from a line's middle: the zone rim is a few cm wide, cm at the cue's distance. */
+const LINE_PAD = 2.4;
+/** Further steps in from the rim tried when no spot on it is clear, cm. */
+const INSETS = [0, 4, 8, 12];
+/** Seconds without (or with) a clear spot before a yielding cue hides (or returns). */
+const CROWD_SECONDS = 0.25;
+/** Points behind this plane in front of the eyes are cut off, cm. */
+const NEAR_CM = 5;
 /** Seconds the unit takes to catch up with a turn of the head. */
 const EASE_SECONDS = 0.3;
 /**
@@ -108,6 +121,13 @@ export class TetherOffscreenCue extends BaseScriptComponent {
   private pillWidth = 0;
   private target: vec3 | null = null;
   private blocked: ((world: vec3) => boolean) | null = null;
+  private lines: vec3[][] = [];
+  private boxes: vec3[][] = [];
+  private yields = false;
+  private crowded = false;
+  private crowdFor = 0;
+  /** How far in from the rim the unit sits now, cm. */
+  private inset = 0;
   private visible = false;
   private shownFor = 0;
   /** How far round the rim the cue sits from its low starting spot, radians. */
@@ -189,8 +209,14 @@ export class TetherOffscreenCue extends BaseScriptComponent {
    * World point to show the way to, with its name on the pill, or null for
    * nothing; `color` tints the pill, its name and the arrow (amber by default).
    */
-  setTarget(world: vec3 | null, name: string = "", color: vec4 = this.color): void {
+  setTarget(
+    world: vec3 | null,
+    name: string = "",
+    color: vec4 = this.color,
+    yields: boolean = false,
+  ): void {
     this.target = world;
+    this.yields = yields;
     if (world && this.label && this.label.text !== name) {
       this.label.text = name;
       this.buildPill(name);
@@ -205,6 +231,15 @@ export class TetherOffscreenCue extends BaseScriptComponent {
   /** Says which world points the cue must keep off (the interface, the window's edge). */
   setBlocked(blocked: (world: vec3) => boolean): void {
     this.blocked = blocked;
+  }
+
+  /**
+   * World things the cue must not lie on: `lines` are polylines (the zone
+   * rim), `boxes` the corners of labels and figures. Call before setTarget.
+   */
+  setKeepOff(lines: vec3[][], boxes: vec3[][]): void {
+    this.lines = lines;
+    this.boxes = boxes;
   }
 
   /** True while the cue is on screen. */
@@ -311,7 +346,8 @@ export class TetherOffscreenCue extends BaseScriptComponent {
   private pillCentre(at: vec2): vec3 {
     const reach =
       Math.abs(at.x) * (this.chevronOut() + this.sizeCm * 0.6) +
-      Math.abs(at.y) * (this.sizeCm * 0.6);
+      Math.abs(at.y) * (this.sizeCm * 0.6) +
+      this.inset;
     return this.rimPoint(at, reach);
   }
 
@@ -339,7 +375,55 @@ export class TetherOffscreenCue extends BaseScriptComponent {
       c.add(new vec3(right, h, 0)),
       c.add(new vec3(left, h, 0)),
     ];
-    return points.some((p) => this.blocked!(toWorld.multiplyPoint(p)));
+    if (points.some((p) => this.blocked!(toWorld.multiplyPoint(p)))) {
+      return true;
+    }
+    const grown = (pad: number): Box => ({
+      left: c.x + left - pad,
+      right: c.x + right + pad,
+      bottom: c.y - h - pad,
+      top: c.y + h + pad,
+    });
+    return this.crossesLine(grown(LINE_PAD)) || this.coversBox(grown(KEEP_OFF_PAD));
+  }
+
+  /** A world point on the cue's own plane (its local units), or null when behind the eyes. */
+  private onPlane(local: vec3): { u: number; v: number } | null {
+    if (local.z > -NEAR_CM) {
+      return null;
+    }
+    const k = this.distanceCm / -local.z;
+    return { u: local.x * k, v: local.y * k };
+  }
+
+  private crossesLine(rect: Box): boolean {
+    const inv = this.getTransform().getInvertedWorldTransform();
+    return this.lines.some((line) => {
+      for (let i = 0; i + 1 < line.length; i++) {
+        let a = inv.multiplyPoint(line[i]);
+        let b = inv.multiplyPoint(line[i + 1]);
+        if (a.z > -NEAR_CM && b.z > -NEAR_CM) continue;
+        // Cut a segment that passes behind the eyes where it leaves the view.
+        if (a.z > -NEAR_CM) a = vec3.lerp(b, a, (-NEAR_CM - 0.01 - b.z) / (a.z - b.z));
+        if (b.z > -NEAR_CM) b = vec3.lerp(a, b, (-NEAR_CM - 0.01 - a.z) / (b.z - a.z));
+        const p = this.onPlane(a);
+        const q = this.onPlane(b);
+        if (p && q && segmentHitsBox(p.u, p.v, q.u, q.v, rect)) return true;
+      }
+      return false;
+    });
+  }
+
+  private coversBox(rect: Box): boolean {
+    const inv = this.getTransform().getInvertedWorldTransform();
+    return this.boxes.some((corners) => {
+      const seen: { u: number; v: number }[] = [];
+      for (const c of corners) {
+        const p = this.onPlane(inv.multiplyPoint(c));
+        if (p) seen.push(p);
+      }
+      return seen.length > 0 && overlapArea(boxAround(seen), rect) > 0;
+    });
   }
 
   /** The unit's starting spot on the rim: low in the view, on the target's side. */
@@ -350,21 +434,31 @@ export class TetherOffscreenCue extends BaseScriptComponent {
     return new vec2(x / n, y / n);
   }
 
-  /** The turn to use: the current one while it is clear, else the smallest clear one. */
-  private clearTurn(dir: vec2): number {
+  /**
+   * Finds the spot to use: the present one while it is clear, else the
+   * smallest turn that is, on the rim first and then further in. Returns false
+   * when nowhere is clear (the unit then takes its starting spot).
+   */
+  private findClearSpot(dir: vec2): boolean {
     const base = this.lowered(dir);
     if (!this.touchesBlocked(this.turned(base, this.turn), dir)) {
-      return this.turn;
+      return true;
     }
     const step = (TURN_STEP_DEG * Math.PI) / 180;
-    for (let i = 0; i * TURN_STEP_DEG <= TURN_MAX_DEG; i++) {
-      for (const a of i === 0 ? [0] : [-i * step, i * step]) {
-        if (!this.touchesBlocked(this.turned(base, a), dir)) {
-          return a;
+    for (const inset of INSETS) {
+      this.inset = inset;
+      for (let i = 0; i * TURN_STEP_DEG <= TURN_MAX_DEG; i++) {
+        for (const a of i === 0 ? [0] : [-i * step, i * step]) {
+          if (!this.touchesBlocked(this.turned(base, a), dir)) {
+            this.turn = a;
+            return true;
+          }
         }
       }
     }
-    return 0;
+    this.inset = 0;
+    this.turn = 0;
+    return false;
   }
 
   private tick(): void {
@@ -372,14 +466,17 @@ export class TetherOffscreenCue extends BaseScriptComponent {
       return;
     }
     const steer = this.target ? this.steerTo(this.target) : null;
-    if (steer && !this.visible) {
+    if (!steer) {
+      this.crowded = false;
+      this.crowdFor = 0;
+      this.setShown(false);
+      return;
+    }
+    if (!this.visible && !this.crowded) {
       this.shownFor = 0;
       this.turn = 0;
+      this.inset = 0;
       this.eased = null;
-    }
-    this.setShown(steer !== null);
-    if (!steer) {
-      return;
     }
     const dir = steer.dir;
     const pointing = !steer.turnRound;
@@ -387,7 +484,17 @@ export class TetherOffscreenCue extends BaseScriptComponent {
     this.uTurnMarks.forEach((m, i) => {
       m.enabled = steer.turnRound && i === (dir.x > 0 ? 0 : 1);
     });
-    this.turn = this.clearTurn(dir);
+    const clear = this.findClearSpot(dir);
+    // A cue that only repeats what is shown elsewhere gives way when nowhere is clear.
+    const wantsCrowded = this.yields && !clear;
+    const first = !this.visible && !this.crowded;
+    this.crowdFor = wantsCrowded === this.crowded ? 0 : this.crowdFor + getDeltaTime();
+    if (wantsCrowded !== this.crowded && (first || this.crowdFor >= CROWD_SECONDS)) {
+      this.crowded = wantsCrowded;
+      this.crowdFor = 0;
+      this.eased = null;
+    }
+    this.setShown(!this.crowded);
     const at = this.turned(this.lowered(dir), this.turn);
     // The arrow slides 2 cm out and back twice, then holds still; a U-turn stays put.
     this.shownFor += getDeltaTime();

@@ -1,0 +1,131 @@
+/**
+ * What the wearer sees (Assets/Scripts/Lens/TetherScreenLayout): the watched
+ * test that stands the console down, and the label layout that keeps words in
+ * the window and off each other and the ghost.
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  Box,
+  WATCH,
+  angleBetweenDeg,
+  boxAround,
+  inside,
+  overlapArea,
+  pitchDownDeg,
+  placeLabels,
+  segmentHitsBox,
+  spreadWithin,
+  watchStep,
+} from "../Assets/Scripts/Lens/TetherScreenLayout";
+import { close } from "./helpers";
+
+test("watched: starts only looking down at the ghost", () => {
+  assert.equal(watchStep(false, 5, 70), true);
+  assert.equal(watchStep(false, 5, 20), false, "level gaze never watches");
+  assert.equal(watchStep(false, 40, 70), false, "ghost far off the gaze");
+});
+
+test("watched: hysteresis holds between the two limits and never flickers", () => {
+  const angle = (WATCH.enterAngleDeg + WATCH.exitAngleDeg) / 2;
+  assert.equal(watchStep(false, angle, 70), false);
+  assert.equal(watchStep(true, angle, 70), true);
+  const pitch = (WATCH.enterPitchDeg + WATCH.exitPitchDeg) / 2;
+  assert.equal(watchStep(false, 5, pitch), false);
+  assert.equal(watchStep(true, 5, pitch), true);
+});
+
+test("watched: looking up always releases, so the console is never out of reach", () => {
+  // The rail rests 12.5 degrees below eye level.
+  assert.equal(watchStep(true, 0, 12.5), false);
+  assert.equal(watchStep(true, 0, WATCH.exitPitchDeg - 0.1), false);
+  assert.ok(WATCH.exitPitchDeg > 12.5 + 18.5, "the row is inside the window when released");
+  assert.equal(watchStep(true, WATCH.exitAngleDeg + 0.1, 70), false);
+  assert.equal(watchStep(true, NaN, 70), false);
+});
+
+test("angles: between directions and below level", () => {
+  close(angleBetweenDeg({ x: 1, y: 0, z: 0 }, { x: 0, y: 2, z: 0 }), 90, 1e-9);
+  close(angleBetweenDeg({ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }), 180, 1e-9);
+  close(pitchDownDeg({ x: 0, y: -1, z: -1 }), 45, 1e-9);
+  close(pitchDownDeg({ x: 0, y: 1, z: -1 }), -45, 1e-9);
+});
+
+test("rows: spread inside limits, and shrink the gap only when they cannot fit", () => {
+  const rows = spreadWithin([0.9, 1, 1.1], 0.2, 0, 1);
+  assert.ok(rows[2] <= 1 + 1e-9);
+  close(rows[1] - rows[0], 0.2, 1e-9);
+  close(rows[2] - rows[1], 0.2, 1e-9);
+  const tight = spreadWithin([0, 0, 0], 1, 0, 1);
+  close(tight[2] - tight[0], 1, 1e-9);
+});
+
+test("boxes and lines", () => {
+  const box: Box = { left: 0, right: 1, bottom: 0, top: 1 };
+  assert.equal(segmentHitsBox(-1, 0.5, 2, 0.5, box), true, "passes right through");
+  assert.equal(segmentHitsBox(-1, -1, 2, -1, box), false, "below");
+  assert.equal(segmentHitsBox(-0.5, 0.6, 0.6, 1.7, box), false, "past a corner");
+  assert.equal(segmentHitsBox(0.4, 0.4, 0.6, 0.6, box), true, "wholly inside");
+  close(overlapArea(box, { left: 0.5, right: 2, bottom: 0.5, top: 2 }), 0.25, 1e-9);
+  close(overlapArea(box, { left: 1, right: 2, bottom: 0, top: 1 }), 0);
+  assert.deepEqual(
+    boxAround([
+      { u: 1, v: 2 },
+      { u: -1, v: 0 },
+    ]),
+    { left: -1, right: 1, bottom: 0, top: 2 },
+  );
+});
+
+const WINDOW: Box = { left: -0.27, right: 0.27, bottom: -0.31, top: 0.31 };
+const boxesOf = (
+  spots: { left: number; v: number }[],
+  wishes: { width: number; height: number }[],
+): Box[] =>
+  spots.map((s, i) => ({
+    left: s.left,
+    right: s.left + wishes[i].width,
+    bottom: s.v - wishes[i].height / 2,
+    top: s.v + wishes[i].height / 2,
+  }));
+
+test("labels: inside the window, off each other and off the ghost and the words", () => {
+  // A ladder right of the ghost, running out of the top of the window, labels bunched.
+  const wishes = [0.45, 0.06, -0.04, -0.07, -0.1].map((v, i) => ({
+    u: 0.12 + Math.max(0, v) * 0.3 - i * 0.002,
+    v,
+    width: 0.1,
+    height: 0.037,
+  }));
+  const ghost: Box = { left: -0.1, right: 0.09, bottom: -0.14, top: 0.1 };
+  const words: Box = { left: -0.12, right: 0.12, bottom: -0.27, top: -0.21 };
+  const spots = placeLabels(wishes, {
+    window: WINDOW,
+    keepOff: [ghost, words],
+    gap: 0.012,
+    side: 1,
+  });
+  const boxes = boxesOf(spots, wishes);
+  boxes.forEach((b, i) => {
+    assert.ok(inside(b, WINDOW), "label " + i + " leaves the window");
+    close(overlapArea(b, ghost), 0);
+    close(overlapArea(b, words), 0);
+    boxes.slice(i + 1).forEach((c) => close(overlapArea(b, c), 0));
+  });
+});
+
+test("labels: change side when the preferred one runs out of the window", () => {
+  const wishes = [{ u: 0.22, v: 0, width: 0.12, height: 0.04 }];
+  const [spot] = placeLabels(wishes, { window: WINDOW, keepOff: [], gap: 0.01, side: 1 });
+  assert.equal(spot.side, -1);
+  close(spot.left + 0.12, 0.21, 1e-9);
+});
+
+test("labels: with the ghost on the inner side, they stay outside it", () => {
+  const wishes = [{ u: 0.2, v: 0, width: 0.1, height: 0.04 }];
+  const ghost: Box = { left: -0.05, right: 0.19, bottom: -0.1, top: 0.1 };
+  const [spot] = placeLabels(wishes, { window: WINDOW, keepOff: [ghost], gap: 0.01, side: 1 });
+  const [box] = boxesOf([spot], wishes);
+  assert.ok(inside(box, WINDOW));
+  close(overlapArea(box, ghost), 0);
+});

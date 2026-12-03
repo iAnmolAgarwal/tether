@@ -960,7 +960,17 @@ export class TetherMain extends BaseScriptComponent {
 
   /** Looking down at the ghost below the edge. */
   private watchingGhost(): boolean {
-    return this.lookingOver && !!this.lifeFigure && this.lifeFigure.isWatched();
+    return !!this.lifeFigure && this.lifeFigure.isWatched();
+  }
+
+  /**
+   * While the ghost is watched the whole console stands down, so nothing lies
+   * across the fall; looking up brings it back where it rests.
+   */
+  private updateConsole(): void {
+    const watched = this.watchingGhost() && !this.spectatorShown;
+    if (this.hudFollow) this.hudFollow.setParked(watched);
+    if (this.rail) this.rail.setStoodDown(watched);
   }
 
   /** The status ring under the wearer and the rope from the chosen anchor to their harness. */
@@ -969,7 +979,7 @@ export class TetherMain extends BaseScriptComponent {
       return;
     }
     this.zoneLine.setOnDeck(this.onSlab);
-    this.zoneLine.setLookingOver(this.watchingGhost());
+    this.zoneLine.setGhostWatched(this.watchingGhost());
     const anchor = this.selection.anchor;
     if (!this.setup || !anchor || !this.site || !Number.isFinite(this.wearer.x)) {
       this.zoneLine.hideTether();
@@ -1001,6 +1011,7 @@ export class TetherMain extends BaseScriptComponent {
     this.placeCard();
     this.updateReplay();
     this.updateMeasureViz();
+    this.updateConsole();
     this.updateTether(camT);
     if (this.site) {
       const eye = camT.getWorldPosition();
@@ -1035,7 +1046,7 @@ export class TetherMain extends BaseScriptComponent {
       return;
     }
     if (!this.glanceCue) {
-      this.glanceCue = new TetherGlanceCue(this.rail.getSceneObject(), this.site.unlitMaterial);
+      this.glanceCue = new TetherGlanceCue(this.rail.getLayer(), this.site.unlitMaterial);
     }
     const shown = this.rail.getShownRect();
     const row = this.rail
@@ -1380,11 +1391,18 @@ export class TetherMain extends BaseScriptComponent {
   private updateCue(off: BeyondEdgeFailure | null, ev: Evaluation | null): void {
     const obstacle = ev ? ev.hazardObstacle : null;
     if (this.site) {
-      this.site.setColumnHighlight(obstacle !== null);
+      // Watched, the ghost draws its own quiet column.
+      this.site.setColumnHighlight(obstacle !== null && !this.watchingGhost());
     }
     if (!this.cue) {
       return;
     }
+    this.cue.setKeepOff(
+      this.zoneLine ? [this.zoneLine.getRimWorld()] : [],
+      (this.site ? this.site.getLabelOutlines() : []).concat(
+        this.lifeFigure ? this.lifeFigure.getOutlines() : [],
+      ),
+    );
     const camT = this.cameraObject.getTransform();
     const eye = camT.getWorldPosition();
     const headHeight = localToHeight(worldToLocal(this.siteRoot, eye));
@@ -1397,9 +1415,12 @@ export class TetherMain extends BaseScriptComponent {
       this.cue.setTarget(deckToWorld(this.siteRoot, middle, headHeight), "Away from edge");
     } else if (obstacle && !this.watchingGhost()) {
       // Looking at the ghost swinging into the column, it says so in the world.
+      // The chip, the card and the voice carry the warning too: with no clear spot it waits.
       this.cue.setTarget(
         deckToWorld(this.siteRoot, obstacle.position, headHeight),
         capitalised(obstacle.label ? obstacle.label : "obstacle") + " strike",
+        undefined,
+        true,
       );
     } else {
       this.cue.setTarget(null);
@@ -1411,11 +1432,12 @@ export class TetherMain extends BaseScriptComponent {
         !this.insideWindow(camT, p) ||
         (site ? site.coversGuardrail(eye, p) : false),
     );
-    const visible = this.cue.isVisible();
-    if (visible && !this.cueWasVisible && this.audio) {
+    // One chime per new thing to point at, not one each time the cue finds room again.
+    const wanted = this.cue.isTargetOutOfView();
+    if (wanted && !this.cueWasVisible && this.audio) {
       this.audio.attention();
     }
-    this.cueWasVisible = visible;
+    this.cueWasVisible = wanted;
   }
 
   /**

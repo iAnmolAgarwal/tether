@@ -22,7 +22,8 @@
  * to stay below the top edge (and, when asked, above the bottom edge).
  * The plane always faces the eyes, level, with no roll.
  * Inputs: the camera object; distance, angles, timings, window size.
- * Setters: setExtents (what part of the plane must stay inside the window), snap.
+ * Setters: setExtents (what part of the plane must stay inside the window),
+ * setParked (rest at home while stood down, so looking up finds it), snap.
  * Must not: read or change any result.
  *
  * Round 3 additions (review fixes): `trackPosition` keeps the distance
@@ -176,6 +177,7 @@ export class TetherFollow extends BaseScriptComponent {
   private topY = 18;
   private bottomY = -16;
   private keepBottom = false;
+  private parked = false;
   /** The control layer's placement in plane units: its scale, tilt (radians about X) and origin. */
   private control = { near: 1, tilt: 0, y: 0, z: 0 };
 
@@ -198,6 +200,14 @@ export class TetherFollow extends BaseScriptComponent {
     this.topY = topY;
     this.bottomY = bottomY;
     this.keepBottom = keepBottom;
+  }
+
+  /**
+   * While parked (the plane is stood down) it rests at its home elevation and
+   * does not follow the gaze down, so it is there when the wearer looks up.
+   */
+  setParked(parked: boolean): void {
+    this.parked = parked;
   }
 
   /**
@@ -314,8 +324,11 @@ export class TetherFollow extends BaseScriptComponent {
       // (or come back above) where it rests, and held there.
       // Coming back up: once the gaze wants the home elevation again it always returns there
       // (a return of less than the dead zone would otherwise leave the console low).
-      const wanted = this.railRestFor(gazePitch);
       const home = TetherFollow.rad(this.railElevationDeg);
+      const wanted = this.parked ? home : this.railRestFor(gazePitch);
+      if (this.parked) {
+        this.restRail = home;
+      }
       const pitchAway =
         Math.abs(wanted - this.restRail) > TetherFollow.rad(this.pitchDeadZoneDeg) ||
         (wanted === home && this.restRail !== home);
@@ -358,13 +371,18 @@ export class TetherFollow extends BaseScriptComponent {
         p += below ? step : -step;
       }
     };
-    solve(this.topY, gazePitch + half, false);
-    if (this.keepBottom) {
-      solve(this.bottomY, gazePitch - half, true);
+    if (!this.parked) {
+      solve(this.topY, gazePitch + half, false);
+      if (this.keepBottom) {
+        solve(this.bottomY, gazePitch - half, true);
+      }
     }
     // Small smoothing against jitter, but never later than the clamp allows.
     this.pitch = force ? p : this.pitch + (p - this.pitch) * Math.min(1, dt * 14);
-    if (this.elevationOf(anchorEye, headEye, this.pitch, this.topY) > gazePitch + half) {
+    if (
+      !this.parked &&
+      this.elevationOf(anchorEye, headEye, this.pitch, this.topY) > gazePitch + half
+    ) {
       this.pitch = p;
     }
 

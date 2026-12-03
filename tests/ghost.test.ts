@@ -14,10 +14,10 @@ import {
 import {
   ladderBars,
   planSwing,
-  spreadLabels,
   swingAt,
   swingRise,
 } from "../Assets/Scripts/Lens/TetherGhostLayout";
+import { spreadLabels } from "../Assets/Scripts/Lens/TetherScreenLayout";
 import { close } from "./helpers";
 
 const settings = resolveSettings();

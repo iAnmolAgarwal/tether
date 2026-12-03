@@ -14,6 +14,8 @@ import { CHAR_WIDTH_PER_CAP, ORDER, child, makeText, setTextColor } from "./Teth
 
 /** The cap height a label's text is made at; the object is scaled to the size wanted, cm. */
 const BASE_CAP = 10;
+/** A line of text's box in cap heights (as TetherTheme measured). */
+export const LINE_BOX_CAPS = 1.71;
 /** The smallest cap height drawn in the world, cm. */
 const MIN_CAP_CM = 4.5;
 
@@ -85,6 +87,24 @@ export class WorldLabel {
     this.obj.enabled = false;
   }
 
+  /** The corners of its words in the world while it shows, or null. */
+  getCorners(): vec3[] | null {
+    if (!this.obj.isEnabledInHierarchy) {
+      return null;
+    }
+    const lines = this.text.text.split("\n");
+    const width = Math.max(...lines.map((l) => widthOf(l, BASE_CAP)));
+    const half = (lines.length * LINE_BOX_CAPS * BASE_CAP) / 2;
+    const left = this.align === "left" ? 0 : this.align === "right" ? -width : -width / 2;
+    const toWorld = this.obj.getTransform().getWorldTransform();
+    return [
+      new vec3(left, half, 0),
+      new vec3(left + width, half, 0),
+      new vec3(left + width, -half, 0),
+      new vec3(left, -half, 0),
+    ].map((p) => toWorld.multiplyPoint(p));
+  }
+
   /** Shows the label with its aligned edge (or centre) at `at`, facing the eyes, `cap` cm tall. */
   place(at: vec3, view: View, cap: number, align: Align = "center"): void {
     if (align !== this.align) {
@@ -105,4 +125,14 @@ export class WorldLabel {
     t.setLocalScale(new vec3(k, k, k));
     this.obj.enabled = true;
   }
+}
+
+/** The corners (world) of each of these labels that is showing. */
+export function outlinesOf(labels: readonly WorldLabel[]): vec3[][] {
+  const out: vec3[][] = [];
+  for (const l of labels) {
+    const c = l.getCorners();
+    if (c) out.push(c);
+  }
+  return out;
 }

@@ -131,6 +131,10 @@ export class Tether {
 export async function ensureDropThree(t: Tether): Promise<void> {
   const sel = t.main.getSelection();
   if (Math.abs(sel.deckHeightM - 3.0) > 1e-6 && sel.anchor !== null && sel.connector !== null) {
+    // The Drop tray is opened looking level (looking down at the ghost, the console stands
+    // down); with it open the ghost steps aside and the floor is aimed at.
+    await t.standAt(0, 0.5, 0, 15);
+    await t.tap("DropChip");
     await t.standAt(0, 0.5, 0, 60);
     await t.pick("MeasureButton");
   }

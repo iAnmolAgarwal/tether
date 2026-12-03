@@ -10,10 +10,11 @@
  * never hides it.
  * Must not: compute any length; the bars and words come from the caller.
  */
-import { LadderBar, spreadLabels } from "./TetherGhostLayout";
+import { LadderBar } from "./TetherGhostLayout";
+import { spreadLabels } from "./TetherScreenLayout";
 import { SegmentSet, showMesh } from "./TetherGeom";
 import { Tinted, seeThrough } from "./TetherGhostBody";
-import { Head, WorldLabel, capAt, viewFrom, widthOf } from "./TetherWorldLabel";
+import { Head, WorldLabel, capAt, outlinesOf, viewFrom, widthOf } from "./TetherWorldLabel";
 import { COLOR, child } from "./TetherTheme";
 
 const BAR_SLOTS = 10;
@@ -115,6 +116,11 @@ export class FallLadder {
   /** Shows or hides a ladder that has data. */
   setShown(shown: boolean): void {
     this.root.enabled = shown && this.data !== null;
+  }
+
+  /** The corners (world) of each label showing. */
+  getOutlines(): vec3[][] {
+    return outlinesOf(this.labels);
   }
 
   /** The label texts showing, top to bottom (for tests). */
