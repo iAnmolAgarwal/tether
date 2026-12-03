@@ -298,10 +298,11 @@
     ctx.save();
     ctx.globalAlpha = la;
     ctx.fillStyle = ICE;
-    ctx.fillRect(72, H - 120, 4, 72);
+    ctx.fillRect(72, H - 160, 4, 112);
     ctx.restore();
-    text("Recorded in the", 92, H - 94, 30, WHITE, la * 0.92, { weight: 500 });
-    text("Lens Studio preview", 92, H - 56, 30, WHITE, la * 0.92, { weight: 500 });
+    text("Simulated practice rooftop.", 92, H - 132, 28, WHITE, la * 0.95, { weight: 600 });
+    text("Recorded in the", 92, H - 94, 28, WHITE, la * 0.92, { weight: 500 });
+    text("Lens Studio preview", 92, H - 56, 28, WHITE, la * 0.92, { weight: 500 });
     if (shot.spectator) tag("Seen from outside", 64, 54, ICE, la);
   }
 
@@ -316,7 +317,29 @@
     return out;
   }
   // A typeset results card (not a screenshot): the real tail of `npm test` and the scenario run, verbatim.
+  // v5: one large plain-English screen. The rows come from timeline.json (results.rows); the test-scenario
+  // line is results.leaf: change its "line" and "sub" there, or set "leaf" to null to drop it.
+  function plainScene(s, local) {
+    const R = s.results;
+    const fo = 1 - prog(local, s.dur - 0.45, s.dur);
+    const at = (t) => prog(local, t, t + 0.4) * fo;
+    const rows = [...R.rows];
+    if (R.leaf) rows.push({ at: R.leaf.at, head: R.leaf.line, sub: R.leaf.sub });
+    const HS = 76, LH = 88, SS = 40, GAP = 64;
+    const laid = rows.map((row) => { const lines = wrap(row.head, HS, 700, 1720); return { row, lines, h: lines.length * LH + SS + 14 }; });
+    let y = (H - 80 - (laid.reduce((t, r) => t + r.h, 0) + GAP * (laid.length - 1))) / 2 + 78;
+    laid.forEach(({ row, lines, h }) => {
+      const a = at(row.at), rise = 14 * (1 - eOut(prog(local, row.at, row.at + 0.6)));
+      const yy = y + rise;
+      ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = ICE; ctx.fillRect(100, yy - HS * 0.8, 7, h - 6); ctx.restore();
+      lines.forEach((l, k) => text(l, 140, yy + k * LH, HS, "#FFFFFF", a, { weight: 700 }));
+      text(row.sub, 140, yy + (lines.length - 1) * LH + SS + 12, SS, WHITE, a * 0.8, { weight: 400 });
+      y += h + GAP;
+    });
+    text(R.note, W / 2, 1040, 30, WHITE, at(R.noteAt) * 0.9, { weight: 500, align: "center" });
+  }
   function resultsScene(s, local) {
+    if (s.results.plain) return plainScene(s, local);
     const R = s.results;
     const fo = 1 - prog(local, s.dur - 0.45, s.dur);
     const at = (t) => prog(local, t, t + 0.35) * fo;
@@ -390,7 +413,7 @@
       caption(c.text, a, c.small, c.side);
     }
     for (const st of s.steps || []) stepCaption(st.text, prog(local, st.at, st.at + 0.3) * (1 - prog(local, st.to - 0.3, st.to)));
-    if (shot.spectator) tag("Seen from outside", 64, H - 112, ICE, prog(sl, 0, 0.2));
+    if (shot.spectator) tag("Seen from outside", 64, 54, ICE, prog(sl, 0, 0.2));
   }
 
   async function pairScene(s, local, shot, sl) {
